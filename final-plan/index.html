@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07005E">
+<style>[hidden]{display:none!important}html{color-scheme:light dark}body{margin:0}img{max-width:100%}</style>
+<title>خطة الفاينل | الطالب الأكاديمي</title>
+<meta name="description" content="خطة مذاكرة للفاينل حسب موادك ووقتك، مع مساعد ذكي يجاوب أسئلتك، وتحفظها PDF. للجامعة العربية المفتوحة الكويت.">
+<script>document.documentElement.dir="rtl";document.documentElement.lang="ar";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: navy hero with exam countdowns, a "today" card with a session timer, then the exam map (one lane per course, one column per day) */
+:root{
+  --navy:#07005E; --yellow:#F2C94C; --turq:#4FD1C0; --pink:#D9579F;
+  --bg:#F6F5FB; --surface:#FFFFFF; --fg:#151238; --muted:#5B5878; --line:#E2E0EE;
+  --hero-bg:#07005E; --hero-fg:#FFFFFF; --field:#FFFFFF; --accent-ink:#07005E; --soft:#EFEDF9;
+  --good:#1E8E6A; --good-bg:#DDF5EC; --warn:#8A5F00; --warn-bg:#FFF1CC; --bad:#B3265F; --bad-bg:#FBE0EC;
+  --c0:#4FD1C0; --c1:#F2C94C; --c2:#D9579F; --c3:#8F7CF6; --c4:#FF8A5B; --c5:#3FA7F0;
+  --display:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0B0930; --surface:#141142; --fg:#F1F0FA; --muted:#B4B1D3; --line:#2A2663;
+  --hero-bg:#050044; --field:#0F0C38; --accent-ink:#F2C94C; --soft:#1B1853;
+  --good:#6FE0B8; --good-bg:#103A33; --warn:#F2C94C; --warn-bg:#3A3110; --bad:#FF8FBF; --bad-bg:#46142F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B0930; --surface:#141142; --fg:#F1F0FA; --muted:#B4B1D3; --line:#2A2663;
+  --hero-bg:#050044; --field:#0F0C38; --accent-ink:#F2C94C; --soft:#1B1853;
+  --good:#6FE0B8; --good-bg:#103A33; --warn:#F2C94C; --warn-bg:#3A3110; --bad:#FF8FBF; --bad-bg:#46142F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--hero-bg);color:var(--hero-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 26px);padding-bottom:30px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;letter-spacing:.06em;font-size:13px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--yellow);display:inline-block}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,46px);line-height:1.2;margin:12px 0 6px;text-wrap:balance}
+.hero p{margin:0;max-width:58ch;color:#D9D7F2}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0}
+.facts li{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 14px;font-size:14px;color:#E7E5F8}
+.facts b{font-family:var(--display);color:var(--yellow);font-weight:800}
+.cds{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.cd{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:8px 14px;min-width:0}
+.cd i{width:10px;height:10px;border-radius:50%;flex:none}
+.cd b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;color:var(--yellow)}
+.cd span{font-size:13px;line-height:1.3;color:#E7E5F8}
+main{display:flex;flex-direction:column;gap:18px;padding-block:22px 48px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.card h2{font-family:var(--display);font-weight:700;font-size:18px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+label,.lbl{font-family:var(--display);font-weight:500;font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--turq);outline-offset:1px}
+button{font:inherit}
+a.btn{display:inline-block;text-decoration:none;text-align:center}
+textarea{resize:vertical;min-height:84px}
+.btn{font-family:var(--display);font-weight:700;font-size:14px;border:0;border-radius:10px;padding:9px 18px;cursor:pointer;background:var(--navy);color:#fff}
+.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.go{background:var(--yellow);color:#07005E}
+.chip{display:inline-block;font-family:var(--display);font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--fg);white-space:nowrap}
+.chip.good{background:var(--good-bg);color:var(--good)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+/* today */
+.today-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.ses{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ses .sw{align-self:stretch;border-radius:6px}
+.ses h3{margin:0;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.4}
+.ses p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.ses.done{opacity:.6}
+.ses .mins{font-family:var(--display);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.1}
+.ses .mins small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.ses .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.timer{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--soft);text-align:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.ring .t small{font-size:12px;font-weight:500;color:var(--muted);max-width:110px}
+.reason{color:var(--muted);padding:14px;border:1px dashed var(--line);border-radius:12px}
+/* map */
+.mapw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.map{display:grid;min-width:max-content}
+.map .h{position:sticky;right:0;background:var(--surface);z-index:2;padding:6px 10px;font-family:var(--display);font-weight:700;font-size:12px;border-left:1px solid var(--line);min-width:128px;max-width:150px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map .h i{width:10px;height:10px;border-radius:3px;flex:none}
+.map .dh{font-size:10px;text-align:center;color:var(--muted);padding:3px 0;line-height:1.2;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.map .dh.sun{border-right:1px solid var(--line)}
+.map .dh.td{background:var(--yellow);color:#07005E;font-weight:700}
+.map .c{height:28px;border-bottom:1px solid var(--line);position:relative}
+.map .c.sun{border-right:1px solid var(--line)}
+.map .c.td{background:var(--warn-bg)}
+.map .c.off{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--bad-bg) 4px 6px)}
+.map .c.bf{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 6px)}
+.map .c b{position:absolute;inset:4px 3px;border-radius:4px;background:var(--cc);opacity:.45}
+.map .c b.done{opacity:1}
+.map .c b.missed{background:transparent;border:2px dashed var(--bad);opacity:1}
+.map .c u{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;text-decoration:none;color:var(--cc);filter:saturate(1.4) brightness(.85)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;background:var(--c0)}
+/* course cards */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.cc{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;border-top:5px solid var(--cc)}
+.cc .top{display:flex;gap:12px;align-items:center}
+.mini{position:relative;width:62px;height:62px;flex:none}
+.mini svg{width:100%;height:100%;transform:rotate(-90deg)}
+.mini span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.cc h3{margin:0;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.4}
+.cc small{color:var(--muted);font-size:13px}
+.cc .kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.cc .kv b{color:var(--fg);font-variant-numeric:tabular-nums}
+.test{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.test input{padding:6px 8px}
+/* schedule */
+.day{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding-block:12px;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.dd{font-family:var(--display);font-weight:700;font-size:14px;line-height:1.4}
+.dd small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.day.td{background:var(--warn-bg);margin-inline:-12px;padding-inline:12px;border-radius:10px;border-top-color:transparent}
+.srow{display:grid;grid-template-columns:8px minmax(0,1fr) auto 24px;gap:10px;align-items:center;padding:6px 0}
+.srow .sw{height:30px;border-radius:5px}
+.srow div b{font-weight:600}
+.srow div small{color:var(--muted);display:block;font-size:12.5px;line-height:1.4}
+.srow .m{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.srow.done div,.srow.done .m{opacity:.5;text-decoration:line-through}
+.srow.missed div b{color:var(--bad)}
+.srow input[type=checkbox]{width:26px;height:26px;padding:0;accent-color:var(--navy)}
+.rest{color:var(--muted);font-size:14px}
+.ord{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:10px}
+.ord li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-inline-start:5px solid var(--cc)}
+.ord .n{font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1;color:var(--cc);text-align:center;filter:brightness(.85)}
+.ord h3{margin:0;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.4}
+.ord p{margin:2px 0 0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.ord p b{color:var(--fg);font-weight:600}
+.wkh{font-family:var(--display);font-weight:700;font-size:15px;margin:18px 0 6px}
+.wkr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.wkr:first-of-type{border-top:0}
+.wkr .dd{font-size:13.5px}
+.wchip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:3px 12px 3px 10px;font-size:13px;margin:2px 0 2px 6px;font-variant-numeric:tabular-nums}
+.wchip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dd .offb{margin-top:6px;padding:7px 12px;font-size:12px;font-weight:500}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px;padding:5px 0;border-top:1px dashed var(--line)}
+.crit small{grid-column:1;color:var(--muted);font-size:12px;line-height:1.4}
+.crit b{grid-row:1;grid-column:2;font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.score strong{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums}
+.score strong small{font-size:13px;font-weight:500;color:var(--muted)}
+/* setup */
+details.card>summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::after{content:"+";font-size:22px;color:var(--muted)}
+details[open].card>summary::after{content:"−"}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.seg button{flex:1;font-family:var(--display);font-weight:500;font-size:14px;padding:8px 10px;border:0;background:transparent;color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.namebox{margin:6px 0 14px}.namebox input{max-width:360px}.hi{margin:6px 0 0}.segw{min-width:0}.crs .seg button{font-size:13.5px;padding:9px 4px;min-height:40px}.segh{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:5px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:6px}
+.days div{text-align:center}
+.days span{display:block;font-size:12px;color:var(--muted);font-family:var(--display)}
+.days input{text-align:center;padding:8px 2px}
+.crs{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 56px;gap:10px;align-items:start;padding-block:12px;border-top:1px solid var(--line)}
+.hd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 56px;gap:10px;font-family:var(--display);font-size:12px;color:var(--muted)}
+.chipbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chipbtn{font-family:var(--display);font-weight:500;font-size:13px;border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:999px;padding:5px 14px;cursor:pointer}
+.chipbtn[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.pill{font-family:var(--display);font-weight:700;font-size:13px;border:0;border-radius:999px;padding:6px 14px;background:var(--yellow);color:#07005E;cursor:pointer}
+.tilescroll{max-height:560px;overflow:auto;padding-inline-end:4px}
+.grp h3{font-family:var(--display);font-weight:700;font-size:15px;margin:18px 0 8px;color:var(--accent-ink)}
+.grp:first-child h3{margin-top:4px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px}
+.tile{text-align:start;font:inherit;border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile b{font-weight:600;font-size:14.5px;line-height:1.4}
+.tile small{color:var(--muted);font-size:12px;line-height:1.4}
+.tile[aria-pressed="true"]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);background:var(--soft)}
+.tile[aria-pressed="true"] b::before{content:"✓ ";color:var(--good)}
+.tile:disabled{opacity:.45;cursor:not-allowed}
+.rm{padding:8px 6px;font-size:13px}
+.info{margin-top:4px}
+.ml{display:none;font-family:var(--display);font-size:12px;color:var(--muted);margin-bottom:4px}
+.info b{display:block;font-weight:600}
+.info small{color:var(--muted);font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--fg)}
+.chk input{width:26px;height:26px;padding:0;accent-color:var(--navy)}
+.note{font-size:14px;color:var(--muted);padding-inline-start:20px}
+.note li{margin-bottom:6px}
+.alert{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+@media(max-width:700px){
+  .today-grid{grid-template-columns:minmax(0,1fr)}
+  .hd{display:none}
+  .crs{grid-template-columns:minmax(0,1fr)}
+  .crs>div:first-child{grid-column:1/-1}
+  .ml{display:block}
+  .crs .rm{grid-column:1/-1;order:4}
+  .row2{grid-template-columns:minmax(0,1fr)}
+  .days{gap:4px}
+  .day{grid-template-columns:78px minmax(0,1fr)}
+  .srow{grid-template-columns:6px minmax(0,1fr) auto 24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.aichips{display:flex;flex-wrap:wrap;gap:8px}.aichips button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}.aichips button:hover{border-color:var(--navy)}.ai-top{display:none!important}
+</style>
+
+<header class="hero"><div class="wrap">
+  <div class="brand"><i></i>الطالب الأكاديمي</div>
+  <h1>خطة الفاينل</h1>
+  <p>اختر تخصصك ومواد هالترم، ونرتب لك من وين تبدأ وكم تذاكر كل يوم لين مواعيد الفاينل. تفوتك جلسة؟ نعوضها بالأيام الجاية، والمادة اللي فاينلها أقرب تاخذ أولوية.</p>
+  <ul class="facts"><li><b>٨</b> تخصصات</li><li><b>١٤٦</b> مادة</li><li>مواعيد الفاينل <b>٤–٢٠ يناير ٢٠٢٧</b></li></ul>
+  <div class="cds" id="cds"></div>
+  <button class="btn go" id="askbtn" type="button" style="margin-top:20px">عندك سؤال؟ اسألنا</button>
+</div></header>
+
+<main class="wrap">
+  <section class="card" id="mycourses">
+    <h2>١. اختر موادك</h2>
+    <div class="namebox"><label for="nm" class="lbl">اسمك (يطلع على خطتك)</label><input id="nm" type="text" maxlength="40" autocomplete="name" placeholder="مثلاً: محمد"><p class="sub hi" id="hi" hidden></p></div>
+    <div class="pills" id="wsum"></div>
+    <div id="st1" hidden>
+      <p class="sub">شنو تخصصك؟</p>
+      <div class="tg" id="majors"></div>
+    </div>
+    <div id="st3" hidden>
+      <p class="sub" id="availsub"></p>
+      <div id="avail"></div>
+      <div id="rowsbox" style="margin-top:18px">
+        <div class="hd"><span>موادك المختارة</span><span>صعوبتها عندك</span><span>وين وصلت فيها؟</span><span></span></div>
+        <div id="courses"></div>
+        <button class="btn alt" id="addc" type="button" style="margin-top:12px">+ أضف مادة</button>
+        <p class="sub" style="margin:10px 0 0">مادتك مو بالقائمة؟ غيّر التخصص من الأعلى، أو اسألنا من الخانة اللي بآخر الصفحة.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="waiting">
+    <h2>بعد ما تختار مادة وحدة على الأقل يظهر لك:</h2>
+    <ul class="note">
+      <li><b>جلسات اليوم</b> ومؤقت للمذاكرة.</li>
+      <li><b>خريطة الفاينل</b>: كل مادة وكل يوم لين يوم اختبارها.</li>
+      <li><b>تقدمك وتقييمك</b> لكل مادة من 100 بمعايير واضحة.</li>
+      <li><b>جدولك اليومي</b> يتعدل لحالة إذا فاتتك جلسة أو كان يومك مشغول.</li>
+      <li><b>ساعاتك المتاحة</b> تعدلها بأي وقت.</li>
+    </ul>
+  </section>
+
+  <div id="warns" class="needs"></div>
+
+  <section class="card needs" id="startcard">
+    <h2>من وين تبدأ؟</h2>
+    <p class="sub">ترتيب موادك والأيام اللي تذاكر فيها كل مادة هالأسبوع. يتعدل لحاله إذا غيّرت ساعاتك أو فاتتك جلسة.</p>
+    <ol class="ord" id="ord"></ol>
+    <div class="wkh">توزيع أسبوعك</div>
+    <div id="wk"></div>
+  </section>
+
+  <section class="card needs" id="todaycard">
+    <h2>اليوم</h2>
+    <p class="sub" id="todaysub"></p>
+    <div class="today-grid">
+      <div id="todaylist"></div>
+      <div class="timer" id="timer"></div>
+    </div>
+  </section>
+
+  <details class="card needs" id="setup">
+    <summary>٢. ساعاتك المتاحة</summary>
+    <p class="sub" style="margin-top:6px">الساعات مضبوطة مبدئياً على طالب موظف، عدلها حسب وقتك. كل شي يتحفظ بجهازك.</p>
+    <div class="row2">
+      <div><span class="lbl" id="tl">نوعك</span>
+        <div class="seg" role="group" aria-labelledby="tl">
+          <button type="button" id="t-emp" aria-pressed="true">موظف (حد أقصى 3 مواد باليوم)</button>
+          <button type="button" id="t-full" aria-pressed="false">متفرغ (حد أقصى 4 مواد باليوم)</button>
+        </div></div>
+      <div><label for="start">يبدأ الجدول من</label><input id="start" type="date"></div>
+    </div>
+    <span class="lbl" style="margin-top:16px">ساعات مذاكرتك المتاحة بكل يوم</span>
+    <div class="days" id="days"></div>
+    <label class="chk" for="buf"><input type="checkbox" id="buf" checked> يوم تعويض كل أسبوع بدون جلسات جديدة</label>
+  </details>
+
+  <section class="card needs">
+    <h2>خريطة الفاينل</h2>
+    <p class="sub">كل صف مادة وكل عمود يوم. المربعات الممتلئة جلسات خلصتها، والباهتة جلسات جاية، والمنقطة جلسات فاتتك، والعلم يوم الفاينل.</p>
+    <div class="mapw"><div class="map" id="map"></div></div>
+    <div class="legend"><span><i style="opacity:1"></i>خلصت</span><span><i style="opacity:.45"></i>جاية</span><span><i style="background:transparent;border:2px dashed var(--bad)"></i>فاتت</span><span>⚑ يوم الفاينل</span></div>
+  </section>
+
+  <section class="card needs">
+    <h2>تقدمك وتقييمك بكل مادة</h2>
+    <p class="sub">الحلقة تبين اللي خلصته من هدفك، والتقييم من 100 بمعايير مكتوبة تحت كل مادة. بعد أي اختبار ذاتي اكتب ثقتك قبل النتيجة ونتيجتك، والخطة تتعدل عليها.</p>
+    <div id="overall" style="margin-bottom:14px"></div>
+    <div class="cgrid" id="cgrid"></div>
+  </section>
+
+  <section class="card needs">
+    <h2>جدولك اليومي</h2>
+    <p class="sub">علّم على كل جلسة تخلصها. الجلسة اللي تفوتك تتعوض بالأيام الجاية تلقائياً.</p>
+    <div id="sched"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn alt" id="more" type="button">عرض كل الأيام</button>
+      <button class="btn alt" id="copy" type="button">انسخ جدول 7 أيام</button>
+    </div>
+    <p class="sub" id="copymsg" style="margin-top:8px"></p>
+  </section>
+
+  <section class="card needs" id="pdfcard">
+    <h2>احفظ خطتك</h2>
+    <p class="sub">ملف PDF فيه موادك ومواعيد الفاينل وجدولك اليوم بيوم لين آخر موعد.</p>
+    <button class="btn go" id="pdfbtn" type="button" hidden>حمّل خطتك PDF</button>
+    <p class="sub" id="pdfmsg" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card" id="aicard">
+    <h2>اسأل مساعد الطالب عن خطتك</h2>
+    <p class="sub">مساعد ذكي يعرف موادك ومواعيد فاينلك وجدولك، يشرح لك الدرس ويحل معك نموذج سابق. جرّب سؤال من هني أو اكتب سؤالك.</p>
+    <div class="aichips" id="aichips"></div>
+    <form id="aiform" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <input id="aiq" type="text" dir="auto" maxlength="1500" enterkeyhint="send" placeholder="مثلاً: شنو أذاكر اليوم من ACT112؟" aria-label="سؤالك للمساعد" style="flex:1 1 220px;min-width:0">
+      <button class="btn go" type="submit">اسأل</button>
+    </form>
+    <p class="sub" id="aimsg" style="margin:8px 0 0"></p>
+    <div data-ai-top hidden></div>
+  </section>
+
+  <section class="card" id="ask">
+    <h2>عندك سؤال أو ما فهمت شي؟</h2>
+    <p class="sub">اكتب سؤالك وافتح واتساب، تنرسل الرسالة جاهزة مع موادك وفريق الطالب الأكاديمي يتابع معاك.</p>
+    <label for="qtxt">سؤالك</label>
+    <textarea id="qtxt" rows="3" placeholder="مثلاً: ما فهمت شلون أحدد صعوبة المادة"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn go" id="wa1" target="_blank" rel="noopener">أرسل على واتساب ١</a>
+      <a class="btn alt" id="wa2" target="_blank" rel="noopener">واتساب ٢</a>
+      <button class="btn alt" id="cpq" type="button">انسخ الرسالة</button>
+    </div>
+    <p class="sub" id="askmsg" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <h2>شلون تنبني الخطة</h2>
+    <ul class="note">
+      <li>كل جلسة 40 دقيقة أو أكثر. إذا وقتك ما يكفي لمادتين، تطلع مادة وحدة وتتناوب المواد بالأيام. اليوم اللي وقته أقل من 40 دقيقة يطلع يوم راحة.</li>
+      <li>الأولوية للمادة اللي وقتها المتبقي قبل فاينلها أقل مقارنة بالمطلوب منها. الوزن (الوحدات × معامل الفئة × الصعوبة × (1.2 − مستواك)) يحدد هدف كل مادة.</li>
+      <li>كل مادة تمر بأربع مراحل حسب قرب فاينلها: بناء، ثم تدريب على الأسئلة، ثم نماذج بوقت الاختبار، ثم مراجعة أخيرة. توزيع المذاكرة على الأيام وحل أسئلة اختبار بدل إعادة القراءة من أكثر الأساليب فائدة حسب مراجعة بحثية عامة (Dunlosky وزملاؤه 2013)، وهي على طلاب جامعات بشكل عام مو على طلابنا بالذات.</li>
+      <li>التقييم من 100 بثلاثة معايير: الالتزام 40 (جلسات خلصتها ÷ جلسات المفروض تخلصها)، تغطية الهدف 30 (هل خطتك تغطي هدف المادة من وقتك المتاح، وهو معيار نسبي ما يقيس إذا ساعاتك الكلية كافية)، نتيجة آخر اختبار ذاتي 30. المعيار اللي ما عندك بيانات له ما ينحسب. التصنيف: 80 وفوق ممتاز، 60 لين 79 على المسار، 40 لين 59 يحتاج تكثيف، أقل من 40 متأخر. التقييم يقيس التزامك بالخطة، مو توقع لدرجتك بالفاينل.</li>
+      <li>صعوبة المادة وتقدمك اللي تختارهم من الأوصاف المكتوبة يحددون وزن المادة. وإذا كتبت نتيجة اختبار ذاتي، النتيجة تحل محل تقديرك لتقدمك.</li>
+      <li>يوم مشغول؟ اضغط "مشغول" على اليوم وتنتقل جلساته لباقي الأيام، والخطة تتعدل لحالها.</li>
+      <li>الصفحة أداة تنظيم وما تعد بنتيجة. المعاملات (هامش الأمان 0.75، أقل جلسة 40، مراحل الأيام) قرارات تصميم نعدلها بعد التجربة مع طلاب الجامعة العربية المفتوحة، وما لقينا دراسة عليهم.</li>
+      <li>مواعيد الفاينل من جدول يناير 2027 المنشور بالموقع، فتأكد منها من بوابة الجامعة. المادة اللي ما انحدد موعد فاينلها تنوزع لها أيام الجدول كلها.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const DAY=86400000, MINS=40, SESSION_CAP=120;
+function planEngine(P){
+  // P: {t0, today, hours[7], full, margin, buffer, off:{"YYYY-MM-DD":1}, courses:[{code,w,exam|null}], done:{"YYYY-MM-DD|CODE":1}}
+  const N=P.full?4:3, C=P.courses, nC=C.length;
+  const isoD=t=>new Date(t).toISOString().slice(0,10);
+  let end=null;C.forEach(c=>{if(c.w>0&&c.exam!==null)end=end===null?c.exam:Math.max(end,c.exam)});
+  let nDays=end===null?60:Math.round((end-P.t0)/DAY)+1;
+  nDays=Math.max(14,Math.min(150,nDays));
+  const days=[];
+  for(let n=0;n<nDays;n++){
+    const t=P.t0+n*DAY, wd=new Date(t).getUTCDay();
+    const act=[];C.forEach((c,k)=>{if(c.w>0&&(c.exam===null||t<c.exam))act.push(k)});
+    const buf=P.buffer&&n%7===6;
+    const off=!!(P.off&&P.off[isoD(t)]);
+    let pm=P.hours[wd]*60*P.margin; if(buf||off)pm=0;
+    days.push({t,wd,n,act,pm,buf,off,sessions:[],reason:null});
+  }
+  // suffix capacity per course (minutes usable before its exam)
+  const W=C.map(()=>new Array(nDays+1).fill(0));
+  for(let k=0;k<nC;k++)for(let n=nDays-1;n>=0;n--){
+    const d=days[n];const use=(d.act.indexOf(k)>=0&&d.pm>=MINS)?d.pm:0;
+    W[k][n]=W[k][n+1]+use;
+  }
+  let T=0,sw=0;days.forEach(d=>{if(d.act.length&&d.pm>=MINS)T+=d.pm});C.forEach(c=>{if(c.w>0)sw+=c.w});
+  const kf=sw>0?T/sw:0, target=C.map(c=>c.w>0?kf*c.w:0);
+  const credit=C.map(()=>0), planned=C.map(()=>0), doneMin=C.map(()=>0), missed=C.map(()=>0);
+  let lastSet=new Set();
+  for(const d of days){
+    const prev=lastSet;lastSet=new Set();
+    const m=d.act.length;
+    if(d.off){d.reason='off';continue}
+    if(m===0){d.reason=d.buf?'buffer':'idle';continue}
+    if(d.buf){d.reason='buffer';continue}
+    if(d.pm<MINS){d.reason='short';continue}
+    const S=Math.min(m,Math.floor(d.pm/MINS),Math.max(N,Math.ceil(d.pm/SESSION_CAP)));
+    // الأولوية: أقل مساحة (laxity): الهدف المتبقي ÷ الوقت المتبقي قبل الفاينل.
+    // للتناوب: المادة اللي ذاكرها أمس ما تتكرر اليوم إلا إذا فاينلها خلال 5 أيام أو وقتها بالكاد يكفيها.
+    const rk=d.act.map(k=>{
+      const lax=(target[k]-credit[k])/Math.max(W[k][d.n],1);
+      const ex=C[k].exam,urgent=lax>=0.9||(ex!==null&&ex-d.t<=5*DAY);
+      return{k,r:lax,back:(prev.has(k)&&!urgent)?1:0,w:C[k].w}});
+    rk.sort((a,b)=>a.back-b.back||b.r-a.r||a.k-b.k);
+    const base=rk.slice(0,S);
+    // يوم فيه مادة وحدة (أو قليلة) ووقته طويل: نقسم الوقت لجلستين أو أكثر من نفس المادة بدل جلسة وحدة طويلة
+    const total=Math.max(S,Math.min(Math.floor(d.pm/MINS),Math.ceil(d.pm/SESSION_CAP)));
+    const pick=[];for(let i=0;i<total;i++)pick.push(Object.assign({rep:Math.floor(i/S)},base[i%S]));
+    const swp=pick.reduce((a,x)=>a+x.w,0), extra=d.pm-MINS*pick.length;
+    const dk=isoD(d.t), past=d.t<P.today;
+    pick.forEach(x=>lastSet.add(x.k));
+    pick.sort((a,b)=>a.k-b.k||a.rep-b.rep).forEach(x=>{
+      const raw=MINS+extra*x.w/swp, min=Math.max(MINS,Math.round(raw/5)*5);
+      const key=dk+'|'+C[x.k].code+(x.rep?'#'+(x.rep+1):'');
+      let status='todo';
+      if(P.done[key]){status='done';credit[x.k]+=min;doneMin[x.k]+=min}
+      else if(past){status='missed';missed[x.k]+=min}
+      else credit[x.k]+=min;
+      if(status!=='missed')planned[x.k]+=min;
+      const exam=C[x.k].exam, dl=exam===null?null:Math.round((exam-d.t)/DAY);
+      d.sessions.push({k:x.k,min,status,key,dl,phase:phaseOf(dl),r:x.r,rep:x.rep});
+    });
+  }
+  const per=C.map((c,k)=>({target:target[k],planned:planned[k],done:doneMin[k],missed:missed[k],
+     ratio:target[k]>0?(credit[k]/target[k]):0}));
+  return{days,per,T,N};
+}
+function phaseOf(dl){ if(dl===null||dl>21)return'build'; if(dl>=8)return'practice'; if(dl>=3)return'mock'; return'review'}
+
+const DATA=[["A112A","الثقافات 1",8,"آداب ولغات","2027-01-16","16:30",180,3],["A112B","الثقافات 2",8,"آداب ولغات","2027-01-18","13:00",180,4],["A230A","قراءة ودراسة الأدب 1",8,"آداب ولغات","2027-01-14","13:00",180,2],["A230B","قراءة ودراسة الأدب 2",8,"آداب ولغات","2027-01-16","13:00",180,5],["ACC204","المحاسبة المالية المتوسطة",4,"محاسبة","2027-01-20","13:00",120,10],["ACC300","نظم المعلومات المحاسبية",4,"محاسبة","2027-01-09","16:30",120,7],["ACC302","نظرية وتطبيق التدقيق",4,"محاسبة","2027-01-13","09:30",120,6],["ACT111","المحاسبة المالية",4,"محاسبة","2027-01-09","13:00",120,6],["ACT112","المحاسبة الإدارية",4,"محاسبة","2027-01-09","09:30",120,5],["AFL113","",null,"عامة","2027-01-05","محوسب",null,null],["AFL113R","",null,"عامة","2027-01-05","محوسب",null,null],["AR113","مهارات الاتصال باللغة العربية",3,"عامة","2027-01-17","محوسب",null,null],["AR113R","مهارات الاتصال باللغة العربية",3,"عامة","2027-01-17","محوسب",null,null],["B122","Retail Management and Marketing",8,"تخصص إدارة واقتصاد",null,null,180,4],["B123","Management Practice",8,"تخصص إدارة واقتصاد",null,null,180,2],["B124","Fundamentals of Accounting",8,"محاسبة",null,null,180,4],["B205A","استكشاف الابتكار وريادة الأعمال 1",8,"تخصص إدارة واقتصاد","2027-01-05","09:30",180,6],["B205B","استكشاف الابتكار وريادة الأعمال 2",8,"تخصص إدارة واقتصاد","2027-01-05","16:30",180,8],["B206","فهم العملاء",8,"تخصص إدارة واقتصاد","2027-01-12","16:30",180,5],["B207A","تشكيل فرص الأعمال 1",8,"إدارة أعمال مشتركة","2027-01-14","13:00",180,10],["B207B","تشكيل فرص الأعمال 2",8,"إدارة أعمال مشتركة","2027-01-14","09:30",180,12],["B291","Financial Accounting",8,"محاسبة",null,null,180,4],["B292","Management Accounting",8,"محاسبة",null,null,180,3],["B294","التحليل المالي واتخاذ القرار",8,"محاسبة","2027-01-05","16:30",180,6],["B324","Marketing and Society",8,"تخصص إدارة واقتصاد",null,null,180,3],["B325","Managing across Boundaries",8,"تخصص إدارة واقتصاد",null,null,180,4],["B326","المحاسبة المالية المتقدمة",8,"محاسبة","2027-01-16","09:30",180,10],["B327","المشاريع المستدامة والابتكار",8,"تخصص إدارة واقتصاد","2027-01-09","16:30",180,11],["B328","التسويق في التطبيق",8,"تخصص إدارة واقتصاد","2027-01-18","13:00",180,3],["B329","القيادة في عالم متغير",8,"تخصص إدارة واقتصاد","2027-01-14","16:30",180,2],["B391","المحاسبة الإدارية والتمويل",8,"محاسبة","2027-01-05","09:30",180,7],["B392","Advanced Management Accounting",8,"محاسبة",null,null,180,null],["B628","Managing 1",8,"تخصص إدارة واقتصاد",null,null,180,2],["B629","Managing 2",8,"تخصص إدارة واقتصاد",null,null,180,2],["BB293","المحاسبة المالية في سياقها",8,"محاسبة","2027-01-18","13:00",180,9],["BUC111","الاتصال في الأعمال 1",4,"إدارة أعمال مشتركة","2027-01-12","09:30",120,12],["BUC112","الاتصال في الأعمال 2",4,"إدارة أعمال مشتركة","2027-01-12","13:00",120,13],["BUS101","مقدمة في الرياضيات للأعمال",4,"إدارة أعمال مشتركة","2027-01-04","16:30",120,7],["BUS102","مقدمة في الإحصاء",4,"إدارة أعمال مشتركة","2027-01-04","09:30",120,6],["BUS110","مقدمة في الأعمال",8,"إدارة أعمال مشتركة",null,null,180,6],["BUS115","إدارة المشاريع الصغيرة",4,"إدارة أعمال مشتركة","2027-01-19","16:30",120,6],["BUS208","قضايا معاصرة في التسويق",8,"تخصص إدارة واقتصاد","2027-01-16","13:00",180,1],["BUS310","الإدارة الاستراتيجية",8,"إدارة أعمال مشتركة","2027-01-04","13:00",180,14],["BUS628","إدارة الموارد البشرية العالمية",8,"تخصص إدارة واقتصاد","2027-01-18","09:30",180,null],["BUS629","الإدارة الدولية",8,"تخصص إدارة واقتصاد","2027-01-16","09:30",180,4],["CH101","اللغة الصينية للمبتدئين 1",3,"عامة",null,null,null,null],["CH102","اللغة الصينية للمبتدئين 2",3,"عامة",null,null,null,null],["CHI101","اللغة الصينية للمبتدئين 1",3,"عامة",null,null,null,null],["CHI102","اللغة الصينية للمبتدئين 2",3,"عامة",null,null,null,null],["DD209A","إدارة الاقتصاد 1",8,"تخصص إدارة واقتصاد","2027-01-16","13:00",180,null],["DD209B","إدارة الاقتصاد 2",8,"تخصص إدارة واقتصاد","2027-01-12","09:30",180,null],["DD309A","ممارسة علم الاقتصاد 1",8,"تخصص إدارة واقتصاد","2027-01-12","16:30",180,null],["DD309B","ممارسة علم الاقتصاد 2",8,"تخصص إدارة واقتصاد","2027-01-09","13:00",180,null],["E120","مقدمة في اللغة",4,"آداب ولغات","2027-01-17","محوسب",120,null],["E121","مقدمة في الأدب",4,"آداب ولغات","2027-01-05","16:30",120,null],["E304A","استكشاف قواعد الإنجليزية 1",8,"آداب ولغات","2027-01-04","13:00",180,6],["E304B","استكشاف قواعد الإنجليزية 2",8,"آداب ولغات","2027-01-05","13:00",180,4],["EA300A","أدب الأطفال 1",8,"آداب ولغات","2027-01-04","09:30",180,6],["EA300B","أدب الأطفال 2",8,"آداب ولغات","2027-01-12","16:30",180,3],["ECO101","مبادئ الاقتصاد الجزئي",4,"إدارة أعمال مشتركة","2027-01-18","16:30",120,7],["ECO102","مبادئ الاقتصاد الكلي",4,"إدارة أعمال مشتركة","2027-01-20","16:30",120,8],["ECO342","التنمية الاقتصادية والقضايا المعاصرة",8,"تخصص إدارة واقتصاد","2027-01-04","16:30",180,null],["EL111","مهارات الاتصال بالإنجليزية 1",3,"آداب ولغات",null,null,120,null],["EL112","مهارات الاتصال بالإنجليزية 2",3,"آداب ولغات",null,null,120,2],["EL117","الكتابة",4,"آداب ولغات","2027-01-12","16:30",120,6],["EL118","القراءة",4,"آداب ولغات","2027-01-10","محوسب",120,null],["EL118E","القراءة",4,"آداب ولغات","2027-01-10","محوسب",120,null],["EL119","مهارات المحادثة والعرض",4,"آداب ولغات",null,null,120,2],["EL122","كتابة البحث",4,"آداب ولغات","2027-01-19","13:00",120,10],["EL123","تحليل الخطاب",4,"آداب ولغات",null,null,120,null],["EL230","الأدب الأمريكي",4,"آداب ولغات","2027-01-13","09:30",120,null],["EL240","الدراما",4,"آداب ولغات",null,null,120,null],["EL330","تدريس الإنجليزية كلغة أجنبية",4,"آداب ولغات","2027-01-13","16:30",120,4],["EL350","مقدمة في النظرية الأدبية",4,"آداب ولغات",null,null,120,null],["FR101","اللغة الفرنسية للمبتدئين 1",3,"عامة","2027-01-20","13:00",null,1],["FR102","اللغة الفرنسية للمبتدئين 2",3,"عامة",null,null,null,null],["GB102","مبادئ ريادة الأعمال لغير المتخصصين",3,"عامة","2027-01-06","محوسب",null,null],["GB102E","مبادئ ريادة الأعمال لغير المتخصصين",3,"عامة","2027-01-06","محوسب",null,null],["GB102ER","مبادئ ريادة الأعمال لغير المتخصصين",3,"عامة","2027-01-06","محوسب",null,null],["GB102R","مبادئ ريادة الأعمال لغير المتخصصين",3,"عامة","2027-01-06","محوسب",null,null],["GR111","الحضارة العربية الإسلامية",3,"عامة","2027-01-07","محوسب",null,null],["GR111R","الحضارة العربية الإسلامية",3,"عامة","2027-01-07","محوسب",null,null],["GR112","قضايا التنمية في الوطن العربي",3,"عامة","2027-01-07","محوسب",null,null],["GR115","قضايا دولية معاصرة",3,"عامة",null,null,null,null],["GR116","تمكين الشباب",3,"عامة",null,null,null,null],["GR117","تمكين المرأة",3,"عامة",null,null,null,null],["GR118","مهارات الحياة والتعايش",3,"عامة","2027-01-10","محوسب",null,null],["GR118E","مهارات الحياة والتعايش",3,"عامة","2027-01-16","محوسب",null,null],["GR118ER","مهارات الحياة والتعايش",3,"عامة","2027-01-16","محوسب",null,null],["GR118R","مهارات الحياة والتعايش",3,"عامة","2027-01-10","محوسب",null,null],["GR121","البيئة والصحة",3,"عامة","2027-01-09","محوسب",null,null],["GR121E","البيئة والصحة",3,"عامة","2027-01-16","محوسب",null,null],["GR121R","البيئة والصحة",3,"عامة","2027-01-09","محوسب",null,null],["GR131","متطلب الفرع",3,"عامة","2027-01-04","محوسب",null,null],["GR131R","متطلب الفرع",3,"عامة","2027-01-04","محوسب",null,null],["GT101","التعلم وتقنية المعلومات",3,"عامة","2027-01-09","محوسب",null,null],["GT101R","التعلم وتقنية المعلومات",3,"عامة","2027-01-09","محوسب",null,null],["IN300","التدريب الميداني",3,"عامة",null,null,null,null],["L201A","الإنجليزية في العالم 1",8,"آداب ولغات","2027-01-04","16:30",180,8],["L201B","الإنجليزية في العالم 2",8,"آداب ولغات","2027-01-09","09:30",180,3],["LB170","Professional Communication Skills",8,"آداب ولغات",null,null,180,2],["M109","البرمجة بـ ‎.NET",3,"تقنية معلومات",null,null,120,8],["M110","البرمجة بلغة بايثون",8,"تقنية معلومات","2027-01-14","16:30",180,4],["M180","",null,"تقنية معلومات","2027-01-13","13:00",null,null],["M251","البرمجة الكائنية بلغة جافا",8,"تقنية معلومات","2027-01-05","09:30",180,6],["M269","الخوارزميات وهياكل البيانات",8,"تقنية معلومات","2027-01-14","13:00",180,9],["M275","",null,"تقنية معلومات","2027-01-19","13:00",null,null],["M277","البرمجة التنافسية",3,"تقنية معلومات",null,null,120,null],["MGT111","مبادئ الإدارة 1",4,"إدارة أعمال مشتركة","2027-01-05","13:00",120,8],["MGT112","مبادئ الإدارة 2",4,"إدارة أعمال مشتركة","2027-01-16","16:30",120,8],["MIS111","مقدمة في نظم المعلومات الإدارية 1",4,"نظم معلومات","2027-01-20","16:30",120,5],["MIS112","مقدمة في نظم المعلومات الإدارية 2",4,"نظم معلومات","2027-01-19","09:30",120,5],["MIS200-IS","نظم إدارة قواعد البيانات العلائقية",4,"نظم معلومات","2027-01-05","16:30",120,null],["MIS201-IS","البرمجة للدراسات التجارية",4,"نظم معلومات","2027-01-13","09:30",120,null],["MIS300","إدارة المشاريع",8,"نظم معلومات","2027-01-14","16:30",180,3],["MIS330","إدارة بيانات الأعمال",4,"نظم معلومات","2027-01-05","09:30",120,2],["MIS331","ذكاء الأعمال",4,"نظم معلومات","2027-01-16","09:30",120,null],["MIS332","تحليل وتصميم النظم",8,"نظم معلومات","2027-01-19","16:30",180,1],["MKT111","مبادئ التسويق 1",4,"إدارة أعمال مشتركة","2027-01-13","13:00",120,12],["MKT112","مبادئ التسويق 2",4,"إدارة أعمال مشتركة","2027-01-13","16:30",120,8],["MKT331","تسويق الخدمات",4,"تخصص إدارة واقتصاد","2027-01-05","16:30",120,6],["MKT332","التسويق الرقمي",4,"تخصص إدارة واقتصاد","2027-01-14","13:00",120,5],["MS102","الفيزياء",3,"تقنية معلومات",null,null,120,9],["MST129","التفاضل والتكامل التطبيقي",4,"تقنية معلومات","2027-01-09","16:30",120,9],["MT101","الرياضيات العامة",3,"تقنية معلومات","2027-01-16","16:30",120,10],["MT131","الرياضيات المتقطعة",4,"تقنية معلومات","2027-01-13","16:30",120,7],["MT132","الجبر الخطي",4,"تقنية معلومات","2027-01-12","16:30",120,10],["MT390","معالجة الصور",3,"تقنية معلومات","2027-01-13","13:00",120,null],["SL101","اللغة الإسبانية للمبتدئين 1",3,"عامة","2027-01-19","09:30",null,null],["SL102","اللغة الإسبانية للمبتدئين 2",3,"عامة",null,null,null,null],["SYS111","مبادئ المشاريع التقنية",4,"نظم معلومات","2027-01-16","13:00",120,8],["SYS210","إدارة التقنية والابتكار",8,"نظم معلومات","2027-01-18","13:00",180,4],["SYS280","مبادئ وممارسة التفكير النظمي",8,"نظم معلومات",null,null,180,null],["SYS380","إدارة تعقيد النظم",8,"نظم معلومات","2027-01-05","09:30",180,null],["T215B","تقنيات الاتصال والمعلومات (ب)",8,"تقنية معلومات","2027-01-04","16:30",180,null],["TM103","تنظيم وبنية الحاسوب",4,"تقنية معلومات","2027-01-18","13:00",120,3],["TM105","مقدمة في البرمجة",4,"تقنية معلومات","2027-01-05","16:30",120,9],["TM112","مقدمة في الحوسبة وتقنية المعلومات",8,"تقنية معلومات","2027-01-04","09:30",180,7],["TM255","تقنيات الاتصال والمعلومات",8,"تقنية معلومات","2027-01-04","13:00",180,null],["TM260","الأخلاقيات والقانون والحوكمة في تقنية المعلومات",4,"تقنية معلومات","2027-01-19","13:00",120,4],["TM297","طرق ضغط الوسائط المتعددة",3,"تقنية معلومات",null,null,120,null],["TM351","إدارة البيانات وتحليلها",8,"تقنية معلومات","2027-01-09","09:30",180,8],["TM354","هندسة البرمجيات",8,"تقنية معلومات","2027-01-16","13:00",180,7],["TM355","تقنية الاتصالات",8,"تقنية معلومات","2027-01-05","13:00",180,1],["TM471","مشروع التخرج",8,"تقنية معلومات",null,null,180,null],["TR102","مقدمة في الترجمة",4,"آداب ولغات","2027-01-20","09:30",120,2]];
+const PL=[{"id":"acc","title":"المحاسبة","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["ACT111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["BUS102",2,"BUS101"],["ACT112",2,"ACT111"],["MGT112",2,"MGT111"],["MKT112",2,"MKT111"],["BUC112",2,"BUC111"],["B207A",3,"MKT112+MGT112"],["BB293",3,"ACT112+ECO101"],["GB102",3,""],["B207B",4,"B207A+BUC112"],["B294",4,"ACT112+BUS102"],["BUS310",5,"B207B"],["B326",5,"BB293"],["B391",6,"B294"],["ACC300",6,"BB293|B294"],["ACC302",6,"BB293|B294"]]},{"id":"mkt","title":"التسويق","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["ACT111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["BUS102",2,"BUS101"],["ACT112",2,"ACT111"],["MGT112",2,"MGT111"],["MKT112",2,"MKT111"],["BUC112",2,"BUC111"],["B207A",3,"MKT112+MGT112"],["B206",3,"BUC112+ACT112"],["GB102",3,""],["B207B",4,"B207A+BUC112"],["BUS208",4,"B206+MKT112"],["BUS310",5,"B207B"],["MKT331",5,"BUS208"],["MKT332",5,"BUS208"],["B327",6,"B207B"],["B328",6,"BUS208"]]},{"id":"mgt","title":"الإدارة","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["ACT111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["BUS102",2,"BUS101"],["ACT112",2,"ACT111"],["MGT112",2,"MGT111"],["MKT112",2,"MKT111"],["BUC112",2,"BUC111"],["B207A",3,"MKT112+MGT112"],["B205A",3,"BUC112+ACT112"],["GB102",3,""],["B207B",4,"B207A+BUC112"],["B205B",4,"B205A+ECO101"],["BUS310",5,"B207B"],["B329",5,"B207B"],["BUS628",6,"B207B"],["BUS629",6,"B205B"]]},{"id":"eco","title":"الاقتصاد","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["ACT111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["BUS102",2,"BUS101"],["ECO102",2,"ECO101"],["MGT112",2,"MGT111"],["MKT112",2,"MKT111"],["BUC112",2,"BUC111"],["B207A",3,"MKT112+MGT112"],["DD209A",3,"BUS102+ECO102"],["GB102",3,""],["B207B",4,"B207A+BUC112"],["DD209B",4,"DD209A+MKT111"],["BUS310",5,"B207B"],["DD309A",5,"DD209B"],["ACT112",5,"ACT111"],["DD309B",6,"DD309A"],["ECO342",6,"DD209B"]]},{"id":"sys","title":"النظم","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["ACT111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["BUS102",2,"BUS101"],["ACT112",2,"ACT111"],["MGT112",2,"MGT111"],["MKT112",2,"MKT111"],["BUC112",2,"BUC111"],["B207A",3,"MKT112+MGT112"],["SYS210",3,"BUC112+ACT112"],["GB102",3,""],["B207B",4,"B207A+BUC112"],["SYS280",4,"SYS210+ECO101"],["BUS310",5,"B207B"],["SYS380",5,"SYS280"],["B327",6,"B207B"],["B329",6,"B207B"]]},{"id":"mis","title":"نظم المعلومات الإدارية","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,"EL099"],["BUS101",0,"EL099"],["ECO101",0,"EL099"],["EL112",1,"EL111"],["BUC111",1,"EL111"],["MIS111",1,"EL111"],["MGT111",1,"EL111"],["MKT111",1,"EL111"],["ACT111",2,"EL111"],["BUC112",2,"BUC111"],["MIS112",2,"MIS111"],["BUS102",2,"BUS101"],["SYS111",2,"EL111"],["SYS210",3,"SYS111"],["MIS200-IS",3,"MIS112"],["GB102",3,""],["B207A",4,"MIS112|SYS111"],["MIS201-IS",4,"MIS200-IS+BUS102"],["MIS330",4,"MIS200-IS"],["B207B",5,"B207A+BUC112"],["MIS331",5,"MIS201-IS"],["MIS332",5,"MIS330"],["BUS310",6,"B207B"],["MIS300",6,"B207B"]]},{"id":"itc","title":"تقنية المعلومات","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,""],["MST129",0,"EL099"],["GB102",0,""],["EL112",1,"EL111"],["TM105",1,"EL111"],["MT131",1,"EL111"],["M110",1,"EL111"],["TM112",2,"M110"],["M251",2,"TM105"],["TM103",2,"EL111"],["M269",3,"M110+MT131"],["TM255",3,"TM112"],["T215B",4,"TM255"],["TM354",4,"M251"],["MT132",4,"EL111"],["TM260",5,"TM255"],["TM351",5,"M269|M251"],["TM355",6,"T215B"],["TM471",6,"TM355|TM354|TM351"]]},{"id":"ell","title":"الأدب الإنجليزي","items":[["EL111",0,"EL099"],["AR113",0,""],["GR118",0,""],["GT101",0,""],["GB102",0,""],["EL112",1,"EL111"],["EL117",1,"EL111"],["EL119",1,"EL111"],["E120",1,"EL111"],["EL118",1,"EL111"],["E121",2,"EL117+EL119"],["EL122",2,"EL117"],["A112A",2,"EL112+EL117"],["A112B",3,"E121+A112A"],["L201A",3,"E120+EL112+EL117"],["A230A",4,"E121+A112A+A112B"],["L201B",4,"L201A"],["A230B",5,"A230A"],["E304A",5,"L201B"],["EA300A",6,"A230B"],["E304B",6,"E304A"],["EA300B",7,"EA300A"]]}];
+const FACT={"محاسبة":1.25,"إدارة أعمال مشتركة":0.9,"تخصص إدارة واقتصاد":1.0,"تقنية معلومات":1.15,"نظم معلومات":1.1,"آداب ولغات":1.0,"عامة":0.5,"تمهيدي":0.8};
+const TASKS={
+ "محاسبة":["اقرأ الجزء وحل أمثلته بيدك، واكتب القيود بنفسك","حل مسائل من النماذج السابقة بوقت محدد","نموذج كامل بوقت الاختبار مع الآلة الحاسبة","أعد المسائل اللي غلطت فيها من دفتر أخطائك"],
+ "إدارة أعمال مشتركة":["لخّص الفصل بكلماتك وعرّف المصطلحات","أسئلة اختيار من متعدد من النماذج، وراجع كل غلطة","نموذج كامل بوقته: الاختيار من متعدد ثم الجزء الكتابي","راجع أخطاءك والتعريفات اللي نسيتها"],
+ "تخصص إدارة واقتصاد":["ابنِ مخطط جواب للفصل: فكرة رئيسية ونقاط ومثال","اكتب جواب كامل لسؤال من النماذج بوقت محدد","نموذج كامل بوقته، وجاوب كل جزء بعنوانه ورقمه","أعد كتابة الأجوبة اللي ضعفت فيها"],
+ "تقنية معلومات":["اكتب الكود والتتبع بيدك على الورق","حل الاختيار من متعدد وأسئلة الكود بوقت محدد","نموذج كامل ورقي بوقته","راجع دفتر أخطائك وأعد كتابة الكود اللي غلطت فيه"],
+ "نظم معلومات":["ارسم ER واكتب SQL بيدك","حل مسائل التصميم والاستعلامات من النماذج","نموذج كامل بوقته","راجع أخطاءك وأعد رسم المخططات الضعيفة"],
+ "آداب ولغات":["جهّز مخطط مقال للنص أو الموضوع","اكتب إجابة بعدد الكلمات المطلوب بوقت محدد","نموذج كامل بوقته","راجع المفردات والقواعد وأخطاءك"],
+ "عامة":["اقرأ الوحدة بجلسة قصيرة","اختبر نفسك بأسئلة اختيار من متعدد","اختبار تجريبي بنفس الشكل المحوسب","راجع الأسئلة اللي غلطت فيها"]};
+const PH={build:["بناء",0],practice:["تدريب",1],mock:["نماذج",2],review:["مراجعة أخيرة",3]};
+const MARGIN=0.75,SHOW=14;
+const DN=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const DIFF=[["سهلة: أفهمها من أول قراءة",1],["متوسطة: أحتاج أعيد أجزاء منها",2],["صعبة: أحتاج شرح أو سبق رسبت فيها",3]];
+const PROG=[["ما بدأت: ما فتحت المحاضرات",0.1],["بدأت: خلصت أقل من نص المنهج",0.4],["شبه خلصت: خلصت أغلب المنهج",0.7]];
+const byCode={};DATA.forEach(r=>byCode[r[0].toUpperCase()]=r);
+const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+const isoD=t=>new Date(t).toISOString().slice(0,10);
+const toT=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
+const fmt=t=>{const d=new Date(t);return d.getUTCDate()+"/"+(d.getUTCMonth()+1)};
+const fmtL=t=>fmt(t)+"/"+new Date(t).getUTCFullYear();
+const S={name:"",full:false,start:isoD(TODAY),hours:[1.5,1.5,1.5,1.5,1.5,4,4],buffer:true,
+  rows:[],
+  done:{},tests:{},off:{},major:null,fin:[],ack:false,all:false};
+try{const o=JSON.parse(localStorage.getItem("fp2")||"null");if(o&&typeof o==="object"){["full","start","hours","buffer","rows","done","tests","off","major","fin","ack","name"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}}catch(e){}
+if(!Array.isArray(S.hours)||S.hours.length!==7||S.hours.some(h=>typeof h!=="number"||!isFinite(h)||h<0||h>12))S.hours=[1.5,1.5,1.5,1.5,1.5,4,4];
+if(!S.done||typeof S.done!=="object"||Array.isArray(S.done))S.done={};
+if(!S.tests||typeof S.tests!=="object"||Array.isArray(S.tests))S.tests={};
+if(!S.off||typeof S.off!=="object"||Array.isArray(S.off))S.off={};
+if(typeof S.name!=="string")S.name="";S.name=S.name.slice(0,40);
+if(!/^\d{4}-\d{2}-\d{2}$/.test(String(S.start)))S.start=isoD(TODAY);
+S.rows=(Array.isArray(S.rows)?S.rows:[]).filter(r=>Array.isArray(r)&&r[0]&&byCode[String(r[0]).toUpperCase()]).slice(0,6).map(r=>[String(r[0]),[1,2,3].includes(r[1])?r[1]:2,[0.1,0.4,0.7].includes(r[2])?r[2]:0.4]);
+if(!S.rows.length)S.rows.push(["",2,0.4]);
+function save(){try{localStorage.setItem("fp2",JSON.stringify({name:S.name,full:S.full,start:S.start,hours:S.hours,buffer:S.buffer,rows:S.rows,done:S.done,tests:S.tests,off:S.off,major:S.major,fin:S.fin,ack:S.ack}))}catch(e){}}
+const $=id=>document.getElementById(id);
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function sel(id,opts,cur,label,cb){const s=document.createElement("select");s.id=id;s.setAttribute("aria-label",label);
+  opts.forEach(o=>{const x=document.createElement("option");x.value=o[1];x.textContent=o[0];s.appendChild(x)});
+  s.value=String(cur);if(s.selectedIndex<0)s.selectedIndex=1;s.addEventListener("change",()=>cb(parseFloat(s.value)));return s}
+
+function segSel(id,opts,cur,label,cb){
+  const w=el("div","segw"),g=el("div","seg");g.id=id;g.setAttribute("role","group");g.setAttribute("aria-label",label);
+  const hint=el("small","segh");let val=opts.some(o=>o[1]===cur)?cur:opts[1][1];const bs=[];
+  const paint=()=>{bs.forEach((b,k)=>b.setAttribute("aria-pressed",String(opts[k][1]===val)));hint.textContent=opts.find(o=>o[1]===val)[0].split(": ")[1]||""};
+  opts.forEach(o=>{const b=el("button","",o[0].split(": ")[0]);b.type="button";b.onclick=()=>{val=o[1];paint();cb(val)};bs.push(b);g.appendChild(b)});
+  paint();w.append(g,hint);return w}
+function build(){
+  DN.forEach((n,i)=>{const w=el("div");w.appendChild(el("span","",n));const inp=document.createElement("input");
+    inp.type="number";inp.min="0";inp.max="12";inp.step="0.5";inp.value=S.hours[i];inp.id="h"+i;inp.setAttribute("aria-label","ساعات "+n);
+    inp.addEventListener("input",()=>{S.hours[i]=Math.max(0,parseFloat(inp.value)||0);save();render()});w.appendChild(inp);$("days").appendChild(w)});
+  UI.step=(S.major||S.rows.some(r=>r[0]))?3:1;
+  buildCourses();renderWizard();
+  $("addc").onclick=()=>{const last=S.rows[S.rows.length-1];if(S.rows.length>=MAXC)return;if(last[0]){S.rows.push(["",2,0.4]);save();buildCourses();render()}$("c"+(S.rows.length-1)).focus()};
+  $("t-emp").onclick=()=>{S.full=false;save();render()};$("t-full").onclick=()=>{S.full=true;save();render()};
+  const st=$("start");st.value=S.start;st.addEventListener("input",()=>{if(st.value){S.start=st.value;save();render()}});
+  const bf=$("buf");bf.checked=S.buffer;bf.addEventListener("change",()=>{S.buffer=bf.checked;save();render()});
+  $("more").onclick=()=>{S.all=!S.all;render()};
+  initAsk();
+  const nm=$("nm");nm.value=S.name;const hi=()=>{const n=S.name.trim();$("hi").hidden=!n;$("hi").textContent=n?"أهلاً "+n+"، خطتك محفوظة بهالجهاز وتلقاها لما ترجع.":""};hi();
+  nm.addEventListener("input",()=>{S.name=nm.value.slice(0,40);save();hi()});
+  $("pdfbtn").onclick=savePdf;initDL();
+  $("copy").onclick=copyWeek;
+}
+
+const MAXC=6;
+const CATS=[...new Set(DATA.map(r=>r[3]))];
+function courseSelect(i){
+  const s=document.createElement("select");s.id="c"+i;s.setAttribute("aria-label","المادة "+(i+1));
+  const o0=document.createElement("option");o0.value="";o0.textContent="اختر رمز المادة";s.appendChild(o0);
+  const taken={};S.rows.forEach((r,j)=>{if(j!==i&&r[0])taken[r[0].toUpperCase()]=1});
+  const pl=plan(),mine=new Set(pl?pl.items.map(x=>x[0].toUpperCase()):[]);
+  const byC=(x,y)=>x[0].localeCompare(y[0],"en");
+  const grp=(label,rows)=>{if(!rows.length)return;const g=document.createElement("optgroup");g.label=label;
+    rows.sort(byC).forEach(r=>{const o=document.createElement("option");o.value=r[0];o.textContent=r[0].toUpperCase();if(taken[r[0].toUpperCase()])o.disabled=true;g.appendChild(o)});s.appendChild(g)};
+  if(pl){const cur=(S.rows[i][0]||"").toUpperCase();grp("مواد "+pl.title,DATA.filter(r=>mine.has(r[0].toUpperCase())||r[0].toUpperCase()===cur))}
+  else grp("كل المواد",DATA.slice());
+  s.value=S.rows[i][0];if(s.value!==S.rows[i][0])s.value="";
+  s.addEventListener("change",()=>{S.rows[i][0]=s.value;save();buildCourses();render()});
+  return s}
+const lab=(txt,node)=>{const w=el("div");w.appendChild(el("span","ml",txt));w.appendChild(node);return w};
+function buildCourses(){
+  const box=$("courses");box.textContent="";
+  S.rows.forEach((r,i)=>{const row=el("div","crs");
+    const w=el("div");w.appendChild(courseSelect(i));const info=el("div","info");info.id="i"+i;w.appendChild(info);
+    const rm=el("button","btn alt rm","حذف");rm.type="button";rm.setAttribute("aria-label","حذف المادة "+(i+1));
+    rm.onclick=()=>{S.rows.splice(i,1);if(!S.rows.length)S.rows.push(["",2,0.4]);save();buildCourses();render()};
+    row.append(w,lab("صعوبتها عندك",segSel("d"+i,DIFF,r[1],"الصعوبة",v=>{S.rows[i][1]=v;save();render()})),lab("وين وصلت فيها؟",segSel("p"+i,PROG,r[2],"وين وصلت",v=>{S.rows[i][2]=v;save();render()})),rm);
+    box.appendChild(row)});
+  $("addc").hidden=S.rows.length>=MAXC;if($("avail"))refreshTiles()}
+const UI={step:1};
+const nameOf=c=>{const r=byCode[c.toUpperCase()];return r?(r[1]||c):c};
+const plan=()=>PL.find(p=>p.id===S.major)||null;
+function avail(){
+  const p=plan();if(!p)return{open:[],locked:[]};
+  const known=new Set(p.items.map(x=>x[0])),done=new Set(S.fin);
+  const ok=x=>!x[2]||x[2].split("+").every(g=>g.split("|").some(c=>c==="EL099"||!known.has(c)||done.has(c)));
+  const left=p.items.filter(x=>!done.has(x[0]));
+  return{open:left.filter(ok),locked:left.filter(x=>!ok(x))}}
+function goStep(n){UI.step=n;renderWizard()}
+function toggleRow(code){
+  const i=S.rows.findIndex(r=>r[0].toUpperCase()===code.toUpperCase());
+  if(i>=0)S.rows.splice(i,1);
+  else{if(S.rows.filter(r=>r[0]).length>=MAXC)return;S.rows=S.rows.filter(r=>r[0]);S.rows.push([code,2,0.4])}
+  if(!S.rows.length)S.rows.push(["",2,0.4]);
+  save();buildCourses();render()}
+function tile(code,onclick,sub){
+  const b=el("button","tile");b.type="button";b.dataset.code=code;
+  b.appendChild(el("b","",nameOf(code)));
+  const r=byCode[code.toUpperCase()];
+  b.appendChild(el("small","",sub!==undefined?sub:code+" · "+(r?r[2]:"")+" وحدات · "+(r&&r[4]?"فاينل "+fmt(toT(r[4])):"موعد الفاينل ما انحدد")));
+  b.onclick=onclick;return b}
+function refreshTiles(){
+  const n=S.rows.filter(r=>r[0]).length,full=n>=MAXC;
+  document.querySelectorAll("#avail .tile").forEach(t=>{const on=S.rows.some(r=>r[0].toUpperCase()===t.dataset.code.toUpperCase());t.setAttribute("aria-pressed",String(on));t.disabled=full&&!on})}
+function renderWizard(){
+  ["st1","st3"].forEach(id=>{$(id).hidden=(id==="st1")!==(UI.step===1)});
+  const ws=$("wsum");ws.textContent="";
+  const p=plan();
+  if(p&&UI.step===3){const b=el("button","chipbtn","التخصص: "+p.title+" · غيّر");b.type="button";b.onclick=()=>goStep(1);ws.appendChild(b)}
+  if(UI.step===1){
+    const g=$("majors");g.textContent="";
+    PL.forEach(x=>{const b=el("button","tile");b.type="button";b.appendChild(el("b","",x.title));b.appendChild(el("small","",x.items.length+" مادة بالخطة"));
+      b.setAttribute("aria-pressed",String(x.id===S.major));
+      b.onclick=()=>{S.major=x.id;S.ack=true;save();buildCourses();goStep(3)};g.appendChild(b)});
+  }
+  if(UI.step===3){
+    const av=$("avail");av.textContent="";
+    if(!p){$("availsub").textContent="اختر تخصصك وتطلع لك مواده.";const b=el("button","btn go","اختر تخصصك");b.type="button";b.onclick=()=>goStep(1);av.appendChild(b)}
+    else{$("availsub").textContent="اختر رمز كل مادة تدرسها هالترم من القائمة (لين 6 مواد)، وحدد صعوبتها ووين وصلت فيها."}
+  }
+}
+const WA=["96596050709","96596050708"];
+function askText(){
+  const rows=S.rows.filter(r=>r[0]).map(r=>{const x=byCode[r[0].toUpperCase()];return r[0].toUpperCase()});
+  const q=$("qtxt").value.trim();
+  return "السلام عليكم، أستخدم خطة الفاينل من الطالب الأكاديمي.\n"+(rows.length?"موادي: "+rows.join("، ")+"\n":"")+"سؤالي: "+(q||"")}
+function refreshAsk(){const t=encodeURIComponent(askText());$("wa1").href="https://wa.me/"+WA[0]+"?text="+t;$("wa2").href="https://wa.me/"+WA[1]+"?text="+t}
+function initAsk(){
+  $("qtxt").addEventListener("input",()=>{$("askmsg").textContent="";refreshAsk()});
+  [$("wa1"),$("wa2")].forEach(a=>a.addEventListener("click",e=>{if(!$("qtxt").value.trim()){e.preventDefault();$("askmsg").textContent="اكتب سؤالك أول، وبعدين اضغط الزر.";$("qtxt").focus()}}));
+  $("cpq").onclick=()=>copyText(askText(),$("askmsg"),$("ask"));
+  $("askbtn").onclick=()=>{$("ask").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("qtxt").focus({preventScroll:true}),350)};
+  refreshAsk()}
+function model(){
+  const seen={};
+  const cs=S.rows.map((r,i)=>{
+    const code=(r[0]||"").toUpperCase(),rec=byCode[code];
+    const c={i,code:r[0],rec,w:0,exam:null,dup:false,test:S.tests[code]||{}};
+    if(!rec)return c;
+    if(seen[code]){c.dup=true;return c}seen[code]=1;
+    const res=parseFloat(c.test.res),mast=isFinite(res)?Math.min(0.95,Math.max(0.05,res/100)):r[2];
+    const units=rec[2]>0?rec[2]:3;
+    c.mast=mast;c.w=Math.round(units*(FACT[rec[3]]||1)*r[1]*(1.2-mast)*10)/10;
+    c.exam=rec[4]?toT(rec[4]):null;
+    return c});
+  const valid=cs.filter(c=>c.w>0);
+  const P={t0:toT(S.start),today:TODAY,hours:S.hours,full:S.full,margin:MARGIN,buffer:S.buffer,done:S.done,off:S.off,
+    courses:cs.map(c=>({code:c.code.toUpperCase(),w:c.w,exam:c.exam}))};
+  const R=planEngine(P);
+  return{cs,R,valid};
+}
+const COL=i=>"var(--c"+(i%6)+")";
+const name=c=>c.code.toUpperCase();
+function taskLine(c,s){const cat=TASKS[c.rec[3]]||TASKS["عامة"];let t=cat[PH[s.phase][1]];
+  if(s.phase==="mock"&&c.rec[6])t+=" (الاختبار الرسمي "+c.rec[6]+" دقيقة، خذ منه جزء إذا وقتك أقل)";return t}
+
+
+/* ===== مساعد الطالب (ai/chat.js من الموقع) ===== */
+function syncAI(){try{
+  const me=JSON.parse(localStorage.getItem("ai-me")||"{}")||{};
+  const codes=(S.rows||[]).map(r=>r[0]).filter(Boolean).map(c=>c.toUpperCase()).join(", ");
+  let ch=false;
+  if(S.name&&!me.name){me.name=S.name;ch=true}
+  const pl=plan();if(pl&&!me.major){me.major=({"المحاسبة":"محاسبة","التسويق":"تسويق","الإدارة":"إدارة","الاقتصاد":"اقتصاد","النظم":"نظم","نظم المعلومات الإدارية":"نظم المعلومات الإدارية (MIS)","تقنية المعلومات":"تقنية المعلومات (IT)","الأدب الإنجليزي":"أدب إنجليزي"})[pl.title]||"";if(me.major)ch=true}
+  if(codes&&me.courses!==codes.slice(0,200)){me.courses=codes.slice(0,200);ch=true}
+  if(ch){me.set=1;localStorage.setItem("ai-me",JSON.stringify(me))}}catch(e){}}
+const AIQ=["شنو أذاكر اليوم؟","شلون أوزع وقتي بين موادي؟","لخّص لي أهم مواضيع مادتي","ساعدني أحل نموذج سابق"];
+function askAI(q){q=(q||"").trim();if(!q)return;if(window.ascAI){window.ascAI.ask(q,true);$("aimsg").textContent=""}else $("aimsg").textContent="المساعد ما فتح للحين، انتظر ثانية وجرّب."}
+(function(){const box=$("aichips");AIQ.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>askAI(q);box.appendChild(b)});
+  $("aiform").onsubmit=e=>{e.preventDefault();const i=$("aiq"),q=i.value;i.value="";askAI(q)}})();
+let M=null,timer=null;
+/* ===== PDF: رسم الصفحات بالكانفس ثم تجميعها بملف PDF بدون مكتبات ===== */
+let DL=null;
+async function initDL(){try{DL=(window.claude&&claude.use)?await claude.use("downloads"):null}catch(e){DL=null}
+  if(!DL)DL={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6000);return{status:"saved"}}};
+  $("pdfbtn").hidden=!DL;$("pdfmsg").textContent=DL?"":"حفظ الـPDF مو متاح بهالمتصفح، جرّب من متصفح ثاني."}
+function pdfFromJpegs(list){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const push=b=>{const u=typeof b==="string"?enc.encode(b):b;chunks.push(u);len+=u.length};
+  const n=list.length;push("%PDF-1.4\n");
+  const obj=(id,body)=>{offs[id]=len;push(id+" 0 obj\n");push(body);push("\nendobj\n")};
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Count "+n+" /Kids ["+list.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] >>");
+  list.forEach((p,i)=>{const pg=3+3*i,ct=4+3*i,im=5+3*i,cs="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+    obj(pg,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+ct+" 0 R >>");
+    obj(ct,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+    offs[im]=len;push(im+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.bytes.length+" >>\nstream\n");
+    push(p.bytes);push("\nendstream\nendobj\n")});
+  const total=3+3*n,x=len;push("xref\n0 "+total+"\n0000000000 65535 f \n");
+  for(let i=1;i<total;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF");
+  return new Blob(chunks,{type:"application/pdf"})}
+async function buildPlanPdf(){
+  const {cs,R}=M,W=1240,H=1754,MG=72,NAVY="#07005E",YEL="#F2C94C",INK="#151238",MUT="#5B5878",LINE="#E2E0EE",SOFT="#F4F2FB";
+  const FD='Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif',FB='"IBM Plex Sans Arabic",Tahoma,sans-serif';
+  try{await Promise.all([document.fonts.load("800 40px Alexandria","خطة"),document.fonts.load("600 28px 'IBM Plex Sans Arabic'","خطة"),document.fonts.load("500 28px 'IBM Plex Sans Arabic'","خطة")])}catch(e){}
+  const pages=[];let cv,cx,y;
+  const T=(s,x,yy,font,col,al)=>{cx.font=font;cx.fillStyle=col;cx.textAlign=al||"right";cx.direction="rtl";cx.textBaseline="middle";cx.fillText(s,x,yy)};
+  const newPage=(first)=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,W,H);pages.push(cv);
+    if(first){cx.fillStyle=NAVY;cx.fillRect(0,0,W,230);cx.fillStyle=YEL;cx.fillRect(0,230,W,10);
+      T("خطة الفاينل",W-MG,92,"800 64px "+FD,"#fff");
+      T("الطالب الأكاديمي · الجامعة العربية المفتوحة، الكويت",W-MG,160,"500 28px "+FB,"#D9D6F2");
+      if(S.name){T("الطالب: "+S.name,MG,92,"700 36px "+FD,YEL,"left")}
+      T("أُعدّت بتاريخ "+fmtL(TODAY),MG,160,"500 26px "+FB,"#D9D6F2","left");y=290}
+    else{cx.fillStyle=NAVY;cx.fillRect(0,0,W,12);y=MG+20}};
+  const need=h=>{if(y+h>H-120)newPage(false)};
+  newPage(true);
+  const valid=cs.filter(c=>c.rec&&!c.dup&&c.w>0),last=Math.max(...valid.map(c=>c.exam===null?0:c.exam),0);
+  const hrs=R.per.reduce((a,p)=>a+p.planned,0)/60;
+  T("تبدأ خطتك من "+fmtL(toT(S.start))+(last?" وآخر موعد فاينل "+fmtL(last):"")+" · الساعات المخططة "+hrs.toFixed(1)+" ساعة",W-MG,y,"600 30px "+FB,INK);y+=54;
+  T((S.full?"متفرغ (لين 4 مواد باليوم)":"موظف (لين 3 مواد باليوم)")+" · كل جلسة 40 دقيقة أو أكثر",W-MG,y,"500 26px "+FB,MUT);y+=70;
+  T("موادك ومواعيد الفاينل",W-MG,y,"700 36px "+FD,NAVY);y+=30;
+  const COLS=["#4FD1C0","#F2C94C","#D9579F","#8F7CF6","#FF8A5B","#3FA7F0"];
+  const cols=[[W-MG,"المادة","right"],[W-MG-260,"موعد الفاينل","right"],[W-MG-560,"الصعوبة","right"],[W-MG-760,"وين وصلت","right"],[MG+190,"الساعات المخططة","right"]];
+  const row=(vals,h,bg,font,col)=>{cx.fillStyle=bg;cx.fillRect(MG,y,W-2*MG,h);vals.forEach((v,i)=>T(v,cols[i][0]-(i?0:14),y+h/2,i===0&&font.indexOf("700")<0?"700 30px "+FD:font,col,"right"));y+=h};
+  row(cols.map(c=>c[1]),58,NAVY,"600 24px "+FB,"#fff");
+  valid.forEach((c,j)=>{const r=S.rows[c.i],p=R.per[c.i];
+    const dd=DIFF.find(o=>o[1]===r[1]),pp=PROG.find(o=>o[1]===r[2]);
+    row([c.code.toUpperCase(),c.exam!==null?fmtL(c.exam):"ما انحدد",dd?dd[0].split(": ")[0]:"",pp?pp[0].split(": ")[0]:"",(p.planned/60).toFixed(1)+" ساعة"],62,j%2?SOFT:"#fff","500 27px "+FB,INK);
+    cx.fillStyle=LINE;cx.fillRect(MG,y-1,W-2*MG,1)});
+  y+=64;need(160);
+  T("جدولك اليوم بيوم",W-MG,y,"700 36px "+FD,NAVY);y+=22;
+  const head=()=>{y+=14;cx.fillStyle=NAVY;cx.fillRect(MG,y,W-2*MG,54);T("اليوم",W-MG-14,y+27,"600 24px "+FB,"#fff");T("المواد والجلسات (الرمز · الدقايق · نوع الجلسة)",W-MG-330,y+27,"600 24px "+FB,"#fff");y+=54};
+  head();
+  const days=R.days.filter(d=>last?d.t<=last:true);
+  days.forEach((d,j)=>{
+    const ses=d.sessions,exams=valid.filter(c=>c.exam===d.t);
+    const label=ses.length?"":(d.reason==="buffer"?"يوم تعويض: ما فيه جلسات":d.reason==="off"?"مشغول":d.reason==="short"?"وقتك أقل من 40 دقيقة: راحة":"راحة");
+    const per=2,nl=Math.max(1,Math.ceil(ses.length/per)),h=Math.max(60,22+nl*46);
+    if(y+h>H-120){newPage(false);head()}
+    const isT=d.t===TODAY;
+    cx.fillStyle=isT?"#FFF6D6":(j%2?SOFT:"#fff");cx.fillRect(MG,y,W-2*MG,h);
+    T(DN[d.wd]+" "+fmt(d.t),W-MG-14,y+h/2,"600 26px "+FB,exams.length?"#B3265F":INK);
+    if(!ses.length)T(label,W-MG-330,y+h/2,"500 25px "+FB,MUT);
+    ses.forEach((s,k)=>{const rx=W-MG-330-(k%per)*400,ry=y+h/2-(nl-1)*23+Math.floor(k/per)*46;
+      cx.fillStyle=COLS[s.k%6];cx.fillRect(rx+16,ry-17,8,34);
+      T(cs[s.k].code.toUpperCase(),rx,ry,"700 26px "+FB,INK);
+      T(s.min+" د",rx-150,ry,"500 25px "+FB,INK);
+      T(PH[s.phase][0],rx-235,ry,"500 24px "+FB,MUT)});
+    if(exams.length)T("فاينل "+exams.map(c=>c.code.toUpperCase()).join(" و"),MG+14,y+h/2,"700 25px "+FB,"#B3265F","left");
+    cx.fillStyle=LINE;cx.fillRect(MG,y+h-1,W-2*MG,1);y+=h});
+  y+=30;need(90);
+  T("هذي خطة تنظيمية مبنية على ساعاتك المتاحة، ما تعد بدرجة معينة. تأكد من مواعيد الفاينل من بوابة الجامعة.",W-MG,y,"500 23px "+FB,MUT);
+  pages.forEach((p,i)=>{cx=p.getContext("2d");cx.fillStyle=LINE;cx.fillRect(MG,H-96,W-2*MG,2);
+    T("الطالب الأكاديمي · asckwt.com",W-MG,H-58,"500 22px "+FB,MUT);T("صفحة "+(i+1)+" من "+pages.length,MG,H-58,"500 22px "+FB,MUT,"left")});
+  const list=[];
+  for(const p of pages){const b=await new Promise(r=>p.toBlob(r,"image/jpeg",0.92));list.push({bytes:new Uint8Array(await b.arrayBuffer()),w:W,h:H})}
+  return pdfFromJpegs(list)}
+async function savePdf(){
+  const msg=$("pdfmsg"),btn=$("pdfbtn");if(!DL||!M)return;
+  btn.disabled=true;msg.textContent="جاري تجهيز الملف...";
+  try{const blob=await buildPlanPdf();
+    const nm=(S.name||"").trim().replace(/[\\\/:*?"<>|]+/g," ").slice(0,30);
+    await DL.save({filename:"خطة الفاينل"+(nm?" - "+nm:"")+".pdf",data:blob});
+    msg.textContent="انحفظ الملف."}
+  catch(e){msg.textContent=(e&&e.code==="declined")?"ما انحفظ الملف.":"ما قدرنا نجهز الملف، جرب مرة ثانية."}
+  btn.disabled=false}
+
+function render(){
+  $("t-emp").setAttribute("aria-pressed",String(!S.full));$("t-full").setAttribute("aria-pressed",String(S.full));
+  refreshAsk();syncAI();
+  const has=S.rows.some(r=>r[0]);
+  document.querySelectorAll(".needs").forEach(e=>{e.hidden=!has});
+  $("waiting").hidden=has;
+  if(!has){$("cds").textContent="";M=null;return}
+  M=model();const{cs,R}=M;
+  // setup info + warnings
+  cs.forEach(c=>{const b=$("i"+c.i);b.textContent="";
+    if(!c.code){b.appendChild(el("small","","اختر مادتك من القائمة"));return}
+    if(!c.rec){b.appendChild(el("b","","رمز غير موجود"));b.appendChild(el("small","","اكتبه مثل جدول الجامعة، مثل B207A"));return}
+    if(c.dup){b.appendChild(el("b","","مكرر"));b.appendChild(el("small","","هالمادة مضافة قبل"));return}
+    b.appendChild(el("small","",c.rec[2]+" وحدات · "+c.rec[3]+(c.exam!==null?" · فاينل "+fmt(c.exam):" · موعد الفاينل ما انحدد")+(c.test.res!==undefined&&c.test.res!==""?" · الإتقان من نتيجتك":"")))});
+  const W=$("warns");W.textContent="";
+  const wk=S.hours.reduce((a,b)=>a+b,0);
+  if(S.hours.filter(h=>h*60*MARGIN>=MINS).length<5)W.appendChild(el("div","alert","أغلب أيامك ساعاتها قليلة: بعد هامش الأمان أقل من "+MINS+" دقيقة تطلع يوم راحة. زد ساعات الأيام اللي تقدر عليها."));
+  if(cs.some(c=>c.rec&&c.exam===null&&!c.dup))W.appendChild(el("div","alert","فيه مادة ما انحدد موعد فاينلها بعد، فنوزع لها وقت بكل الأيام لين يتحدد."));
+  if(cs.some(c=>c.rec&&c.exam!==null&&c.exam<=Math.max(TODAY,toT(S.start))&&!c.dup))W.appendChild(el("div","alert","فيه مادة فاينلها اليوم أو قبل بداية الجدول، فما راح تطلع لها جلسات."));
+  renderHero();renderStart();renderToday();renderMap();renderCards();renderSched();
+  $("more").textContent=S.all?"عرض أول أسبوعين بس":"عرض كل الأيام ("+R.days.length+")";
+}
+function renderHero(){
+  const box=$("cds");box.textContent="";
+  M.cs.filter(c=>c.exam!==null&&c.exam>=TODAY).sort((a,b)=>a.exam-b.exam).slice(0,4).forEach(c=>{
+    const d=el("div","cd");const i=el("i");i.style.background=COL(c.i);d.appendChild(i);
+    d.appendChild(el("b","",String(Math.round((c.exam-TODAY)/86400000))));
+    const s=el("span","",name(c));s.appendChild(document.createElement("br"));s.appendChild(document.createTextNode("يوم على الفاينل · "+fmt(c.exam)));d.appendChild(s);box.appendChild(d)});
+}
+function sessionsOf(day){return day.sessions.map(s=>Object.assign({c:M.cs[s.k]},s))}
+function renderStart(){
+  const{R,cs}=M,ord=$("ord"),wk=$("wk");ord.textContent="";wk.textContent="";
+  const fut=R.days.filter(d=>d.t>=TODAY),week=fut.slice(0,7);
+  const valid=cs.filter(c=>c.w>0&&c.rec&&!c.dup);
+  const info=valid.map(c=>{
+    let first=null,r=0;
+    for(const d of fut){const s=d.sessions.find(x=>x.k===c.i);if(s){first=d;r=s.r;break}}
+    const days=week.filter(d=>d.sessions.some(s=>s.k===c.i)).map(d=>DN[d.wd]);
+    return{c,first,r,days}});
+  info.sort((a,b)=>(a.first?a.first.t:9e15)-(b.first?b.first.t:9e15)||b.r-a.r);
+  const exams=valid.filter(c=>c.exam!==null).map(c=>c.exam),minEx=exams.length?Math.min(...exams):null,maxW=Math.max(...valid.map(c=>c.w));
+  info.forEach((x,i)=>{
+    const c=x.c,li=el("li");li.style.setProperty("--cc",COL(c.i));
+    li.appendChild(el("div","n",String(i+1)));
+    const bx=el("div");bx.appendChild(el("h3","",name(c)));
+    const dl=c.exam!==null?Math.round((c.exam-TODAY)/86400000):null;
+    let why;
+    if(c.exam!==null&&c.exam===minEx&&valid.filter(v=>v.exam===minEx).length===1)why="فاينلها الأقرب"+(dl!==null?" (بعد "+dl+" يوم)":"")+"، فتبدأ فيها أول.";
+    else if(c.w===maxW&&valid.length>1)why="الأثقل عندك: وحداتها وصعوبتها وتقدمك يعطونها وزن أعلى، فتاخذ وقت أكثر.";
+    else if(c.exam!==null)why="فاينلها بعد "+dl+" يوم، فتجي بعد اللي فاينلها أقرب أو أثقل منها.";
+    else why="موعد فاينلها ما انحدد، فنوزع لها وقت بكل الأيام.";
+    const p=el("p","");p.appendChild(el("span","",why+" "));
+    if(x.first){const lbl=x.first.t===TODAY?"اليوم":DN[x.first.wd]+" "+fmt(x.first.t);const b=el("b","","تبدأ "+lbl+".");p.appendChild(b)}
+    bx.appendChild(p);
+    if(x.days.length){const p2=el("p","");p2.appendChild(document.createTextNode("أيامها هالأسبوع: "));p2.appendChild(el("b","",x.days.join("، ")));bx.appendChild(p2)}
+    li.appendChild(bx);ord.appendChild(li)});
+  week.forEach(d=>{const row=el("div","wkr");const dd=el("div","dd",DN[d.wd]);dd.appendChild(el("small","",fmt(d.t)+(d.t===TODAY?" · اليوم":"")));
+    const bx=el("div");
+    if(!d.sessions.length)bx.appendChild(el("span","rest",d.reason==="off"?"مشغول":d.reason==="buffer"?"يوم تعويض":"راحة"));
+    d.sessions.forEach(s=>{const c=cs[s.k],ch=el("span","wchip");const i=el("i");i.style.background=COL(s.k);ch.appendChild(i);ch.appendChild(document.createTextNode(c.code.toUpperCase()+" · "+s.min+" د"));ch.title=name(c);bx.appendChild(ch)});
+    row.append(dd,bx);wk.appendChild(row)})
+}
+function renderToday(){
+  const{R}=M,list=$("todaylist");list.textContent="";
+  const day=R.days.find(d=>d.t===TODAY);
+  const wkS=R.days.filter(d=>d.t>=TODAY&&d.t<TODAY+7*86400000).flatMap(d=>d.sessions);
+  $("todaysub").textContent=DN[new Date(TODAY).getUTCDay()]+" "+fmtL(TODAY)+(wkS.length?" · الأسبوع الجاي فيه "+wkS.length+" جلسة":"");
+  if(!day){list.appendChild(el("div","reason",toT(S.start)>TODAY?"خطتك تبدأ يوم "+fmtL(toT(S.start))+".":"انتهت أيام الخطة. الله يوفقك بالفاينل."))}
+  else if(!day.sessions.length){
+    const why=day.reason==="off"?"سجلت اليوم مشغول، وجلساته انتقلت لباقي الأيام.":day.reason==="buffer"?"يوم تعويض: ما فيه جلسات جديدة. استغله بجلسة فاتتك أو راجع دفتر أخطائك.":day.reason==="short"?"وقتك اليوم أقل من "+MINS+" دقيقة بعد هامش الأمان، فاليوم راحة.":"ما فيه مواد نشطة اليوم.";
+    list.appendChild(el("div","reason",why))}
+  else sessionsOf(day).forEach(s=>{
+    const row=el("div","ses"+(s.status==="done"?" done":""));const sw=el("div","sw");sw.style.background=COL(s.k);
+    const mid=el("div");mid.appendChild(el("h3","",name(s.c)));
+    const p=el("p","");p.appendChild(el("span","chip",PH[s.phase][0]));p.appendChild(document.createTextNode(" "+taskLine(s.c,s)));mid.appendChild(p);
+    const acts=el("div","acts");
+    if(s.status!=="done"){const b=el("button","btn go","ابدأ المؤقت");b.type="button";b.onclick=()=>startTimer(s);acts.appendChild(b);
+      const d=el("button","btn alt","خلصتها");d.type="button";d.onclick=()=>mark(s.key,true);acts.appendChild(d)}
+    else{const u=el("button","btn alt","تراجع");u.type="button";u.onclick=()=>mark(s.key,false);acts.appendChild(u)}
+    mid.appendChild(acts);
+    const mn=el("div","mins",String(s.min));mn.appendChild(el("small","","دقيقة"));
+    row.append(sw,mid,mn);list.appendChild(row)});
+  if(day&&day.t>=TODAY){const ob=el("button","btn alt",day.off?"رجّع اليوم":"ما أقدر أذاكر اليوم");ob.type="button";ob.style.marginTop="8px";ob.onclick=()=>toggleOff(day.t);list.appendChild(ob)}
+  drawTimer();
+}
+function toggleOff(t){const k=isoD(t);if(S.off[k])delete S.off[k];else S.off[k]=1;save();render()}
+function mark(key,on){if(on)S.done[key]=1;else delete S.done[key];save();render()}
+function startTimer(s){stopTick();timer={key:s.key,name:name(s.c),total:s.min*60,left:s.min*60,run:true,k:s.k};tick();drawTimer()}
+function stopTick(){if(timer&&timer.h){clearInterval(timer.h);timer.h=null}}
+function tick(){if(!timer)return;stopTick();timer.h=setInterval(()=>{if(!timer||!timer.run)return;timer.left--;
+  if(timer.left<=0){const k=timer.key;stopTick();timer=null;mark(k,true);return}updateRing()},1000)}
+function updateRing(){const r=$("ringc");if(!r||!timer)return;const f=timer.left/timer.total;r.setAttribute("stroke-dashoffset",String(Math.round(377*(1-f))));
+  const m=Math.floor(timer.left/60),s=timer.left%60;$("ringt").textContent=m+":"+String(s).padStart(2,"0")}
+function drawTimer(){const T=$("timer");T.textContent="";
+  if(!timer){T.appendChild(el("b","","مؤقت الجلسة"));T.appendChild(el("small","","اضغط ابدأ المؤقت عند أي جلسة. لما يخلص تنعلّم الجلسة لحالها.")); return}
+  const ring=el("div","ring");ring.innerHTML='<svg viewBox="0 0 136 136" aria-hidden="true"><circle cx="68" cy="68" r="60" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="ringc" cx="68" cy="68" r="60" fill="none" stroke="'+COL(timer.k)+'" stroke-width="10" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="0"/></svg>';
+  const t=el("div","t");t.appendChild(el("span","","")).id="ringt";t.appendChild(el("small","",timer.name));ring.appendChild(t);T.appendChild(ring);
+  const b=el("div","acts");b.style.display="flex";b.style.gap="8px";
+  const p=el("button","btn alt",timer.run?"إيقاف مؤقت":"كمّل");p.type="button";p.onclick=()=>{timer.run=!timer.run;drawTimer()};
+  const f=el("button","btn","خلصت");f.type="button";f.onclick=()=>{const k=timer.key;stopTick();timer=null;mark(k,true)};
+  const x=el("button","btn alt","إلغاء");x.type="button";x.onclick=()=>{stopTick();timer=null;drawTimer()};
+  b.append(p,f,x);T.appendChild(b);updateRing()}
+
+function renderMap(){
+  const{R,cs}=M,map=$("map");map.textContent="";
+  const lanes=cs.filter(c=>c.w>0),n=R.days.length;
+  map.style.gridTemplateColumns="140px repeat("+n+",26px)";
+  map.appendChild(el("div","h","اليوم"));
+  R.days.forEach(d=>{const x=el("div","dh"+(d.wd===0?" sun":"")+(d.t===TODAY?" td":""),String(new Date(d.t).getUTCDate()));x.title=DN[d.wd]+" "+fmt(d.t);map.appendChild(x)});
+  lanes.forEach(c=>{const h=el("div","h");const i=el("i");i.style.background=COL(c.i);h.append(i,document.createTextNode(c.code.toUpperCase()));h.title=name(c);map.appendChild(h);
+    R.days.forEach(d=>{const cell=el("div","c"+(d.wd===0?" sun":"")+(d.t===TODAY?" td":"")+(d.buf?" bf":"")+(d.off?" off":""));cell.style.setProperty("--cc",COL(c.i));
+      const s=d.sessions.find(x=>x.k===c.i);
+      if(s){const b=el("b",s.status==="done"?"done":s.status==="missed"?"missed":"");b.title=name(c)+" · "+s.min+" دقيقة";cell.appendChild(b)}
+      if(c.exam!==null&&c.exam===d.t){const u=el("u","","⚑");u.title="فاينل "+name(c);cell.appendChild(u)}
+      map.appendChild(cell)})})
+}
+function ringSvg(f,color){const c=2*Math.PI*26,o=c*(1-Math.min(1,Math.max(0,f)));
+  return'<svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="31" cy="31" r="26" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+o.toFixed(1)+'"/></svg>'}
+const BANDS=[[80,"ممتاز","good"],[60,"على المسار","good"],[40,"يحتاج تكثيف","warn"],[0,"متأخر","bad"]];
+function scoreOf(c,p){
+  const past=p.done+p.missed,res=parseFloat(c.test.res);
+  const comp=[
+    {n:"الالتزام",max:40,v:past>0?p.done/past:null,note:"جلسات خلصتها ÷ جلسات المفروض تخلصها لين اليوم"},
+    {n:"تغطية الهدف",max:30,v:Math.min(1,p.ratio),note:"هل خطتك تغطي هدف المادة من وقتك المتاح؟ (معيار نسبي: يقيس التوزيع مو كفاية ساعاتك الكلية)"},
+    {n:"نتيجة الاختبار الذاتي",max:30,v:isFinite(res)?Math.min(1,res/100):null,note:"آخر نتيجة كتبتها لهالمادة"}];
+  const ok=comp[0].v!==null||comp[2].v!==null;
+  let tot=null,band=null;
+  if(ok){let s=0,m=0;comp.forEach(x=>{if(x.v!==null){s+=x.v*x.max;m+=x.max}});tot=Math.round(s/m*100);band=BANDS.find(b=>tot>=b[0])}
+  return{comp,tot,band}}
+function renderCards(){
+  const{R,cs}=M,g=$("cgrid");g.textContent="";
+  const ov=$("overall");ov.textContent="";const sc2=cs.filter(c=>c.w>0).map(c=>scoreOf(c,R.per[c.i]).tot).filter(x=>x!==null);
+  if(sc2.length){const a=Math.round(sc2.reduce((x,y)=>x+y,0)/sc2.length),bd=BANDS.find(b=>a>=b[0]);const w=el("div","score");const s=el("strong","","تقييمك العام: "+a);s.appendChild(el("small","","/100"));w.appendChild(s);w.appendChild(el("span","chip "+bd[2],bd[1]));ov.appendChild(w)}
+  cs.filter(c=>c.w>0).forEach(c=>{const p=R.per[c.i];
+    const card=el("div","cc");card.style.setProperty("--cc",COL(c.i));
+    const top=el("div","top");const mini=el("div","mini");mini.innerHTML=ringSvg(p.target>0?p.done/p.target:0,COL(c.i));
+    mini.appendChild(el("span","",Math.round(p.target>0?p.done/p.target*100:0)+"%"));
+    const tt=el("div");tt.appendChild(el("h3","",name(c)));tt.appendChild(el("small","",c.rec[3]));top.append(mini,tt);card.appendChild(top);
+    const st=el("div");
+    const sc=scoreOf(c,p);
+    const sr=el("div","score");
+    if(sc.tot!==null){const big=el("strong","",String(sc.tot));big.appendChild(el("small","","/100"));sr.appendChild(big);sr.appendChild(el("span","chip "+sc.band[2],sc.band[1]))}
+    else sr.appendChild(el("span","chip","التقييم يبدأ بعد أول جلساتك أو أول اختبار"));
+    st.appendChild(sr);
+    if(p.ratio<0.85)st.appendChild(el("span","chip bad","وقتها ضيق قبل الفاينل"));
+    card.appendChild(st);
+    sc.comp.forEach(x=>{const r=el("div","crit");r.appendChild(el("span","",x.n));r.appendChild(el("b","",x.v===null?"—":Math.round(x.v*x.max)+"/"+x.max));r.appendChild(el("small","",x.note));card.appendChild(r)});
+    const kv=(a,b)=>{const d=el("div","kv");d.appendChild(el("span","",a));d.appendChild(el("b","",b));return d};
+    card.appendChild(kv("خلصت من الهدف",(p.done/60).toFixed(1)+" من "+(p.target/60).toFixed(1)+" ساعة"));
+    card.appendChild(kv("المخطط لين الفاينل",(p.planned/60).toFixed(1)+" ساعة"));
+    card.appendChild(kv("الفاينل",c.exam!==null?fmtL(c.exam)+" ("+Math.max(0,Math.round((c.exam-TODAY)/86400000))+" يوم)":"ما انحدد"));
+    const day=R.days.find(d=>d.t>=TODAY&&d.sessions.some(s=>s.k===c.i));
+    if(day){const s=day.sessions.find(s=>s.k===c.i);card.appendChild(kv("الجلسة الجاية",DN[day.wd]+" "+fmt(day.t)+" · مرحلة "+PH[s.phase][0]))}
+    // calibration
+    const key=c.code.toUpperCase(),tr=el("div","test");
+    const mk=(lbl,prop,id)=>{const w=el("div");const l=el("label","",lbl);l.setAttribute("for",id);const i=document.createElement("input");i.type="number";i.min="0";i.max="100";i.id=id;i.placeholder="%";
+      i.value=(S.tests[key]&&S.tests[key][prop]!==undefined)?S.tests[key][prop]:"";
+      i.addEventListener("change",()=>{const o=S.tests[key]||(S.tests[key]={});const v=i.value===""?"":Math.max(0,Math.min(100,parseFloat(i.value)||0));if(v==="")delete o[prop];else o[prop]=v;save();render()});
+      w.append(l,i);return w};
+    tr.append(mk("ثقتك قبل الاختبار %","conf","cf"+c.i),mk("نتيجتك الفعلية %","res","rs"+c.i));card.appendChild(tr);
+    const t=S.tests[key]||{};
+    if(t.res!==undefined){const gap=(t.conf!==undefined)?t.conf-t.res:0;
+      const msg=gap>=25?["ثقتك أعلى من نتيجتك بـ"+Math.round(gap)+" نقطة: ارجع لأخطاءك قبل ما تضيف مادة جديدة.","bad"]:t.res<70?["نتيجتك تحت 70%: خطتك تعطيها وقت أكثر.","warn"]:["نتيجتك ممتازة، وقتها يخف تدريجياً.","good"];
+      card.appendChild(el("span","chip "+msg[1],msg[0]))}
+    g.appendChild(card)})
+}
+function renderSched(){
+  const{R,cs}=M,box=$("sched");box.textContent="";
+  const days=R.days.filter(d=>d.t>=TODAY-2*86400000);
+  const shown=S.all?days:days.slice(0,SHOW);
+  if(!shown.length)box.appendChild(el("div","reason","ما فيه أيام باقية بالخطة."));
+  shown.forEach(d=>{const row=el("div","day"+(d.t===TODAY?" td":""));
+    const dd=el("div","dd",DN[d.wd]);dd.appendChild(el("small","",fmt(d.t)+(d.t===TODAY?" · اليوم":"")));
+    if(d.t>=TODAY&&!d.buf){const ob=el("button","btn alt offb",d.off?"رجّعه":"مشغول");ob.type="button";ob.setAttribute("aria-label",(d.off?"رجّع يوم ":"ما أقدر أذاكر يوم ")+fmt(d.t));ob.onclick=()=>toggleOff(d.t);dd.appendChild(ob)}
+    const bx=el("div");
+    if(!d.sessions.length)bx.appendChild(el("div","rest",d.reason==="off"?"يوم مشغول: جلساته انتقلت لباقي الأيام":d.reason==="buffer"?"يوم تعويض":d.reason==="short"?"وقتك أقل من "+MINS+" دقيقة، يوم راحة":"ما فيه مواد نشطة"));
+    sessionsOf(d).forEach(s=>{const r=el("div","srow "+s.status);const sw=el("div","sw");sw.style.background=COL(s.k);
+      const m=el("div");m.appendChild(el("b","",name(s.c)));m.appendChild(el("small","",PH[s.phase][0]+" · "+taskLine(s.c,s)+(s.status==="missed"?" · فاتت وتتعوض":"")));
+      const mn=el("span","m",s.min+" د");
+      const cb=document.createElement("input");cb.type="checkbox";cb.checked=s.status==="done";cb.id="s-"+s.key;cb.setAttribute("aria-label","خلصت "+name(s.c)+" "+fmt(d.t));
+      cb.addEventListener("change",()=>mark(s.key,cb.checked));
+      r.append(sw,m,mn,cb);bx.appendChild(r)});
+    row.append(dd,bx);box.appendChild(row)})
+}
+function copyWeek(){
+  const{R}=M;let out="خطة الفاينل - الطالب الأكاديمي\n";
+  R.days.filter(d=>d.t>=TODAY&&d.t<TODAY+7*86400000).forEach(d=>{
+    out+="\n"+DN[d.wd]+" "+fmt(d.t)+"\n";
+    if(!d.sessions.length)out+="  "+(d.reason==="buffer"?"يوم تعويض":d.reason==="off"?"مشغول":"راحة")+"\n";
+    sessionsOf(d).forEach(s=>{out+="  - "+name(s.c)+": "+s.min+" دقيقة، "+PH[s.phase][0]+"\n"})});
+  copyText(out,$("copymsg"),$("sched").parentNode);
+}
+function copyText(out,msg,host){
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=out;ta.setAttribute("readonly","");ta.setAttribute("aria-label","النص للنسخ");ta.style.cssText="width:100%;height:140px;margin-top:8px";host.appendChild(ta);ta.select();msg.textContent="حدد النص وانسخه."};
+  try{navigator.clipboard.writeText(out).then(()=>{msg.textContent="تم النسخ."},fallback)}catch(e){fallback()}
+}
+build();render();
+</script>
+
+<script src="/ai/config.js"></script>
+<script src="/ai/chat.js" defer></script>
+</body></html>
