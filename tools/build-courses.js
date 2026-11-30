@@ -47,6 +47,8 @@ function page(c) {
   const has = [ex.length && "مواعيد الاختبارات", c.lectures.length && "محاضرة مجانية مسجلة", c.exams && `${c.exams.items.length} نماذج اختبارات سابقة`, c.chat && "قروب واتساب للمادة"].filter(Boolean);
   const desc = `مادة ${c.code}${name ? ` (${name})` : ""} في الجامعة العربية المفتوحة الكويت: ${has.join("، ")}، والاشتراك في شرح المادة كامل مع الطالب الأكاديمي.`;
   const url = `${SITE}c/${c.code.toLowerCase()}/`;
+  // صورة معاينة خاصة بالمادة (tools/og-courses.js)، وإذا ما انسوت للمادة تطلع صورة الموقع العامة. ?v=1 عشان واتساب ما يتمسك بالمعاينة القديمة
+  const ogImg = fs.existsSync(path.join(root, "og", "c", c.code.toLowerCase() + ".jpg")) ? `${SITE}og/c/${c.code.toLowerCase()}.jpg?v=1` : SITE + "og.png";
   const title = `${c.code}${name ? ` ${name}` : ""} · نماذج اختبارات ومحاضرات | الطالب الأكاديمي`;
   const msg = encodeURIComponent(`السلام عليكم، شفت صفحة مادة ${c.code} في الموقع وأبي أسجل في الكورس.`);
   const years = c.exams ? [...new Set(c.exams.items.map(e => e.year))] : [];
@@ -64,7 +66,7 @@ function page(c) {
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="الطالب الأكاديمي"><meta property="og:locale" content="ar_KW">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(c.code + (name ? " · " + name : ""))}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${SITE}og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
