@@ -219,7 +219,7 @@ async function ask(q) {
   let raw = "", text = ""; ctl = new AbortController();
   try {
     const r = await fetch(D.endpoint, {method: "POST", headers: {"Content-Type": "application/json"},
-      signal: ctl.signal, body: JSON.stringify({course: D.course, name: D.name, exam, student: me.name || me.major || me.courses ? {name: me.name, major: me.major, courses: me.courses} : undefined,
+      signal: ctl.signal, body: JSON.stringify({v: 2, course: D.course, name: D.name, exam, student: me.name || me.major || me.courses ? {name: me.name, major: me.major, courses: me.courses} : undefined,
         file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
     if (!r.ok) throw new Error(await r.text());
     const rd = r.body.getReader(), dec = new TextDecoder();
