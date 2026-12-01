@@ -1,7 +1,7 @@
 // يسوي صورة معاينة (واتساب وغيره) لكل مادة: og/c/<رمز>.jpg  (1200×630)
 // (مو داخل c/ لأن build-courses.js يمسح مجلد c/ كل مرة يشتغل)
 // الاستخدام (على جهازك، مو على GitHub):  FONT_DIR=/مسار/الخطوط node tools/og-courses.js [رمز1 رمز2 ...]
-// يحتاج playwright، وخطي Alexandria.ttf و PlexAr-SemiBold.ttf بمجلد FONT_DIR، وخط Fira Sans منصّب بالجهاز.
+// يحتاج playwright، وخطي Tajawal-ExtraBold.ttf و Tajawal-Bold.ttf بمجلد FONT_DIR، وخط Fira Sans منصّب بالجهاز.
 // ياخذ الرمز والاسم من og:title بصفحة المادة (اللي يبنيها build-courses.js)، وشنو متوفر (محاضرات/نماذج/قروب) من محتوى الصفحة.
 // المواد الجديدة بدون og.jpg تطلع بصورة الموقع العامة لين تشغّل هالسكربت.
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -12,8 +12,8 @@ const only = process.argv.slice(2).map(s => s.toLowerCase());
 const LOGO = "data:image/svg+xml;base64," + fs.readFileSync(path.join(__dirname, "logo-horizontal-color-on-navy.svg")).toString("base64"), TMP = path.join(os.tmpdir(), "og-course.html");
 const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const page = (code, name, chips) => `<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><style>
-@font-face{font-family:Alex;src:url("file://${fonts}/Alexandria.ttf");font-weight:100 900}
-@font-face{font-family:Plex;src:url("file://${fonts}/PlexAr-SemiBold.ttf");font-weight:600}
+@font-face{font-family:Alex;src:url("file://${fonts}/Tajawal-ExtraBold.ttf");font-weight:100 900}
+@font-face{font-family:Plex;src:url("file://${fonts}/Tajawal-Bold.ttf");font-weight:600}
 *{margin:0;box-sizing:border-box}
 body{width:1200px;height:630px;background:#07005E;position:relative;overflow:hidden;color:#fff;font-family:Plex,Alex,sans-serif}
 .pill{position:absolute;left:90px;top:56px;background:#F2C94C;color:#07005E;font:800 26px "Fira Sans","DejaVu Sans",sans-serif;padding:10px 24px;border-radius:999px;direction:ltr}

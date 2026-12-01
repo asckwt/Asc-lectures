@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>document.documentElement.dir="rtl";document.documentElement.lang="ar";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
 /* Layout: navy hero with exam countdowns, a "today" card with a session timer, then the exam map (one lane per course, one column per day) */
 :root{
@@ -26,8 +26,8 @@
   --hero-bg:#07005E; --hero-fg:#FFFFFF; --field:#FFFFFF; --accent-ink:#07005E; --soft:#EFEDF9;
   --good:#1E8E6A; --good-bg:#DDF5EC; --warn:#8A5F00; --warn-bg:#FFF1CC; --bad:#B3265F; --bad-bg:#FBE0EC;
   --c0:#4FD1C0; --c1:#F2C94C; --c2:#D9579F; --c3:#8F7CF6; --c4:#FF8A5B; --c5:#3FA7F0;
-  --display:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;
-  --body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --display:"Tajawal",Tahoma,sans-serif;
+  --body:"Tajawal",Tahoma,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0B0930; --surface:#141142; --fg:#F1F0FA; --muted:#B4B1D3; --line:#2A2663;
@@ -628,8 +628,8 @@ function pdfFromJpegs(list){
   return new Blob(chunks,{type:"application/pdf"})}
 async function buildPlanPdf(){
   const {cs,R}=M,W=1240,H=1754,MG=72,NAVY="#07005E",YEL="#F2C94C",INK="#151238",MUT="#5B5878",LINE="#E2E0EE",SOFT="#F4F2FB";
-  const FD='Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif',FB='"IBM Plex Sans Arabic",Tahoma,sans-serif';
-  try{await Promise.all([document.fonts.load("800 40px Alexandria","خطة"),document.fonts.load("600 28px 'IBM Plex Sans Arabic'","خطة"),document.fonts.load("500 28px 'IBM Plex Sans Arabic'","خطة")])}catch(e){}
+  const FD='"Tajawal",Tahoma,sans-serif',FB='"Tajawal",Tahoma,sans-serif';
+  try{await Promise.all([document.fonts.load("800 40px Tajawal","خطة"),document.fonts.load("600 28px 'Tajawal'","خطة"),document.fonts.load("500 28px 'Tajawal'","خطة")])}catch(e){}
   const pages=[];let cv,cx,y;
   const T=(s,x,yy,font,col,al)=>{cx.font=font;cx.fillStyle=col;cx.textAlign=al||"right";cx.direction="rtl";cx.textBaseline="middle";cx.fillText(s,x,yy)};
   const newPage=(first)=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,W,H);pages.push(cv);
