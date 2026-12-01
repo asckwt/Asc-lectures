@@ -132,7 +132,7 @@ async function run(q, withFile) {
   let raw = "", body = "";
   try {
     const r = await fetch(EP, {method: "POST", headers: {"Content-Type": "application/json"}, signal: ctl.signal,
-      body: JSON.stringify({mode: "quiz", course: $("course").value || undefined, file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
+      body: JSON.stringify({v: 2, mode: "quiz", course: $("course").value || undefined, file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
     if (!r.ok) throw new Error(await r.text());
     const rd = r.body.getReader(), dec = new TextDecoder();
     for (;;) { const {done, value} = await rd.read(); if (done) break; raw += dec.decode(value, {stream: true}); const p = parse(raw);
