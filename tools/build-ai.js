@@ -153,7 +153,7 @@ for (const c of codes) {
   if (chats[c]) L.push(`\nقروب واتساب المادة: ${chats[c]}`);
   // كتاب المادة وفهرسه (اسم الكتاب والطبعة والشباتر) في ai/books/<المادة>.md
   const book = path.join(root, "ai", "books", c + ".md");
-  if (fs.existsSync(book)) L.push("\n## كتاب المادة\n" + fs.readFileSync(book, "utf8").trim());
+  if (fs.existsSync(book)) L.push("\n## كتاب المادة ومنهجها\n" + fs.readFileSync(book, "utf8").trim());
   if (bank[c]) L.push(bank[c]);
   // حلول معتمدة من الدكاترة أو المدرسين (نماذج اختبارات، كويزات، واجبات قديمة) في ai/solutions/<المادة>/*.md
   const sol = path.join(root, "ai", "solutions", c);
