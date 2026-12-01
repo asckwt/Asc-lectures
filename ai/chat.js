@@ -32,7 +32,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ai-box .ai-hd button{width:36px;height:36px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
 .ai-box .ai-hd button:hover{background:rgba(255,255,255,.2)}
 .ai-hd svg{width:18px;height:18px}
-.ai-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ai-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 .ai-m{max-width:90%;padding:10px 14px;border-radius:16px;word-wrap:break-word;font-size:15px;line-height:1.75}
 .ai-m p{margin:0 0 6px}.ai-m p:last-child{margin:0}
 .ai-m ul,.ai-m ol{margin:4px 0 8px;padding-inline-start:20px}.ai-m li{margin:2px 0}
@@ -56,7 +57,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ai-in{padding:10px 10px 6px;border-top:1px solid var(--line);background:var(--surface)}
 .ai-row{display:flex;align-items:flex-end;gap:4px;border:1.5px solid var(--line);border-radius:22px;background:var(--bg);padding:4px;transition:border-color .15s}
 .ai-row:focus-within{border-color:var(--navy)}
-.ai-in textarea{flex:1;min-width:0;width:auto;margin:0;resize:none;border:0;outline:0;background:none;color:var(--fg);font:inherit;font-size:16px;line-height:1.5;padding:7px 6px;height:38px;max-height:140px}
+.ai-in textarea{flex:1;min-width:0;width:auto;margin:0;resize:none;border:0;outline:0;background:none;color:var(--fg);font:inherit;font-size:16px;line-height:1.5;padding:7px 6px;height:38px;min-height:38px;max-height:140px;box-sizing:border-box;border-radius:0;box-shadow:none}
 .ai-box .ai-ic{flex:none;width:36px;height:36px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:none;color:var(--muted);font-size:19px}
 .ai-box .ai-ic svg{width:20px;height:20px}
 .ai-box .ai-ic.go{background:var(--navy);color:#fff}
@@ -67,7 +68,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ai-att span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ai-att button{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
 .ai-m .ai-img{display:block;max-width:100%;max-height:160px;width:auto;border-radius:10px;margin-bottom:6px}
-@media (max-width:520px){.ai-box{inset:0;width:100%;height:100dvh;border-radius:0;border:0}.ai-hd{padding-top:calc(10px + env(safe-area-inset-top,0px))}.ai-ft a{color:inherit}
+@media (max-width:520px){.ai-box{inset:0;top:var(--ai-top,0px);bottom:auto;width:100%;height:var(--ai-h,100dvh);border-radius:0;border:0;box-shadow:none}.ai-box.kb .ai-ft{display:none}.ai-box.kb .ai-in{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.ai-hd{padding-top:calc(10px + env(safe-area-inset-top,0px))}.ai-ft a{color:inherit}
 .ai-ft{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 .ai-m .ai-fl{display:inline-block;background:rgba(255,255,255,.15);border-radius:8px;padding:2px 8px;margin-bottom:6px;font-size:13px}
 .ai-me{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;font-size:14px}
@@ -223,7 +224,17 @@ picker.onchange = () => { if (picker.files[0]) pick(picker.files[0]); picker.val
 ta.oninput = grow;
 ta.onpaste = e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); pick(f); } };
 box.querySelector("[data-x=me]").onclick = () => { if (!busy) profile(); };
-const open = () => { box.classList.add("open"); fab.hidden = true; draw(); };
+// على الجوال المحادثة تملا الشاشة وتتبع المساحة المرئية فعلاً: لما يطلع الكيبورد (خصوصاً بالآيفون) تصغر وتتحرك معاه، وما يبين فراغ أو أجزاء من الصفحة تحتها
+const vv = window.visualViewport, root = document.documentElement;
+const fit = () => {
+  const mob = innerWidth <= 520 && box.classList.contains("open");
+  if (mob && vv) { box.style.setProperty("--ai-h", Math.min(vv.height, innerHeight) + "px"); box.style.setProperty("--ai-top", vv.offsetTop + "px"); box.classList.toggle("kb", vv.height < innerHeight * .78); }
+  else { box.style.removeProperty("--ai-h"); box.style.removeProperty("--ai-top"); box.classList.remove("kb"); }
+  if (mob) log.scrollTop = log.scrollHeight;
+};
+if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+addEventListener("resize", fit);
+const open = () => { box.classList.add("open"); fab.hidden = true; root.classList.toggle("ai-lock", innerWidth <= 520); fit(); draw(); };
 const reset = () => { msgs = []; setFile(null); keep(KEY, {m: msgs, e: exam}); draw(); };
 fab.onclick = () => { open(); ta.focus(); };
 if (exSel) exSel.onchange = () => { if (busy) { exSel.value = exam; return; } exam = exSel.value; reset(); };
@@ -241,7 +252,7 @@ if (spot) {
   // الزر العايم يطلع بس لما تنزل وتختفي الخانة
   if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => fab.classList.toggle("ai-off", en.isIntersecting)).observe(top);
 }
-box.querySelector("[data-x=close]").onclick = () => { box.classList.remove("open"); fab.hidden = false; };
+box.querySelector("[data-x=close]").onclick = () => { box.classList.remove("open"); fab.hidden = false; root.classList.remove("ai-lock"); fit(); };
 box.querySelector("[data-x=new]").onclick = () => { if (!busy) { exam = ""; reset(); } };
 box.querySelector("form").onsubmit = e => { e.preventDefault(); ask(ta.value); };
 ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(ta.value); } };
