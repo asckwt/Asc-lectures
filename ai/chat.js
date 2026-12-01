@@ -197,7 +197,7 @@ function draw() {
   if (exSel) exSel.value = exam;
   if (!msgs.length && !me.set) return profile();
   if (!msgs.length) {
-    log.innerHTML = `<div class="ai-hint"><div class="ai-hello">${me.name ? `هلا ${esc(me.name)} 👋` : "هلا 👋"}</div>${exam ? `فتحت معاك نموذج <b>${exName()}</b>، اسألني عن أي سؤال فيه.` : D.course ? `اسألني أي شي عن مادة <bdi dir="ltr">${D.course}</bdi>: شرح درس، مسألة، مواعيد الاختبار، أو نموذج سابق.` : "اسألني عن المواد، الخطط الدراسية والمتطلبات، مواعيد الاختبارات والتسجيل، أو أي درس."}<div class="ai-sug">${SUG().map(s => `<button type="button">${s}</button>`).join("")}</div><span class="ai-qz">📝 عندك كوز تدريبي؟ <a href="/quiz/">حله مع الشرح هني</a></span></div>`;
+    log.innerHTML = `<div class="ai-hint"><div class="ai-hello">${me.name ? `هلا ${esc(me.name)} 👋` : "هلا 👋"}</div>${exam ? `فتحت معاك نموذج <b>${exName()}</b>، اسألني عن أي سؤال فيه.` : D.course ? `اسألني أي شي عن مادة <bdi dir="ltr">${D.course}</bdi>: شرح درس، مسألة، مواعيد الاختبار، أو نموذج سابق.` : "اسألني عن المواد، الخطط الدراسية والمتطلبات، مواعيد الاختبارات والتسجيل، أو أي درس."}<div class="ai-sug">${SUG().map(s => `<button type="button">${s}</button>`).join("")}</div><span class="ai-qz">📝 عندك Quiz أو Activity؟ <a href="/quiz/">حله مع الشرح هني</a></span></div>`;
     log.querySelectorAll(".ai-sug button").forEach(b => b.onclick = () => ask(b.textContent));
   } else { let last; msgs.forEach(m => { const d = bubble(m.role, m.content); if (m.role === "assistant") last = d; });
     if (last && msgs.at(-1).role === "assistant") decorate(last, msgs.at(-1).content); }

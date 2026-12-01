@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07005E">
-<title>حل الكوزات | الطالب الأكاديمي</title>
-<meta name="description" content="ارفع صورة أو PDF كوز تدريبي أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<title>حل Quiz أو Activity | الطالب الأكاديمي</title>
+<meta name="description" content="ارفع صورة أو PDF Quiz أو Activity تدريبي أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
 <link rel="canonical" href="https://www.asckwt.com/quiz/">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="الطالب الأكاديمي"><meta property="og:locale" content="ar_KW">
 <meta property="og:url" content="https://www.asckwt.com/quiz/">
-<meta property="og:title" content="حل الكوزات التدريبية بالشرح | الطالب الأكاديمي">
-<meta property="og:description" content="ارفع صورة أو PDF كوز تدريبي ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
-<meta property="og:image" content="https://www.asckwt.com/quiz/og.png?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:title" content="حل Quiz أو Activity بالشرح | الطالب الأكاديمي">
+<meta property="og:description" content="ارفع صورة أو PDF Quiz أو Activity تدريبي ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<meta property="og:image" content="https://www.asckwt.com/quiz/og.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
@@ -63,21 +63,21 @@ textarea{min-height:120px;resize:vertical}
 @media (min-width:640px){.row.two{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
-<header class="hero"><div class="wrap"><a class="back" href="/">← الطالب الأكاديمي</a><h1>حل الكوزات 📝</h1><p>ارفع صورة أو PDF كوز تدريبي، أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.</p></div></header>
+<header class="hero"><div class="wrap"><a class="back" href="/">← الطالب الأكاديمي</a><h1>حل Quiz أو Activity 📝</h1><p>ارفع صورة أو PDF Quiz أو Activity تدريبي، أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.</p></div></header>
 <main><div class="wrap">
 <form class="card" id="f">
   <div class="row two">
     <div><label class="l" for="course">المادة (اختياري، بس تحسّن الدقة)</label>
       <select id="course"><option value="">ما أدري / مادة ثانية</option>__COURSES__</select></div>
-    <div><label class="l" for="note">ملاحظة (اختياري)</label><input type="text" id="note" maxlength="200" placeholder="مثلاً: كوز الشابتر 3"></div>
+    <div><label class="l" for="note">ملاحظة (اختياري)</label><input type="text" id="note" maxlength="200" placeholder="مثلاً: Quiz الشابتر 3"></div>
   </div>
   <div class="row" style="margin-top:14px">
     <div><label class="l">صورة أو PDF</label>
       <div class="drop" id="drop" role="button" tabindex="0"><span id="dtxt">📎 <b>اختر صورة أو ملف PDF</b> أو الصقها هني (Ctrl+V)</span></div>
       <input type="file" id="pick" accept="image/*,application/pdf" hidden></div>
     <div><label class="l" for="txt">أو الصق نص الأسئلة</label><textarea id="txt" maxlength="6000" dir="auto" placeholder="الصق الأسئلة هني…"></textarea></div>
-    <button class="go" id="go">حل الكوز</button>
-    <p class="note">هالقسم للكوزات التدريبية ونماذج الكوز السابقة، عشان تفهم الحل. الحل يطلع من ذكاء اصطناعي وممكن يغلط، فراجع المهم من الكتاب والسلايدات. <span id="left"></span></p>
+    <button class="go" id="go">حل الـQuiz أو الـActivity</button>
+    <p class="note">هالقسم للـQuiz والـActivity التدريبية ونماذج Quiz السابقة، عشان تفهم الحل. الحل يطلع من ذكاء اصطناعي وممكن يغلط، فراجع المهم من الكتاب والسلايدات. <span id="left"></span></p>
   </div>
 </form>
 <section class="card" id="res" hidden><div class="ans" id="ans"></div><div class="act" id="act" hidden></div>
@@ -156,14 +156,14 @@ $("f").onsubmit = e => {
   const t = $("txt").value.trim(), n = $("note").value.trim();
   if (!t && !file) { $("txt").focus(); return; }
   msgs = []; $("ans").innerHTML = "";
-  run([n && "ملاحظة الطالب: " + n, t || (file.type === "application/pdf" ? "حل الكوز اللي بالملف المرفق." : "حل الكوز اللي بالصورة المرفقة.")].filter(Boolean).join("\n"), true);
+  run([n && "ملاحظة الطالب: " + n, t || (file.type === "application/pdf" ? "حل الـQuiz أو الـActivity اللي بالملف المرفق." : "حل الـQuiz أو الـActivity اللي بالصورة المرفقة.")].filter(Boolean).join("\n"), true);
 };
 $("fu").onsubmit = e => { e.preventDefault(); const q = $("fq").value.trim(); if (!q) return; $("fq").value = ""; run(q, false); };
-$("act").innerHTML = '<button type="button" data-a="copy">📋 نسخ الحل</button><button type="button" data-a="wa">🟢 شارك بالواتساب</button><button type="button" data-a="new">📝 كوز جديد</button>';
+$("act").innerHTML = '<button type="button" data-a="copy">📋 نسخ الحل</button><button type="button" data-a="wa">🟢 شارك بالواتساب</button><button type="button" data-a="new">📝 Quiz جديد</button>';
 $("act").onclick = async e => { const a = e.target.closest("button")?.dataset.a; if (!a) return;
   const last = msgs.filter(m => m.role === "assistant").at(-1)?.content || "";
   if (a === "copy") { try { await navigator.clipboard.writeText(last); e.target.textContent = "✓ اننسخ"; } catch { e.target.textContent = "ما اننسخ"; } setTimeout(() => e.target.textContent = "📋 نسخ الحل", 1500); }
-  else if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(last.slice(0, 1800) + "\n\n— حل الكوزات: https://www.asckwt.com/quiz/"), "_blank", "noopener");
+  else if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(last.slice(0, 1800) + "\n\n— حل Quiz أو Activity: https://www.asckwt.com/quiz/"), "_blank", "noopener");
   else { msgs = []; setFile(null); $("txt").value = ""; $("note").value = ""; $("res").hidden = true; $("txt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); } };
 })();
 </script>
