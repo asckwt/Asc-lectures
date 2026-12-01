@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /q/
+Disallow: /ai/materials/
 
 Sitemap: https://www.asckwt.com/sitemap.xml
