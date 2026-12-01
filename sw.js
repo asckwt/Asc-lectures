@@ -1,6 +1,6 @@
 // يخلي الموقع يشتغل مثل التطبيق: الصفحات تنجاب من النت أول (عشان تكون محدّثة) ولو ما فيه نت تطلع آخر نسخة محفوظة،
 // والنماذج (PDF) والصور والخطوط تنحفظ أول ما تنفتح وتشتغل بعدها بدون نت.
-const CACHE = "asc-v3";
+const CACHE = "asc-v4";
 const CORE = ["/", "/plans.js", "/plans.css", "/icon.svg", "/tools/logo-horizontal-color-on-navy.svg"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
