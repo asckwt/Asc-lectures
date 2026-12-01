@@ -1,4 +1,4 @@
-// يبني صفحة قسم حل الكوزات: quiz/index.html
+// يبني صفحة قسم حل كويز أو أكتفتي: quiz/index.html
 // القائمة تنقرا من COURSES في index.html، وماركداون الجواب ينسحب من ai/chat.js عشان يطلع نفس الشكل بالمساعد
 // الاستخدام: node tools/build-quiz.js
 const fs = require("fs"), path = require("path");
