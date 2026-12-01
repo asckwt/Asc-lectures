@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07005E">
+<title>حل الكوزات | الطالب الأكاديمي</title>
+<meta name="description" content="ارفع صورة أو PDF كوز تدريبي أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<link rel="canonical" href="https://www.asckwt.com/quiz/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="الطالب الأكاديمي"><meta property="og:locale" content="ar_KW">
+<meta property="og:url" content="https://www.asckwt.com/quiz/">
+<meta property="og:title" content="حل الكوزات التدريبية بالشرح | الطالب الأكاديمي">
+<meta property="og:description" content="ارفع صورة أو PDF كوز تدريبي ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<meta property="og:image" content="https://www.asckwt.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{
+  --navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;
+  --bg:#F6F5FB;--surface:#FFFFFF;--fg:#151238;--muted:#5B5878;--line:#E2E0EE;--field:#FFFFFF;--accent-ink:#07005E;--soft:#EFEDF9;
+  --display:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;--body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--accent-ink:#F2C94C;--soft:#1B1853;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--accent-ink:#F2C94C;--soft:#1B1853;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--body)}
+.hero{background:var(--navy);color:#fff;padding:22px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:760px;margin:0 auto}
+.hero a.back{color:var(--turq);font-size:14px;text-decoration:none;font-weight:600}
+.hero h1{font:800 30px/1.3 var(--display);margin:10px 0 6px}
+.hero p{margin:0;color:#D9D7F2;max-width:560px}
+main{padding:18px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label.l{display:block;font:700 14px var(--display);margin:0 0 6px}
+select,textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--field);color:var(--fg)}
+textarea{min-height:120px;resize:vertical}
+.row{display:grid;gap:14px}
+.drop{display:flex;align-items:center;gap:12px;border:2px dashed var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--field);color:var(--muted);font-size:15px}
+.drop.on{border-color:var(--turq)}
+.drop img{width:54px;height:54px;object-fit:cover;border-radius:10px}
+.drop b{color:var(--fg)}.drop button{margin-inline-start:auto;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
+.go{width:100%;border:0;border-radius:14px;padding:13px;background:var(--navy);color:#fff;font:700 17px var(--display);cursor:pointer}
+.go:disabled{opacity:.55;cursor:default}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted)}
+.ans{font-size:16px;line-height:1.85;word-wrap:break-word}
+.ans p{margin:0 0 8px}.ans ul,.ans ol{margin:4px 0 10px;padding-inline-start:22px}.ans li{margin:3px 0}
+.ans h4{margin:14px 0 6px;font:700 17px var(--display);color:var(--accent-ink)}
+.ans .ai-tb{overflow-x:auto;margin:6px 0 10px}.ans table{border-collapse:collapse;font-size:14.5px;min-width:100%}
+.ans th,.ans td{border:1px solid var(--line);padding:5px 8px;text-align:start;vertical-align:top}.ans th{background:var(--soft)}
+.ans hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.ans code{background:var(--soft);border-radius:5px;padding:0 4px}
+.ans a{color:#2B6CB0;font-weight:700;word-break:break-all}
+:root[data-theme="dark"] .ans a{color:var(--turq)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ans a{color:var(--turq)}}
+.dots{display:inline-flex;gap:4px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.srch{color:var(--muted);font-size:14px;margin-top:8px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.act button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:14px;cursor:pointer}
+.act button:hover{color:var(--fg)}
+.fu{display:flex;gap:8px;margin-top:14px}.fu input{flex:1}.fu button{flex:none;border:0;border-radius:12px;padding:0 18px;background:var(--navy);color:#fff;font:700 15px var(--display);cursor:pointer}
+.q{margin:6px 0 0}.err{color:#B3265F}
+@media (min-width:640px){.row.two{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header class="hero"><div class="wrap"><a class="back" href="/">← الطالب الأكاديمي</a><h1>حل الكوزات 📝</h1><p>ارفع صورة أو PDF كوز تدريبي، أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.</p></div></header>
+<main><div class="wrap">
+<form class="card" id="f">
+  <div class="row two">
+    <div><label class="l" for="course">المادة (اختياري، بس تحسّن الدقة)</label>
+      <select id="course"><option value="">ما أدري / مادة ثانية</option><option value="AR113">AR113 · Arabic Communication Skills</option><option value="EL111">EL111 · English Communication Skills I</option><option value="EL112">EL112 · English Communication Skills II</option><option value="GB102">GB102 · Principles of Entrepreneurship</option><option value="GR118">GR118 · Life Skills and Coexistence</option><option value="GT101">GT101 · Learning and Information Technology</option><option value="BUC111">BUC111 · Business Communication 1</option><option value="BUC112">BUC112 · Business Communication 2</option><option value="ECO101">ECO101 · Principles of Microeconomics</option><option value="ECO102">ECO102 · Principles of Macroeconomics</option><option value="ACT111">ACT111 · Financial Accounting</option><option value="ACT112">ACT112 · Managerial Accounting</option><option value="BUS101">BUS101 · Introduction to Math for Business</option><option value="BUS102">BUS102 · Introduction to Statistics</option><option value="MGT111">MGT111 · Principles of Management I</option><option value="MGT112">MGT112 · Principles of Management II</option><option value="MKT111">MKT111 · Principles of Marketing I</option><option value="MKT112">MKT112 · Principles of Marketing II</option><option value="ACC204">ACC204 · Intermediate Financial Accounting</option><option value="ACC300">ACC300 · Accounting Information Systems</option><option value="ACC302">ACC302 · Auditing Theory and Practice</option><option value="B207A">B207A · Shaping Business Opportunities I</option><option value="B207B">B207B · Shaping Business Opportunities II</option><option value="BB293">BB293 · Financial Accounting in Context</option><option value="B294">B294 · Financial Analysis and Decision Making</option><option value="BUS310">BUS310 · Strategic Management</option><option value="B326">B326 · Advanced Financial Accounting</option><option value="B391">B391 · Management Accounting and Finance</option><option value="B124">B124 · Fundamentals of Accounting</option><option value="B291">B291 · Financial Accounting</option><option value="B292">B292 · Management Accounting</option><option value="B392">B392 · Advanced Management Accounting</option><option value="LB170">LB170 · Professional Communication Skills</option><option value="B206">B206 · Understanding Customers</option><option value="BUS208">BUS208 · Contemporary Issues in Marketing</option><option value="B327">B327 · Sustainable Enterprise and Innovation</option><option value="B328">B328 · Marketing in Action</option><option value="MKT331">MKT331 · Services Marketing</option><option value="MKT332">MKT332 · Digital Marketing</option><option value="BUS115">BUS115 · Small Business Management</option><option value="B205A">B205A · Exploring Innovation and Entrepreneurship A</option><option value="B205B">B205B · Exploring Innovation and Entrepreneurship B</option><option value="BUS628">BUS628 · Global Human Resource Management</option><option value="BUS629">BUS629 · International Management</option><option value="SYS111">SYS111 · Principles of Technology Ventures</option><option value="SYS210">SYS210 · Managing Technology and Innovation</option><option value="SYS280">SYS280 · Systems Thinking</option><option value="SYS380">SYS380 · Managing Systems Complexity</option><option value="MIS111">MIS111 · Intro to MIS I</option><option value="MIS112">MIS112 · Intro to MIS II</option><option value="MIS330">MIS330 · Business Data Management</option><option value="MIS331">MIS331 · Business Intelligence</option><option value="MIS332">MIS332 · System Analysis and Design</option><option value="MIS300">MIS300 · Project Management</option><option value="DD209A">DD209A · Running the Economy A</option><option value="DD209B">DD209B · Running the Economy B</option><option value="DD309A">DD309A · Doing Economics I</option><option value="DD309B">DD309B · Doing Economics II</option><option value="ECO342">ECO342 · Economic Development</option><option value="B122">B122 · Retail Management and Marketing</option><option value="B123">B123 · Management Practice</option><option value="B324">B324 · Marketing and Society</option><option value="B325">B325 · Managing across Boundaries</option><option value="B628">B628 · Managing 1</option><option value="B629">B629 · Managing 2</option><option value="TM103">TM103 · Computer Organization and Architecture</option><option value="TM105">TM105 · Introduction to Programming</option><option value="MT131">MT131 · Discrete Mathematics</option><option value="MT132">MT132 · Linear Algebra</option><option value="M110">M110 · Python Programming</option><option value="TM112">TM112 · Introduction to Computing and IT</option></select></div>
+    <div><label class="l" for="note">ملاحظة (اختياري)</label><input type="text" id="note" maxlength="200" placeholder="مثلاً: كوز الشابتر 3"></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <div><label class="l">صورة أو PDF</label>
+      <div class="drop" id="drop" role="button" tabindex="0"><span id="dtxt">📎 <b>اختر صورة أو ملف PDF</b> أو الصقها هني (Ctrl+V)</span></div>
+      <input type="file" id="pick" accept="image/*,application/pdf" hidden></div>
+    <div><label class="l" for="txt">أو الصق نص الأسئلة</label><textarea id="txt" maxlength="6000" dir="auto" placeholder="الصق الأسئلة هني…"></textarea></div>
+    <button class="go" id="go">حل الكوز</button>
+    <p class="note">هالقسم للكوزات التدريبية ونماذج الكوز السابقة، عشان تفهم الحل. الحل يطلع من ذكاء اصطناعي وممكن يغلط، فراجع المهم من الكتاب والسلايدات. <span id="left"></span></p>
+  </div>
+</form>
+<section class="card" id="res" hidden><div class="ans" id="ans"></div><div class="act" id="act" hidden></div>
+  <form class="fu" id="fu" hidden><input type="text" id="fq" maxlength="1500" dir="auto" placeholder="عندك سؤال عن حل معيّن؟ اكتبه هني"><button>اسأل</button></form>
+</section>
+</div></main>
+<script src="/ai/config.js"></script>
+<script>
+(() => {
+const CFG = window.ASC_AI || {}, EP = CFG.endpoint, DAILY = +CFG.daily || 15, TODAY = new Date().toISOString().slice(0, 10);
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let used = load("ai-used", {}); if (used.d !== TODAY) used = {d: TODAY, n: 0};
+const left = () => $("left").textContent = `باقي لك اليوم ${Math.max(0, DAILY - used.n)} سؤال.`;
+left();
+if (!/^https:\/\//.test(EP || "")) { $("go").disabled = true; $("go").textContent = "الخدمة مو متاحة الحين"; }
+const parse = raw => {
+  const searching = /\u0001search\u0002\s*$/.test(raw), b0 = raw.replace(/\u0001[^\u0002]*\u0002?/g, "");
+  const m = b0.match(/\[\[\s*اقتراحات\s*:\s*([\s\S]*?)\]\]/);
+  return {body: b0.replace(/\[\[[\s\S]*$/, "").trim(), sugg: m ? m[1].split("|").map(x => x.trim()).filter(Boolean).slice(0, 3) : [], searching};
+};
+const esc = t => t.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
+// ماركداون بسيط: عناوين، خط عريض، نقاط وأرقام، وروابط تنفتح
+const inl = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/https?:\/\/[^\s<)\]،"]+/g, u => { const s = u.replace(/[.,:;!?]+$/, ""); return `<a href="${s}" target="_blank" rel="noopener" dir="ltr">${s.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}${s.length > 48 ? "…" : ""}</a>${u.slice(s.length)}`; });
+// اتجاه الفقرة: إذا الحروف اللاتينية أكثر من العربية تنكتب من اليسار (إنجليزي)، غير كذا من اليمين (عربي)
+const dirOf = t => { const s = t.replace(/<[^>]*>|https?:\/\/\S+|&\w+;/g, ""), a = (s.match(/[\u0600-\u06FF]/g) || []).length, l = (s.match(/[A-Za-z]/g) || []).length; return l > a ? "ltr" : "rtl"; };
+// اتجاه القائمة كلها حسب أغلب بنودها المتتالية
+const runDir = (L, i, re) => { let a = 0, e = 0; for (let j = i; j < L.length && re.test(L[j]); j++) dirOf(L[j]) === "ltr" ? e++ : a++; return e > a ? "ltr" : "rtl"; };
+const fmt = t => { let h = "", list = "";
+  const close = () => { if (list) { h += list === "table" ? "</table></div>" : `</${list}>`; list = ""; } };
+  const L = esc(t).split("\n"); L.forEach((l, i) => {
+    let m;
+    // جداول (القيود المحاسبية وجداول الإهلاك): الصف الأول عنوان، وسطر --- يتخطاه
+    if (/^\s*\|.*\|\s*$/.test(l)) { const cells = l.trim().slice(1, -1).split("|").map(c => c.trim());
+      if (cells.every(c => /^:?-{2,}:?$/.test(c))) return;
+      if (list !== "table") { close(); h += '<div class="ai-tb"><table>'; list = "table"; h += `<tr>${cells.map(c => `<th dir="${dirOf(c)}">${inl(c)}</th>`).join("")}</tr>`; }
+      else h += `<tr>${cells.map(c => `<td dir="${dirOf(c)}">${inl(c)}</td>`).join("")}</tr>`; }
+    else if ((m = l.match(/^\s*[-•*] (.+)/))) { if (list !== "ul") { close(); h += `<ul dir="${runDir(L, i, /^\s*[-•*] /)}">`; list = "ul"; } h += `<li dir="${dirOf(m[1])}">${inl(m[1])}</li>`; }
+    else if ((m = l.match(/^\s*\d+[.)] (.+)/))) { if (list !== "ol") { close(); h += `<ol dir="${runDir(L, i, /^\s*\d+[.)] /)}">`; list = "ol"; } h += `<li dir="${dirOf(m[1])}">${inl(m[1])}</li>`; }
+    else { close(); if ((m = l.match(/^#{1,4} (.+)/))) h += `<h4 dir="${dirOf(m[1])}">${inl(m[1])}</h4>`; else if (/^-{3,}$/.test(l.trim())) h += "<hr>"; else if (l.trim()) h += `<p dir="${dirOf(l)}">${inl(l)}</p>`; }
+  });
+  close(); return h; };
+let file = null, msgs = [], busy = false, ctl = null;
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+function setFile(f) {
+  file = f; $("drop").classList.toggle("on", !!f);
+  $("drop").innerHTML = f ? `${f.url ? `<img src="${f.url}" alt="">` : "📄"}<span>${esc(f.name)}</span><button type="button" aria-label="شيل الملف">✕</button>` : '<span id="dtxt">📎 <b>اختر صورة أو ملف PDF</b> أو الصقها هني (Ctrl+V)</span>';
+  const x = $("drop").querySelector("button"); if (x) x.onclick = e => { e.stopPropagation(); setFile(null); };
+}
+async function pick(f) {
+  if (f.type === "application/pdf") { if (f.size > 4e6) return alert("الملف كبير، الحد 4 ميغا. جرّب ترسل الصفحات اللي تبيها بس أو صورة لها."); return setFile({type: f.type, name: f.name, data: await b64(f)}); }
+  if (!f.type.startsWith("image/")) return alert("أقدر أقرا الصور وملفات PDF بس.");
+  try {
+    const img = await createImageBitmap(f), k = Math.min(1, 1568 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), {width: Math.round(img.width * k), height: Math.round(img.height * k)});
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .85));
+    setFile({type: "image/jpeg", name: f.name || "صورة", data: await b64(blob), url: URL.createObjectURL(blob)});
+  } catch { alert("ما قدرت أفتح الصورة، جرّب صورة ثانية (JPG أو PNG)."); }
+}
+$("drop").onclick = e => { if (!e.target.closest("button")) $("pick").click(); };
+$("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pick").click(); } };
+$("pick").onchange = () => { if ($("pick").files[0]) pick($("pick").files[0]); $("pick").value = ""; };
+document.addEventListener("paste", e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); pick(f); } });
+
+async function run(q, withFile) {
+  if (busy) return;
+  if (used.n >= DAILY) { $("res").hidden = false; $("ans").innerHTML = `<p class="err">خلصت أسئلتك لليوم (${DAILY} سؤال) 🙏 ترجع تقدر تسأل بكرة.</p>`; return; }
+  busy = true; $("go").disabled = true; $("act").hidden = true; ctl = new AbortController();
+  const f = withFile ? file : null;
+  msgs.push({role: "user", content: f ? `📎 ${f.name}\n${q}` : q});
+  $("res").hidden = false; $("fu").hidden = true;
+  const DOTS = '<span class="dots"><i></i><i></i><i></i></span>', out = $("ans");
+  if (msgs.length === 1) out.innerHTML = DOTS; else out.insertAdjacentHTML("beforeend", `<hr><p><b>سؤالك:</b> ${esc(q)}</p><div id="cur">${DOTS}</div>`);
+  const tgt = () => $("cur") || out;
+  let raw = "", body = "";
+  try {
+    const r = await fetch(EP, {method: "POST", headers: {"Content-Type": "application/json"}, signal: ctl.signal,
+      body: JSON.stringify({mode: "quiz", course: $("course").value || undefined, file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
+    if (!r.ok) throw new Error(await r.text());
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const {done, value} = await rd.read(); if (done) break; raw += dec.decode(value, {stream: true}); const p = parse(raw);
+      tgt().innerHTML = (p.body ? fmt(p.body) : "") + (p.searching ? '<div class="srch">🔎 يبحث بالنت…</div>' : p.body ? "" : DOTS); }
+    body = parse(raw).body; tgt().innerHTML = fmt(body || "…");
+    msgs.push({role: "assistant", content: body || "…"}); used.n++; keep("ai-used", used); left();
+    if (typeof gtag === "function") gtag("event", "quiz_solve", {course: $("course").value});
+    if ($("cur")) $("cur").removeAttribute("id");
+    $("act").hidden = false; $("fu").hidden = false;
+  } catch (e) {
+    msgs.pop(); const p = parse(raw);
+    if (e.name === "AbortError" && p.body) { msgs.push({role: "user", content: q}); }
+    tgt().innerHTML = e.name === "AbortError" ? fmt(p.body || "") : `<p class="err">${esc(e.message && e.message.length < 200 && /[؀-ۿ]/.test(e.message) ? e.message : "ما قدرت أوصل للمساعد، تأكد من الإنترنت وجرّب مرة ثانية.")}</p>`;
+    if ($("cur")) $("cur").removeAttribute("id");
+  }
+  busy = false; ctl = null; $("go").disabled = false;
+  $("res").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const t = $("txt").value.trim(), n = $("note").value.trim();
+  if (!t && !file) { $("txt").focus(); return; }
+  msgs = []; $("ans").innerHTML = "";
+  run([n && "ملاحظة الطالب: " + n, t || (file.type === "application/pdf" ? "حل الكوز اللي بالملف المرفق." : "حل الكوز اللي بالصورة المرفقة.")].filter(Boolean).join("\n"), true);
+};
+$("fu").onsubmit = e => { e.preventDefault(); const q = $("fq").value.trim(); if (!q) return; $("fq").value = ""; run(q, false); };
+$("act").innerHTML = '<button type="button" data-a="copy">📋 نسخ الحل</button><button type="button" data-a="wa">🟢 شارك بالواتساب</button><button type="button" data-a="new">📝 كوز جديد</button>';
+$("act").onclick = async e => { const a = e.target.closest("button")?.dataset.a; if (!a) return;
+  const last = msgs.filter(m => m.role === "assistant").at(-1)?.content || "";
+  if (a === "copy") { try { await navigator.clipboard.writeText(last); e.target.textContent = "✓ اننسخ"; } catch { e.target.textContent = "ما اننسخ"; } setTimeout(() => e.target.textContent = "📋 نسخ الحل", 1500); }
+  else if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(last.slice(0, 1800) + "\n\n— حل الكوزات: https://www.asckwt.com/quiz/"), "_blank", "noopener");
+  else { msgs = []; setFile(null); $("txt").value = ""; $("note").value = ""; $("res").hidden = true; $("txt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); } };
+})();
+</script>
+</body></html>

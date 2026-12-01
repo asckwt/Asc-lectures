@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07005E">
+<title>حل الكوزات | الطالب الأكاديمي</title>
+<meta name="description" content="ارفع صورة أو PDF كوز تدريبي أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<link rel="canonical" href="https://www.asckwt.com/quiz/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="الطالب الأكاديمي"><meta property="og:locale" content="ar_KW">
+<meta property="og:url" content="https://www.asckwt.com/quiz/">
+<meta property="og:title" content="حل الكوزات التدريبية بالشرح | الطالب الأكاديمي">
+<meta property="og:description" content="ارفع صورة أو PDF كوز تدريبي ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.">
+<meta property="og:image" content="https://www.asckwt.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{
+  --navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;
+  --bg:#F6F5FB;--surface:#FFFFFF;--fg:#151238;--muted:#5B5878;--line:#E2E0EE;--field:#FFFFFF;--accent-ink:#07005E;--soft:#EFEDF9;
+  --display:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;--body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--accent-ink:#F2C94C;--soft:#1B1853;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--accent-ink:#F2C94C;--soft:#1B1853;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--body)}
+.hero{background:var(--navy);color:#fff;padding:22px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:760px;margin:0 auto}
+.hero a.back{color:var(--turq);font-size:14px;text-decoration:none;font-weight:600}
+.hero h1{font:800 30px/1.3 var(--display);margin:10px 0 6px}
+.hero p{margin:0;color:#D9D7F2;max-width:560px}
+main{padding:18px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label.l{display:block;font:700 14px var(--display);margin:0 0 6px}
+select,textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--field);color:var(--fg)}
+textarea{min-height:120px;resize:vertical}
+.row{display:grid;gap:14px}
+.drop{display:flex;align-items:center;gap:12px;border:2px dashed var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--field);color:var(--muted);font-size:15px}
+.drop.on{border-color:var(--turq)}
+.drop img{width:54px;height:54px;object-fit:cover;border-radius:10px}
+.drop b{color:var(--fg)}.drop button{margin-inline-start:auto;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
+.go{width:100%;border:0;border-radius:14px;padding:13px;background:var(--navy);color:#fff;font:700 17px var(--display);cursor:pointer}
+.go:disabled{opacity:.55;cursor:default}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted)}
+.ans{font-size:16px;line-height:1.85;word-wrap:break-word}
+.ans p{margin:0 0 8px}.ans ul,.ans ol{margin:4px 0 10px;padding-inline-start:22px}.ans li{margin:3px 0}
+.ans h4{margin:14px 0 6px;font:700 17px var(--display);color:var(--accent-ink)}
+.ans .ai-tb{overflow-x:auto;margin:6px 0 10px}.ans table{border-collapse:collapse;font-size:14.5px;min-width:100%}
+.ans th,.ans td{border:1px solid var(--line);padding:5px 8px;text-align:start;vertical-align:top}.ans th{background:var(--soft)}
+.ans hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.ans code{background:var(--soft);border-radius:5px;padding:0 4px}
+.ans a{color:#2B6CB0;font-weight:700;word-break:break-all}
+:root[data-theme="dark"] .ans a{color:var(--turq)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ans a{color:var(--turq)}}
+.dots{display:inline-flex;gap:4px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.srch{color:var(--muted);font-size:14px;margin-top:8px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.act button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:14px;cursor:pointer}
+.act button:hover{color:var(--fg)}
+.fu{display:flex;gap:8px;margin-top:14px}.fu input{flex:1}.fu button{flex:none;border:0;border-radius:12px;padding:0 18px;background:var(--navy);color:#fff;font:700 15px var(--display);cursor:pointer}
+.q{margin:6px 0 0}.err{color:#B3265F}
+@media (min-width:640px){.row.two{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header class="hero"><div class="wrap"><a class="back" href="/">← الطالب الأكاديمي</a><h1>حل الكوزات 📝</h1><p>ارفع صورة أو PDF كوز تدريبي، أو الصق أسئلته، ويطلع لك الحل مع الشرح خطوة بخطوة ونقاط للمراجعة.</p></div></header>
+<main><div class="wrap">
+<form class="card" id="f">
+  <div class="row two">
+    <div><label class="l" for="course">المادة (اختياري، بس تحسّن الدقة)</label>
+      <select id="course"><option value="">ما أدري / مادة ثانية</option>__COURSES__</select></div>
+    <div><label class="l" for="note">ملاحظة (اختياري)</label><input type="text" id="note" maxlength="200" placeholder="مثلاً: كوز الشابتر 3"></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <div><label class="l">صورة أو PDF</label>
+      <div class="drop" id="drop" role="button" tabindex="0"><span id="dtxt">📎 <b>اختر صورة أو ملف PDF</b> أو الصقها هني (Ctrl+V)</span></div>
+      <input type="file" id="pick" accept="image/*,application/pdf" hidden></div>
+    <div><label class="l" for="txt">أو الصق نص الأسئلة</label><textarea id="txt" maxlength="6000" dir="auto" placeholder="الصق الأسئلة هني…"></textarea></div>
+    <button class="go" id="go">حل الكوز</button>
+    <p class="note">هالقسم للكوزات التدريبية ونماذج الكوز السابقة، عشان تفهم الحل. الحل يطلع من ذكاء اصطناعي وممكن يغلط، فراجع المهم من الكتاب والسلايدات. <span id="left"></span></p>
+  </div>
+</form>
+<section class="card" id="res" hidden><div class="ans" id="ans"></div><div class="act" id="act" hidden></div>
+  <form class="fu" id="fu" hidden><input type="text" id="fq" maxlength="1500" dir="auto" placeholder="عندك سؤال عن حل معيّن؟ اكتبه هني"><button>اسأل</button></form>
+</section>
+</div></main>
+<script src="/ai/config.js"></script>
+<script>
+(() => {
+const CFG = window.ASC_AI || {}, EP = CFG.endpoint, DAILY = +CFG.daily || 15, TODAY = new Date().toISOString().slice(0, 10);
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let used = load("ai-used", {}); if (used.d !== TODAY) used = {d: TODAY, n: 0};
+const left = () => $("left").textContent = `باقي لك اليوم ${Math.max(0, DAILY - used.n)} سؤال.`;
+left();
+if (!/^https:\/\//.test(EP || "")) { $("go").disabled = true; $("go").textContent = "الخدمة مو متاحة الحين"; }
+__FMT__
+let file = null, msgs = [], busy = false, ctl = null;
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+function setFile(f) {
+  file = f; $("drop").classList.toggle("on", !!f);
+  $("drop").innerHTML = f ? `${f.url ? `<img src="${f.url}" alt="">` : "📄"}<span>${esc(f.name)}</span><button type="button" aria-label="شيل الملف">✕</button>` : '<span id="dtxt">📎 <b>اختر صورة أو ملف PDF</b> أو الصقها هني (Ctrl+V)</span>';
+  const x = $("drop").querySelector("button"); if (x) x.onclick = e => { e.stopPropagation(); setFile(null); };
+}
+async function pick(f) {
+  if (f.type === "application/pdf") { if (f.size > 4e6) return alert("الملف كبير، الحد 4 ميغا. جرّب ترسل الصفحات اللي تبيها بس أو صورة لها."); return setFile({type: f.type, name: f.name, data: await b64(f)}); }
+  if (!f.type.startsWith("image/")) return alert("أقدر أقرا الصور وملفات PDF بس.");
+  try {
+    const img = await createImageBitmap(f), k = Math.min(1, 1568 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), {width: Math.round(img.width * k), height: Math.round(img.height * k)});
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .85));
+    setFile({type: "image/jpeg", name: f.name || "صورة", data: await b64(blob), url: URL.createObjectURL(blob)});
+  } catch { alert("ما قدرت أفتح الصورة، جرّب صورة ثانية (JPG أو PNG)."); }
+}
+$("drop").onclick = e => { if (!e.target.closest("button")) $("pick").click(); };
+$("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pick").click(); } };
+$("pick").onchange = () => { if ($("pick").files[0]) pick($("pick").files[0]); $("pick").value = ""; };
+document.addEventListener("paste", e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); pick(f); } });
+
+async function run(q, withFile) {
+  if (busy) return;
+  if (used.n >= DAILY) { $("res").hidden = false; $("ans").innerHTML = `<p class="err">خلصت أسئلتك لليوم (${DAILY} سؤال) 🙏 ترجع تقدر تسأل بكرة.</p>`; return; }
+  busy = true; $("go").disabled = true; $("act").hidden = true; ctl = new AbortController();
+  const f = withFile ? file : null;
+  msgs.push({role: "user", content: f ? `📎 ${f.name}\n${q}` : q});
+  $("res").hidden = false; $("fu").hidden = true;
+  const DOTS = '<span class="dots"><i></i><i></i><i></i></span>', out = $("ans");
+  if (msgs.length === 1) out.innerHTML = DOTS; else out.insertAdjacentHTML("beforeend", `<hr><p><b>سؤالك:</b> ${esc(q)}</p><div id="cur">${DOTS}</div>`);
+  const tgt = () => $("cur") || out;
+  let raw = "", body = "";
+  try {
+    const r = await fetch(EP, {method: "POST", headers: {"Content-Type": "application/json"}, signal: ctl.signal,
+      body: JSON.stringify({mode: "quiz", course: $("course").value || undefined, file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
+    if (!r.ok) throw new Error(await r.text());
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const {done, value} = await rd.read(); if (done) break; raw += dec.decode(value, {stream: true}); const p = parse(raw);
+      tgt().innerHTML = (p.body ? fmt(p.body) : "") + (p.searching ? '<div class="srch">🔎 يبحث بالنت…</div>' : p.body ? "" : DOTS); }
+    body = parse(raw).body; tgt().innerHTML = fmt(body || "…");
+    msgs.push({role: "assistant", content: body || "…"}); used.n++; keep("ai-used", used); left();
+    if (typeof gtag === "function") gtag("event", "quiz_solve", {course: $("course").value});
+    if ($("cur")) $("cur").removeAttribute("id");
+    $("act").hidden = false; $("fu").hidden = false;
+  } catch (e) {
+    msgs.pop(); const p = parse(raw);
+    if (e.name === "AbortError" && p.body) { msgs.push({role: "user", content: q}); }
+    tgt().innerHTML = e.name === "AbortError" ? fmt(p.body || "") : `<p class="err">${esc(e.message && e.message.length < 200 && /[؀-ۿ]/.test(e.message) ? e.message : "ما قدرت أوصل للمساعد، تأكد من الإنترنت وجرّب مرة ثانية.")}</p>`;
+    if ($("cur")) $("cur").removeAttribute("id");
+  }
+  busy = false; ctl = null; $("go").disabled = false;
+  $("res").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const t = $("txt").value.trim(), n = $("note").value.trim();
+  if (!t && !file) { $("txt").focus(); return; }
+  msgs = []; $("ans").innerHTML = "";
+  run([n && "ملاحظة الطالب: " + n, t || (file.type === "application/pdf" ? "حل الكوز اللي بالملف المرفق." : "حل الكوز اللي بالصورة المرفقة.")].filter(Boolean).join("\n"), true);
+};
+$("fu").onsubmit = e => { e.preventDefault(); const q = $("fq").value.trim(); if (!q) return; $("fq").value = ""; run(q, false); };
+$("act").innerHTML = '<button type="button" data-a="copy">📋 نسخ الحل</button><button type="button" data-a="wa">🟢 شارك بالواتساب</button><button type="button" data-a="new">📝 كوز جديد</button>';
+$("act").onclick = async e => { const a = e.target.closest("button")?.dataset.a; if (!a) return;
+  const last = msgs.filter(m => m.role === "assistant").at(-1)?.content || "";
+  if (a === "copy") { try { await navigator.clipboard.writeText(last); e.target.textContent = "✓ اننسخ"; } catch { e.target.textContent = "ما اننسخ"; } setTimeout(() => e.target.textContent = "📋 نسخ الحل", 1500); }
+  else if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(last.slice(0, 1800) + "\n\n— حل الكوزات: https://www.asckwt.com/quiz/"), "_blank", "noopener");
+  else { msgs = []; setFile(null); $("txt").value = ""; $("note").value = ""; $("res").hidden = true; $("txt").focus(); window.scrollTo({top: 0, behavior: "smooth"}); } };
+})();
+</script>
+</body></html>

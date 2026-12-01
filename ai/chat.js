@@ -10,7 +10,7 @@ const EXAMS = (() => { try { return JSON.parse(D.exams || "[]"); } catch { retur
 const DAILY = +D.daily || 15, KEY = "ai-" + (D.course || "home"), TODAY = new Date().toISOString().slice(0, 10);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let saved = load(KEY, {}), msgs = Array.isArray(saved.m) ? saved.m : [], exam = saved.e || "", used = load("ai-used", {});
+let saved = load(KEY, {}), msgs = Array.isArray(saved.m) ? saved.m : [], exam = saved.e || "", used = load("ai-used", {}), sugg = Array.isArray(saved.s) ? saved.s : [], ctl = null;
 if (used.d !== TODAY) used = {d: TODAY, n: 0};
 let busy = false, me = load("ai-me", {}), file = null;
 
@@ -91,6 +91,18 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ai-m.a a{color:#4FD1C0}:root:not([data-theme="light"]) .ai-m code{background:rgba(255,255,255,.1)}}
 :root[data-theme="dark"] .ai-m.a a{color:#4FD1C0}:root[data-theme="dark"] .ai-m code{background:rgba(255,255,255,.1)}
 .ai-ft{font-size:11px;color:var(--muted);text-align:center;padding:2px 10px 8px;background:var(--surface)}
+.ai-box [hidden]{display:none!important}
+.ai-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ai-box .ai-act button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;line-height:1.7;cursor:pointer}
+.ai-box .ai-act button:hover{color:var(--fg);border-color:var(--muted)}
+.ai-sug.ai-fu{justify-content:flex-start;margin-top:2px}
+.ai-srch{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-top:6px}
+.ai-srch:before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--navy);animation:ais .8s linear infinite}
+@keyframes ais{to{transform:rotate(1turn)}}
+.ai-box .ai-ic.go.stop{background:#D9579F}
+.ai-box .ai-ic.rec{background:#D9579F;color:#fff;animation:aip 1.2s infinite}
+@keyframes aip{50%{opacity:.6}}
+.ai-qz{display:block;margin-top:10px;font-size:13px}.ai-qz a{color:var(--accent-ink,var(--navy));font-weight:700}
 </style>`);
 
 const fab = Object.assign(document.createElement("button"), {className: "ai-fab", innerHTML: "🤖 اسأل مساعد المادة"});
@@ -104,7 +116,8 @@ ${EXAMS.length ? `<div class="ai-ex"><select aria-label="نموذج سابق"><o
 <form class="ai-in"><div class="ai-att" hidden></div><div class="ai-row">
 <button type="button" class="ai-ic" data-x="clip" title="أرفق صورة أو ملف PDF" aria-label="أرفق صورة أو ملف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
 <textarea rows="1" dir="auto" enterkeyhint="send" placeholder="${D.course ? "اكتب سؤالك عن المادة…" : "اكتب سؤالك…"}" maxlength="1500"></textarea>
-<button class="ai-ic go" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+<button type="button" class="ai-ic" data-x="mic" title="اكتب بصوتك" aria-label="إدخال صوتي" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button class="ai-ic go" aria-label="إرسال"></button>
 </div><input type="file" accept="image/*,application/pdf" hidden></form>
 <div class="ai-ft">ذكاء اصطناعي وممكن يغلط، تأكد من المعلومات المهمة. <span class="ai-left"></span> <a href="/privacy/" target="_blank">الخصوصية</a></div>`;
 document.body.append(fab, box);
@@ -112,6 +125,15 @@ document.body.append(fab, box);
 if (document.querySelector(".wafab")) fab.classList.add("ai-up");
 const log = box.querySelector(".ai-log"), ta = box.querySelector("textarea"), send = box.querySelector(".ai-ic.go"), att = box.querySelector(".ai-att"), picker = box.querySelector("input[type=file]"), left = box.querySelector(".ai-left");
 
+const SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>', STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+send.innerHTML = SEND;
+const setBusy = b => { busy = b; send.classList.toggle("stop", b); send.innerHTML = b ? STOP : SEND; send.setAttribute("aria-label", b ? "إيقاف" : "إرسال"); };
+// الـ Worker يرسل نص عادي، وبداخله إشارتين: \u0001search\u0002 (يبحث بالنت الحين) وسطر [[اقتراحات: ... | ... ]] بآخر الجواب
+const parse = raw => {
+  const searching = /\u0001search\u0002\s*$/.test(raw), b0 = raw.replace(/\u0001[^\u0002]*\u0002?/g, "");
+  const m = b0.match(/\[\[\s*اقتراحات\s*:\s*([\s\S]*?)\]\]/);
+  return {body: b0.replace(/\[\[[\s\S]*$/, "").trim(), sugg: m ? m[1].split("|").map(x => x.trim()).filter(Boolean).slice(0, 3) : [], searching};
+};
 const esc = t => t.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
 // ماركداون بسيط: عناوين، خط عريض، نقاط وأرقام، وروابط تنفتح
 const inl = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -140,7 +162,7 @@ const bubble = (role, text, f) => { const d = document.createElement("div"); d.c
 const exSel = box.querySelector(".ai-ex select");
 const exName = () => (EXAMS.find(x => x[0] === exam) || [, ""])[1];
 const SUG = () => exam ? ["حل لي السؤال الأول مع الشرح", "شنو المواضيع اللي يركز عليها هالنموذج؟", "عطني سؤال مشابه أتدرب عليه"]
-  : D.course ? ["متى اختبار الميد والفاينل؟", "لخّص لي أهم مواضيع المادة", "عطني سؤال تدريب مع الحل", "شنو متطلبات المادة؟"]
+  : D.course ? ["متى اختبار الميد والفاينل؟", "لخّص لي أهم مواضيع المادة", "اختبرني بأسئلة من المادة", "شنو يدخل بالميد والفاينل؟"]
   : ["متى الاختبارات النهائية؟", "شنو المواد اللي آخذها الفصل الجاي في المحاسبة؟", "شنو متطلبات B207A؟", "كيف أحسب معدلي؟"];
 const MAJORS = ["محاسبة", "تسويق", "إدارة", "اقتصاد", "نظم", "نظم المعلومات الإدارية (MIS)", "تقنية المعلومات (IT)", "أدب إنجليزي", "تمهيدي / ما حددت"];
 function profile() {
@@ -154,14 +176,31 @@ function profile() {
   f.onsubmit = e => { e.preventDefault(); me = {name: f.name.value.trim(), major: f.major.value, courses: f.courses.value.trim(), set: 1}; keep("ai-me", me); draw(); ta.focus(); };
   f.querySelector(".ai-sk").onclick = () => { me.set = 1; keep("ai-me", me); draw(); };
 }
+const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const x = Object.assign(document.createElement("textarea"), {value: t}); document.body.append(x); x.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {} x.remove(); return ok; } };
+// أزرار تحت آخر جواب: نسخ، مشاركة بالواتساب، وإعادة الجواب. وتحتها أسئلة مقترحة
+function decorate(d, text) {
+  log.querySelectorAll(".ai-act,.ai-fu").forEach(x => x.remove());
+  const lastU = msgs.filter(m => m.role === "user").at(-1);
+  const bar = document.createElement("div"); bar.className = "ai-act";
+  bar.innerHTML = '<button type="button" data-a="copy">📋 نسخ</button><button type="button" data-a="wa">🟢 شارك بالواتساب</button>' + (lastU && !lastU.content.startsWith("📎") ? '<button type="button" data-a="re">🔄 أعد الجواب</button>' : "");
+  bar.onclick = async e => { const a = e.target.closest("button")?.dataset.a; if (!a) return;
+    if (a === "copy") { const ok = await copyText(text); e.target.textContent = ok ? "✓ اننسخ" : "ما اننسخ"; setTimeout(() => e.target.textContent = "📋 نسخ", 1500); }
+    else if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(text.slice(0, 1800) + "\n\n— مساعد الطالب الأكاديمي: https://www.asckwt.com/"), "_blank", "noopener");
+    else if (a === "re" && !busy) { const q = lastU.content; msgs.pop(); msgs.pop(); sugg = []; draw(); ask(q); } };
+  d.append(bar);
+  if (sugg.length) { const f = document.createElement("div"); f.className = "ai-sug ai-fu"; f.innerHTML = sugg.map(x => `<button type="button">${esc(x)}</button>`).join("");
+    f.querySelectorAll("button").forEach(b => b.onclick = () => ask(b.textContent)); d.after(f); }
+  log.scrollTop = log.scrollHeight;
+}
 function draw() {
   log.innerHTML = "";
   if (exSel) exSel.value = exam;
   if (!msgs.length && !me.set) return profile();
   if (!msgs.length) {
-    log.innerHTML = `<div class="ai-hint"><div class="ai-hello">${me.name ? `هلا ${esc(me.name)} 👋` : "هلا 👋"}</div>${exam ? `فتحت معاك نموذج <b>${exName()}</b>، اسألني عن أي سؤال فيه.` : D.course ? `اسألني أي شي عن مادة <bdi dir="ltr">${D.course}</bdi>: شرح درس، مسألة، مواعيد الاختبار، أو نموذج سابق.` : "اسألني عن المواد، الخطط الدراسية والمتطلبات، مواعيد الاختبارات والتسجيل، أو أي درس."}<div class="ai-sug">${SUG().map(s => `<button type="button">${s}</button>`).join("")}</div></div>`;
+    log.innerHTML = `<div class="ai-hint"><div class="ai-hello">${me.name ? `هلا ${esc(me.name)} 👋` : "هلا 👋"}</div>${exam ? `فتحت معاك نموذج <b>${exName()}</b>، اسألني عن أي سؤال فيه.` : D.course ? `اسألني أي شي عن مادة <bdi dir="ltr">${D.course}</bdi>: شرح درس، مسألة، مواعيد الاختبار، أو نموذج سابق.` : "اسألني عن المواد، الخطط الدراسية والمتطلبات، مواعيد الاختبارات والتسجيل، أو أي درس."}<div class="ai-sug">${SUG().map(s => `<button type="button">${s}</button>`).join("")}</div><span class="ai-qz">📝 عندك كوز تدريبي؟ <a href="/quiz/">حله مع الشرح هني</a></span></div>`;
     log.querySelectorAll(".ai-sug button").forEach(b => b.onclick = () => ask(b.textContent));
-  } else msgs.forEach(m => bubble(m.role, m.content));
+  } else { let last; msgs.forEach(m => { const d = bubble(m.role, m.content); if (m.role === "assistant") last = d; });
+    if (last && msgs.at(-1).role === "assistant") decorate(last, msgs.at(-1).content); }
   left.textContent = `باقي لك اليوم ${Math.max(0, DAILY - used.n)} سؤال.`;
 }
 
@@ -171,27 +210,39 @@ async function ask(q) {
   if (!q) q = file.type === "application/pdf" ? "شوف الملف المرفق وساعدني فيه." : "شوف الصورة المرفقة وساعدني فيها.";
   if (used.n >= DAILY) { bubble("assistant", `خلصت أسئلتك لليوم (${DAILY} سؤال) 🙏 ترجع تقدر تسأل بكرة.`); return; }
   if (!msgs.length) log.innerHTML = "";
-  busy = send.disabled = true; ta.value = ""; grow();
+  setBusy(true); ta.value = ""; grow(); sugg = [];
+  log.querySelectorAll(".ai-act,.ai-fu").forEach(x => x.remove());
   const f = file; setFile(null, true);
-  msgs.push({role: "user", content: f ? `📎 ${f.name}\n${q}` : q}); bubble("user", q, f);
-  const out = bubble("assistant", ""); out.innerHTML = '<span class="ai-dots"><i></i><i></i><i></i></span>';
-  let text = "";
+  msgs.push({role: "user", content: f ? `📎 ${f.name}\n${q}` : q}); const ub = bubble("user", q, f);
+  const DOTS = '<span class="ai-dots"><i></i><i></i><i></i></span>';
+  const out = bubble("assistant", ""); out.innerHTML = DOTS;
+  let raw = "", text = ""; ctl = new AbortController();
   try {
     const r = await fetch(D.endpoint, {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({course: D.course, name: D.name, exam, student: me.name || me.major || me.courses ? {name: me.name, major: me.major, courses: me.courses} : undefined,
+      signal: ctl.signal, body: JSON.stringify({course: D.course, name: D.name, exam, student: me.name || me.major || me.courses ? {name: me.name, major: me.major, courses: me.courses} : undefined,
         file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
     if (!r.ok) throw new Error(await r.text());
     const rd = r.body.getReader(), dec = new TextDecoder();
-    for (;;) { const {done, value} = await rd.read(); if (done) break; text += dec.decode(value, {stream: true}); out.innerHTML = fmt(text); log.scrollTop = log.scrollHeight; }
+    for (;;) { const {done, value} = await rd.read(); if (done) break; raw += dec.decode(value, {stream: true}); const p = parse(raw);
+      out.innerHTML = (p.body ? fmt(p.body) : "") + (p.searching ? '<div class="ai-srch">يبحث بالنت…</div>' : p.body ? "" : DOTS); log.scrollTop = log.scrollHeight; }
+    const p = parse(raw); text = p.body; sugg = p.sugg; out.innerHTML = fmt(text || "…");
     used.n++; keep("ai-used", used);
     msgs.push({role: "assistant", content: text || "…"});
     if (typeof gtag === "function") gtag("event", "ai_question", {course: D.course});
   } catch (e) {
+    const p = parse(raw);
+    if (e.name === "AbortError") {
+      // الطالب وقّف الجواب: لو انكتب شي نخليه، وإذا لا نرجّع سؤاله بالخانة
+      if (p.body) { msgs.push({role: "assistant", content: p.body + " …"}); out.innerHTML = fmt(p.body); used.n++; keep("ai-used", used); }
+      else { msgs.pop(); out.remove(); ub.remove(); ta.value = q; grow(); }
+    } else {
     msgs.pop();
     out.innerHTML = fmt(e.message && e.message.length < 200 && /[؀-ۿ]/.test(e.message) ? e.message : "ما قدرت أوصل للمساعد، تأكد من الإنترنت وجرّب مرة ثانية.");
+    }
   }
-  keep(KEY, {m: msgs.slice(-21), e: exam});
-  busy = send.disabled = false;
+  keep(KEY, {m: msgs.slice(-21), e: exam, s: sugg});
+  ctl = null; setBusy(false);
+  if (msgs.at(-1)?.role === "assistant" && out.isConnected) decorate(out, msgs.at(-1).content);
   left.textContent = `باقي لك اليوم ${Math.max(0, DAILY - used.n)} سؤال.`;
 }
 
@@ -222,6 +273,14 @@ async function pick(f) {
 box.querySelector("[data-x=clip]").onclick = () => picker.click();
 picker.onchange = () => { if (picker.files[0]) pick(picker.files[0]); picker.value = ""; ta.focus(); };
 ta.oninput = grow;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = box.querySelector("[data-x=mic]");
+if (SR) { mic.hidden = false; let rec = null;
+  mic.onclick = () => { if (rec) { rec.stop(); return; }
+    const base = ta.value ? ta.value.trimEnd() + " " : "";
+    rec = new SR(); rec.lang = "ar-KW"; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = e => { ta.value = base + [...e.results].map(r => r[0].transcript).join(" "); grow(); };
+    rec.onend = rec.onerror = () => { rec = null; mic.classList.remove("rec"); ta.focus(); };
+    mic.classList.add("rec"); try { rec.start(); } catch { rec = null; mic.classList.remove("rec"); } }; }
 ta.onpaste = e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); pick(f); } };
 box.querySelector("[data-x=me]").onclick = () => { if (!busy) profile(); };
 // على الجوال المحادثة تملا الشاشة وتتبع المساحة المرئية فعلاً: لما يطلع الكيبورد (خصوصاً بالآيفون) تصغر وتتحرك معاه، وما يبين فراغ أو أجزاء من الصفحة تحتها
@@ -235,7 +294,7 @@ const fit = () => {
 if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
 addEventListener("resize", fit);
 const open = () => { box.classList.add("open"); fab.hidden = true; root.classList.toggle("ai-lock", innerWidth <= 520); fit(); draw(); };
-const reset = () => { msgs = []; setFile(null); keep(KEY, {m: msgs, e: exam}); draw(); };
+const reset = () => { msgs = []; sugg = []; setFile(null); keep(KEY, {m: msgs, e: exam}); draw(); };
 fab.onclick = () => { open(); ta.focus(); };
 if (exSel) exSel.onchange = () => { if (busy) { exSel.value = exam; return; } exam = exSel.value; reset(); };
 window.ascAI = {ask(q, fresh) { open(); if (fresh && !busy) { exam = ""; reset(); } ask(q); }};
@@ -254,6 +313,6 @@ if (spot) {
 }
 box.querySelector("[data-x=close]").onclick = () => { box.classList.remove("open"); fab.hidden = false; root.classList.remove("ai-lock"); fit(); };
 box.querySelector("[data-x=new]").onclick = () => { if (!busy) { exam = ""; reset(); } };
-box.querySelector("form").onsubmit = e => { e.preventDefault(); ask(ta.value); };
+box.querySelector("form").onsubmit = e => { e.preventDefault(); if (busy) { ctl?.abort(); return; } ask(ta.value); };
 ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(ta.value); } };
 })();

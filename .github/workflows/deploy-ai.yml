@@ -7,7 +7,7 @@ name: Deploy AI assistant
 on:
   push:
     branches: [main]
-    paths: [ai/worker.js, ai/wrangler.toml, ai/package.json, ai/package-lock.json]
+    paths: [ai/worker.js, ai/material.js, ai/wrangler.toml, ai/package.json, ai/package-lock.json]
   workflow_dispatch:
 jobs:
   deploy:
