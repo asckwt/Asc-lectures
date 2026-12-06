@@ -164,7 +164,7 @@ export default {
     const open = (withTools, ms) => client.messages.stream({
       model: MODEL,
       max_tokens: solve ? 16000 : 4000,
-      output_config: {effort: solve ? "high" : "low"},
+      output_config: {effort: file || exam ? "medium" : solve ? "high" : "low"}, // الملفات والنماذج: تفكير متوسط عشان الجواب ما يتأخر لين ينقطع الاتصال
       system, messages: ms, ...(withTools ? {tools} : {}),
     });
 
@@ -176,6 +176,8 @@ export default {
     // الإشارة \u0001search\u0002 معناها إن المساعد يبحث بالنت (الواجهة تعرضها "يبحث بالنت…" وتشيلها من النص)
     const {readable, writable} = new TransformStream();
     const w = writable.getWriter(), enc = new TextEncoder();
+    // إشارة خفيفة كل 8 ثواني أثناء التفكير الطويل: الجوال يقطع الاتصال الساكت، والواجهة تشيل الإشارة من النص
+    const ka = setInterval(() => { w.write(enc.encode("\u0001ping\u0002")).catch(() => {}); }, 8000);
     (async () => {
       try {
         let ms = messages, withTools = true, sent = false, turns = 0, pend = "";
@@ -209,7 +211,7 @@ export default {
           if (e instanceof Anthropic.RateLimitError) await w.write(enc.encode("المساعد عليه ضغط الحين، جرّب بعد شوي."));
           else { console.error(e); await w.write(enc.encode("المساعد واقف مؤقتاً، جرّب بعدين.")); }
         } catch {}
-      } finally { try { await w.close(); } catch {} }
+      } finally { clearInterval(ka); try { await w.close(); } catch {} }
     })();
     return new Response(readable, {headers: {...h, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}});
   },

@@ -221,7 +221,7 @@ async function ask(q) {
     const r = await fetch(D.endpoint, {method: "POST", headers: {"Content-Type": "application/json"},
       signal: ctl.signal, body: JSON.stringify({v: 2, course: D.course, name: D.name, exam, student: me.name || me.major || me.courses ? {name: me.name, major: me.major, courses: me.courses} : undefined,
         file: f ? {type: f.type, data: f.data, name: f.name} : undefined, messages: msgs.slice(-11)})});
-    if (!r.ok) throw new Error(await r.text());
+    if (!r.ok) { const t = await r.text(); throw Object.assign(new Error(t), {status: r.status}); }
     const rd = r.body.getReader(), dec = new TextDecoder();
     for (;;) { const {done, value} = await rd.read(); if (done) break; raw += dec.decode(value, {stream: true}); const p = parse(raw);
       out.innerHTML = (p.body ? fmt(p.body) : "") + (p.searching ? '<div class="ai-srch">يبحث بالنت…</div>' : p.body ? "" : DOTS); log.scrollTop = log.scrollHeight; }
@@ -237,7 +237,7 @@ async function ask(q) {
       else { msgs.pop(); out.remove(); ub.remove(); ta.value = q; grow(); }
     } else {
     msgs.pop();
-    out.innerHTML = fmt(e.message && e.message.length < 200 && /[؀-ۿ]/.test(e.message) ? e.message : "ما قدرت أوصل للمساعد، تأكد من الإنترنت وجرّب مرة ثانية.");
+    out.innerHTML = fmt(e.message && e.message.length < 200 && /[؀-ۿ]/.test(e.message) ? e.message : e.status ? `صار خطأ عند المساعد (${e.status})، جرّب مرة ثانية بعد شوي.` : "انقطع الاتصال بالمساعد، تأكد من الإنترنت وجرّب مرة ثانية.");
     }
   }
   keep(KEY, {m: msgs.slice(-21), e: exam, s: sugg});
