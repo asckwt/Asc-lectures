@@ -1,6 +1,6 @@
-# يرفع Worker غرف المراجعة (rooms-api/) على Cloudflare كل ما تغيّر، ويمرّر مفتاح Claude كـ secret للمساعد داخل الغرف.
+# يرفع Worker غرف المراجعة (rooms-api/) على Cloudflare كل ما تغيّر.
 # قاعدة البيانات (D1 باسم asc-rooms) منشأة ومربوطة في rooms-api/wrangler.toml.
-# نفس أسرار المساعد: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و ANTHROPIC_API_KEY
+# الأسرار المطلوبة: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID
 name: Deploy study rooms
 on:
   push:
@@ -23,7 +23,3 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: rooms-api
-          secrets: |
-            ANTHROPIC_API_KEY
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

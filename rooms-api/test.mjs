@@ -9,14 +9,10 @@ class Stmt { constructor(db, sql, a = []) { this.db = db; this.sql = sql; this.a
   async all() { return {results: this.db.prepare(this.sql).all(...this.a)}; }
   async run() { const r = this.db.prepare(this.sql).run(...this.a); return {meta: {last_row_id: Number(r.lastInsertRowid), changes: r.changes}}; } }
 const sql = new DatabaseSync(":memory:"); sql.exec(fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
-const env = {DB: {prepare: s => new Stmt(sql, s)}, ANTHROPIC_API_KEY: "test"};
+const env = {DB: {prepare: s => new Stmt(sql, s)}};
 let bg = []; const ctx = {waitUntil: p => bg.push(p)};
 const flush = async () => { await Promise.all(bg); bg = []; };
-let apiCalls = 0;
-globalThis.fetch = async (u, init) => {
-  if (String(u).includes("api.anthropic.com")) { apiCalls++; const b = JSON.parse(init.body); globalThis.lastAI = b; return new Response(JSON.stringify({content: [{type: "text", text: "الجواب C وش السبب: لأن المعادلة جذي. " + b.messages[0].content.slice(0, 5)}]}), {status: 200}); }
-  return new Response("kb text", {status: 200});
-};
+globalThis.fetch = async () => { throw new Error("no outbound calls expected"); };
 const ORI = "https://www.asckwt.com";
 let ip = 1;
 const call = async (path, {method = "GET", body, token, admin, origin = ORI, ipaddr} = {}) => {
@@ -80,21 +76,30 @@ ok((await call("/report", {method: "POST", token: TB, body: {mid: m3.j.id, reaso
 ok((await call("/report", {method: "POST", token: TA, body: {mid: m3.j.id}})).s === 400, "cannot report own");
 for (let i = 0; i < 3; i++) { const u = await call("/join", {method: "POST", ipaddr: "7.7.7." + i, body: {name: "مراجع" + i + " تجربة", phone: "9111000" + i}}); await call("/report", {method: "POST", token: u.j.token, body: {mid: m3.j.id}}); }
 ok(sql.prepare("SELECT flag FROM msgs WHERE id=?").get(m3.j.id).flag === "reported", "3 reports flag the message");
-// مساعد
-NO_GAP();
-const ai = await call(R, {method: "POST", token: TA, body: {text: "@مساعد شنو الفرق بين النسبتين؟"}}); await flush();
-const aim = sql.prepare("SELECT * FROM msgs WHERE kind='ai' ORDER BY id DESC LIMIT 1").get();
-ok(aim && aim.name === "المساعد الذكي" && /شنو السبب/.test(aim.text) && !/وش السبب/.test(aim.text) && apiCalls === 1, "AI reply posted with dialect fix: " + aim?.text);
-const nm = await call(R, {token: TB}); ok(nm.j.msgs.some(x => x.kind === "ai"), "AI visible to others");
+// رسالة فيها @مساعد ما تشغّل أي شي (المساعد انشال) وتنعامل رسالة عادية
+NO_GAP(); const noai = await call(R, {method: "POST", token: TA, body: {text: "@مساعد شنو الفرق بين النسبتين؟"}}); await flush();
+ok(noai.s === 200 && !sql.prepare("SELECT 1 FROM msgs WHERE kind='ai'").get(), "no AI reply anymore");
+// الاسم المحجوز
+for (const n of ["مشرف النظام", "ادارة الموقع", "Admin Ahmad", "سعد المشرف"]) ok((await call("/join", {method: "POST", ipaddr: "8.8." + (ip++) + ".1", body: {name: n, phone: "5" + String(1000000 + ip)}})).j.code === "reserved", "reserved name blocked: " + n);
 // الإدارة
 ok((await call("/admin/stats")).s === 401, "admin without key");
 const KEY = "k".repeat(24);
 const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(KEY))).toString("hex");
 sql.prepare("INSERT INTO settings(k,v) VALUES('admin_hash',?)").run(hash);
-const st = await call("/admin/stats", {admin: KEY}); ok(st.s === 200 && st.j.users >= 6 && st.j.msgs24 >= 4 && st.j.ai24 === 1 && st.j.openFlags >= 1 && st.j.openTakeovers === 1 && st.j.rooms[0].room === "BB293", "admin stats: " + JSON.stringify(st.j).slice(0, 200));
+const st = await call("/admin/stats", {admin: KEY}); ok(st.s === 200 && st.j.users >= 6 && st.j.msgs24 >= 4 && st.j.openFlags >= 1 && st.j.openTakeovers === 1 && st.j.rooms[0].room === "BB293", "admin stats: " + JSON.stringify(st.j).slice(0, 200));
 const al = await call("/admin/alerts", {admin: KEY}); ok(al.j.flagged.some(x => x.flag === "answers-list" && x.phone === "66001122") && al.j.reports.length === 1 && al.j.events.some(e => e.type === "takeover"), "admin alerts");
 const fd = await call("/admin/feed?room=BB293", {admin: KEY}); ok(fd.j.msgs.length >= 4 && fd.j.msgs[0].phone, "admin feed with phone");
 const us = await call("/admin/users?q=" + encodeURIComponent("سعد"), {admin: KEY}); ok(us.j.users.length === 1 && us.j.users[0].phone === "55512345", "admin user search");
+// المشرف: الإدارة ترد باسم "مشرف"
+ok((await call("/admin/act", {method: "POST", body: {a: "say", room: "BB293", text: "هلا"}})).s === 401, "say needs admin key");
+ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "say", room: "NOPE1", text: "هلا"}})).s === 400, "say unknown room");
+ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "say", room: "BB293", text: "   "}})).s === 400, "say empty");
+const sy = await call("/admin/act", {method: "POST", admin: KEY, body: {a: "say", room: "bb293", text: "أنا المشرف، اسألوا هنا وأتابع معكم https://x.com"}});
+ok(sy.s === 200 && sy.j.id, "mod can post (links allowed for staff)");
+const pmod = await call(R, {token: TB}); const mm = pmod.j.msgs.find(x => x.id === sy.j.id);
+ok(mm && mm.kind === "mod" && mm.name === "مشرف" && mm.mine === false, "mod message visible to students as مشرف");
+ok((await call("/admin/feed?room=BB293", {admin: KEY})).j.msgs.some(x => x.kind === "mod" && x.id === sy.j.id), "mod in admin feed");
+ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: sy.j.id}})).j.ok && !(await call(R, {token: TB})).j.msgs.some(x => x.id === sy.j.id), "mod message deletable");
 // حذف رسالة يطلع للعميل
 const t0 = Date.now() - 1;
 ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: m3.j.id}})).j.ok, "admin delete");
@@ -149,16 +154,9 @@ ok(u2.s === 200, "pdf ok");
 const pl2 = await call("/r/BB293/msgs?after=0&dt=0", {token: FT}); const pm = pl2.j.msgs.find(m => m.att && m.att.t === "pdf");
 const g2 = await getF("/f/" + pm.att.id, {token: FT}); ok(g2.h.get("Content-Type") === "application/pdf" && /^attachment/.test(g2.h.get("Content-Disposition")) && /UTF-8''/.test(g2.h.get("Content-Disposition")), "pdf served as attachment");
 NO_GAP(); ok((await up(U, JPG(2000), {token: FT, qs: "?name=x"})).s === 200, "jpg ok");
-// المساعد يشوف الصورة
-NO_GAP(); const before = apiCalls;
-const u3 = await up(U, JPG(3000), {token: FT, qs: "?cap=" + encodeURIComponent("@مساعد شنو جواب 2؟")}); await flush();
-ok(u3.s === 200 && apiCalls === before + 1, "assistant triggered by caption");
-ok(Array.isArray(lastAI.messages[0].content) && lastAI.messages[0].content[0].type === "image" && lastAI.messages[0].content[0].source.media_type === "image/jpeg" && lastAI.messages[0].content[0].source.data.length > 1000, "assistant receives the image");
-NO_GAP(); const u4 = await up(U, PDF(5000), {token: FT, qs: "?cap=" + encodeURIComponent("@مساعد")}); await flush();
-ok(u4.s === 200 && lastAI.messages[0].content[0].type === "document", "assistant receives the pdf");
 // الإدارة تشوف وتحذف
 const feed = await call("/admin/feed?room=BB293", {admin: KEY}); const fm = feed.j.msgs.filter(m => m.att);
-ok(fm.length >= 4 && fm[0].phone === "51112223", "admin feed lists attachments with phone");
+ok(fm.length >= 2 && fm[0].phone === "51112223", "admin feed lists attachments with phone");
 ok((await getF("/admin/file/" + fm[0].att.id, {admin: KEY})).s === 200 && (await getF("/admin/file/" + fm[0].att.id)).s === 401, "admin file download needs key");
 await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: fm[0].id}});
 ok((await getF("/f/" + fm[0].att.id, {token: FT})).s === 404 && (await getF("/admin/file/" + fm[0].att.id, {admin: KEY})).s === 200, "deleted message hides file from students, admin still sees it");

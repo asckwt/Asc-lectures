@@ -4,14 +4,13 @@
 import {COURSES} from "./courses.js";
 
 const ORIGINS = ["https://www.asckwt.com", "https://asckwt.com"];
-const MODEL = "claude-sonnet-5-5";
 const MAX_TEXT = 400, ONLINE_MS = 90000, TOUCH_MS = 30000, MIN_GAP_MS = 2000, PER_MIN = 15;
-const AI_USER_HOUR = 8, AI_DAY = 400, REG_IP_HOUR = 6, ADMIN_FAILS_HOUR = 10;
-const AI_NAME = "المساعد الذكي";
+const REG_IP_HOUR = 6, ADMIN_FAILS_HOUR = 10;
+// حساب "مشرف": الإدارة ترد منه من لوحة الإدارة، ورسائله kind='mod'. والطلاب ما يقدرون يسجلون بهالاسم أو ما يشبهه.
+const MOD_NAME = "مشرف";
+const RESERVED = /(مشرف|مشرفه|مشرفة|المشرف|الإدارة|الادارة|ادارة|إدارة|admin|moderator|mod\b|الطالب الأكاديمي|الطالب الاكاديمي)/i;
 // المرفقات: صور (JPG/PNG/WebP) و PDF بس. تنخزّن بقاعدة D1 على قطع (بدون R2)، وتنحذف بعد FILE_KEEP_DAYS يوم.
 const MAX_FILE = 4 * 1024 * 1024, PART = 600000, FILE_HOUR = 6, FILE_DAY = 15, FILE_DAY_ALL = 400, FILE_KEEP_DAYS = 21;
-const FIX = {"وش": "شنو", "ايش": "شنو", "إيش": "شنو", "ليه": "ليش", "كذا": "جذي", "دحين": "الحين", "كويس": "زين"};
-const fixAr = t => t.replace(/(?<![؀-ۿ])(وش|ايش|إيش|ليه|كذا|دحين|كويس)(?![؀-ۿ])/g, m => FIX[m]);
 
 const cors = origin => ({"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin", "Cache-Control": "no-store"});
 const reply = (o, data, status = 200) => new Response(JSON.stringify(data), {status, headers: {"Content-Type": "application/json; charset=utf-8", ...cors(o)}});
@@ -43,7 +42,6 @@ export const normPhone = s => {
 };
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|me|ly|io|app|kw|co|info|xyz|link|gl|be|tv|cc)\b|t\.me|wa\.me|bit\.ly)/i;
 const PHONE = /((\+|00)?965[\s-]?\d{8}|(?<![\d,.])\d{8}(?![\d]|[,.]\d))/;
-const ASK_AI = /(^|\s)@(مساعد|المساعد|ai|assistant)(?=\s|$|[،,.؟?!:])/i;
 // تنبيهات الغش: ما نمنع الرسالة، بس نعلّمها وتطلع للإدارة
 export const flagOf = raw => {
   const t = ascii(raw);
@@ -83,53 +81,13 @@ async function readBody(req, max = 8000) {
   try { const b = JSON.parse(t || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch { throw new Error("json"); }
 }
 
-// ---------------------------------------------------------------- المساعد داخل الغرفة
-async function aiReply(env, room, user, mid, question, att) {
-  const post = text => env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,kind) VALUES(?,0,?,?,?,'ai')").bind(room, AI_NAME, text, Date.now()).run();
-  const hour = Math.floor(Date.now() / 3600000), day = new Date().toISOString().slice(0, 10);
-  if (!(await bump(env, `ai:u${user.id}:${hour}`, AI_USER_HOUR))) return post(`${user.name}، وصلت الحد بالساعة لأسئلة المساعد، جرّب بعد شوي 🙏`);
-  if (!(await bump(env, `ai:day:${day}`, AI_DAY))) return post("المساعد وصل الحد اليومي، يرجع باجر 🙏");
-  if (!env.ANTHROPIC_API_KEY) return post("المساعد مو مفعّل الحين.");
-  try {
-    const rows = (await env.DB.prepare("SELECT name,text,kind,att FROM msgs WHERE room=? AND deleted=0 AND id<=? ORDER BY id DESC LIMIT 12").bind(room, mid).all()).results.reverse();
-    let kb = "";
-    try { const r = await fetch(`https://www.asckwt.com/ai/kb/${room}.md`, {cf: {cacheTtl: 600, cacheEverything: true}}); if (r.ok) kb = (await r.text()).slice(0, 15000); } catch {}
-    const c = COURSES.find(x => x[0] === room);
-    const system = `أنت "المساعد الذكي" داخل غرفة مراجعة اختبار مادة ${room}${c ? ` (${c[1]})` : ""} في موقع الطالب الأكاديمي (طلاب الجامعة العربية المفتوحة، فرع الكويت). الغرفة معسكر مراجعة قبل الاختبار.
-- اللهجة كويتية فقط (شنو، ليش، الحين، جذي، زين، وايد) وتجنب: وش، ايش، كذا، دحين، كويس.
-- جاوب مباشرة وبقصر: الجواب الصحيح أول بسطر، وبعده سبب قصير بجملة. الحسابات: المعادلة بسطر مع الأرقام والناتج النهائي، وراجع الحساب قبل ما تكتب.
-- اعتمد على معلومات المادة تحت. وإذا مو متأكد قول ذلك بدل ما تخمّن، ولا تألّف تواريخ أو أرقام رسمية.
-- لا تكتب واجب أو TMA جاهز للتسليم. وإذا الطالب قال إن الاختبار أو الكويز رسمي ومحسوب وهو يحله الحين، وضّح بلطف إنك تساعده يفهم الطريقة بدل الإجابات الجاهزة.
-- إذا الطالب رفق صورة أو ملف PDF، اقرأه وجاوب منه. وإذا الصورة مو واضحة قل له يعيد تصويرها.
-- رد بنص عادي بدون عناوين، وبحد أقصى 6 أسطر.
-${kb ? "\nمعلومات المادة:\n" + kb : ""}`;
-    const textBlock = `آخر رسائل الغرفة:\n${rows.map(r => `- ${r.name}: ${r.text}${r.att ? " [مرفق]" : ""}`).join("\n")}\n\nالسؤال الموجّه للمساعد من ${user.name}: ${question}`;
-    let content = textBlock;
-    if (att) {
-      const d = await fileB64(env, att.id);
-      if (d && d.length < 6000000) content = [{type: att.t === "pdf" ? "document" : "image", source: {type: "base64", media_type: att.t === "pdf" ? "application/pdf" : att.m, data: d}}, {type: "text", text: textBlock}];
-    }
-    const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", signal: AbortSignal.timeout(40000),
-      headers: {"content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-      body: JSON.stringify({model: MODEL, max_tokens: 900, system, messages: [{role: "user", content}]})});
-    if (!r.ok) throw new Error("api " + r.status);
-    const d = await r.json();
-    const text = fixAr((d.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim()).slice(0, 1200);
-    if (!text) throw new Error("empty");
-    return post(text);
-  } catch (e) {
-    console.error("ai", e && e.message);
-    await ev(env, "ai-error", user.id, room, String(e && e.message));
-    return post("المساعد مشغول الحين، جرّب بعد شوي.");
-  }
-}
-
 // ---------------------------------------------------------------- مسارات الطلاب
 async function join(req, env, o, ip) {
   const b = await readBody(req);
   const name = clean(b.name, 30), phone = normPhone(b.phone);
   const parts = name.split(/\s+/).filter(Boolean);
   if (parts.length < 2 || parts.some(w => w.length < 2 || !/[A-Za-z؀-ۿ]/.test(w))) return fail(o, "اكتب اسمك واسم عائلتك (مثال: سعد العجمي).");
+  if (RESERVED.test(name)) return fail(o, "هالاسم محجوز للإدارة، اكتب اسمك الحقيقي.", 400, {code: "reserved"});
   if (!phone) return fail(o, "اكتب الرقم صحيح، 8 أرقام بعد +965.");
   const ex = await env.DB.prepare("SELECT * FROM users WHERE phone=?").bind(phone).first();
   if (ex) {
@@ -184,7 +142,6 @@ async function addMsg(env, ctx, o, user, room, text, att) {
   const id = r.meta.last_row_id;
   if (att) await env.DB.prepare("UPDATE files SET mid=? WHERE id=?").bind(id, att.id).run();
   if (flag) { await env.DB.prepare("UPDATE users SET flags=flags+1 WHERE id=?").bind(user.id).run(); await ev(env, "flag", user.id, room, `${flag} #${id}`); }
-  if (ASK_AI.test(text)) ctx.waitUntil(aiReply(env, room, user, id, text.replace(ASK_AI, " ").trim() || (att ? "جاوب على السؤال اللي بالمرفق." : text), att));
   return id;
 }
 async function send(req, env, ctx, o, user, room) {
@@ -252,20 +209,20 @@ async function admin(req, env, o, url, ip) {
   const af = p.match(/^\/admin\/file\/([0-9a-f]{24})$/);
   if (af) return await getFile(env, o, af[1], true);
   if (p === "/admin/stats") {
-    const [users, act24, online, m24, mAll, ai24, rooms, onl, hourly, flagged, reports, events, reg7] = await Promise.all([
+    const [users, act24, online, m24, mAll, rooms, onl, hourly, flagged, reports, events, reg7] = await Promise.all([
       q("SELECT COUNT(*) n FROM users").first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", day).first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", now - ONLINE_MS).first(),
-      q("SELECT COUNT(*) n FROM msgs WHERE ts>? AND kind='user'", day).first(), q("SELECT COUNT(*) n FROM msgs WHERE kind='user'").first(), q("SELECT COUNT(*) n FROM msgs WHERE ts>? AND kind='ai'", day).first(),
+      q("SELECT COUNT(*) n FROM msgs WHERE ts>? AND kind='user'", day).first(), q("SELECT COUNT(*) n FROM msgs WHERE kind='user'").first(),
       q("SELECT room,COUNT(*) c,COUNT(DISTINCT uid) u FROM msgs WHERE ts>? AND kind='user' GROUP BY room ORDER BY c DESC LIMIT 20", day).all(),
       q("SELECT room,COUNT(*) c FROM users WHERE last_seen>? AND room IS NOT NULL GROUP BY room", now - ONLINE_MS).all(),
       q("SELECT ts/3600000 h,COUNT(*) c FROM msgs WHERE ts>? AND kind='user' GROUP BY h", now - 24 * 3600000).all(),
       q("SELECT COUNT(*) n FROM msgs WHERE flag!='' AND deleted=0").first(), q("SELECT COUNT(DISTINCT mid) n FROM reports WHERE status='open'").first(), q("SELECT COUNT(*) n FROM events WHERE status='open' AND type='takeover'").first(),
       q("SELECT COUNT(*) n FROM users WHERE created>?", now - 7 * 86400000).first()]);
-    return reply(o, {now, users: users.n, new7: reg7.n, active24: act24.n, online: online.n, msgs24: m24.n, msgsAll: mAll.n, ai24: ai24.n, rooms: rooms.results, onlineRooms: onl.results, hourly: hourly.results, openFlags: flagged.n, openReports: reports.n, openTakeovers: events.n});
+    return reply(o, {now, users: users.n, new7: reg7.n, active24: act24.n, online: online.n, msgs24: m24.n, msgsAll: mAll.n, rooms: rooms.results, onlineRooms: onl.results, hourly: hourly.results, openFlags: flagged.n, openReports: reports.n, openTakeovers: events.n});
   }
   if (p === "/admin/alerts") {
     const flagged = (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.att,m.ts,m.flag,u.phone,u.flags,u.banned,u.muted_until FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.flag!='' AND m.deleted=0 ORDER BY m.id DESC LIMIT 60").all()).results;
     const reports = (await q("SELECT r.mid,COUNT(*) n,MAX(r.reason) reason,m.room,m.uid,m.name,m.text,m.att,m.ts,u.phone FROM reports r JOIN msgs m ON m.id=r.mid LEFT JOIN users u ON u.id=m.uid WHERE r.status='open' AND m.deleted=0 GROUP BY r.mid ORDER BY n DESC LIMIT 40").all()).results;
-    const events = (await q("SELECT e.id,e.ts,e.type,e.uid,e.room,e.info,u.name,u.phone FROM events e LEFT JOIN users u ON u.id=e.uid WHERE e.status='open' AND e.type IN ('takeover','ai-error') ORDER BY e.id DESC LIMIT 40").all()).results;
+    const events = (await q("SELECT e.id,e.ts,e.type,e.uid,e.room,e.info,u.name,u.phone FROM events e LEFT JOIN users u ON u.id=e.uid WHERE e.status='open' AND e.type IN ('takeover') ORDER BY e.id DESC LIMIT 40").all()).results;
     return reply(o, {flagged: flagged.map(parseAtt), reports: reports.map(parseAtt), events});
   }
   if (p === "/admin/feed") {
@@ -294,6 +251,13 @@ async function admin(req, env, o, url, ip) {
     else if (a === "ban" && uid) { await run(q("UPDATE users SET banned=1 WHERE id=?", uid)); await run(q("UPDATE msgs SET deleted=1,del_ts=? WHERE uid=? AND deleted=0", now, uid)); }
     else if (a === "unban" && uid) await run(q("UPDATE users SET banned=0 WHERE id=?", uid));
     else if (a === "reset" && uid) await run(q("UPDATE users SET token_hash=NULL WHERE id=?", uid));
+    else if (a === "say") {
+      const room = String(b.room || "").toUpperCase(), text = clean(b.text, 600);
+      if (!COURSES.some(c => c[0] === room)) return fail(o, "اكتب كود المادة صح.");
+      if (!text) return fail(o, "اكتب الرسالة.");
+      const r = await run(q("INSERT INTO msgs(room,uid,name,text,ts,kind) VALUES(?,0,?,?,?,'mod')", room, MOD_NAME, text, now));
+      return reply(o, {ok: true, id: r.meta.last_row_id});
+    }
     else if (a === "purge" && uid) await run(q("UPDATE msgs SET deleted=1,del_ts=? WHERE uid=? AND deleted=0", now, uid));
     else return fail(o, "أمر غير معروف.");
     return reply(o, {ok: true});
