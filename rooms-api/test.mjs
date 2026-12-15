@@ -40,17 +40,17 @@ ok((await call("/health", {origin: "https://evil.example"})).s === 403, "bad ori
 ok((await call("/health")).j.ok, "health");
 ok((await call("/me")).s === 401, "me needs auth");
 // تسجيل
-ok((await call("/join", {method: "POST", body: {name: "س", phone: "55512345"}})).s === 400, "short name");
-ok((await call("/join", {method: "POST", body: {name: "سعد", phone: "12345678"}})).s === 400, "bad phone");
+ok((await call("/join", {method: "POST", body: {name: "س تجربة", phone: "55512345"}})).s === 400, "short name");
+ok((await call("/join", {method: "POST", body: {name: "سعد تجربة", phone: "12345678"}})).s === 400, "bad phone");
 const a = await call("/join", {method: "POST", body: {name: "سعد العجمي", phone: "+965 5551 2345"}});
 ok(a.s === 200 && /^[0-9a-f]{48}$/.test(a.j.token), "join new"); const TA = a.j.token, UA = a.j.user.id;
 const row = sql.prepare("SELECT * FROM users WHERE id=?").get(UA); ok(row.phone === "55512345" && row.token_hash !== TA && row.token_hash.length === 64, "token stored hashed, phone normalised");
-const same = await call("/join", {method: "POST", body: {name: "سعد", phone: "55512345", token: TA}}); ok(same.s === 200 && same.j.token === TA && same.j.user.name === "سعد", "same device re-enters, name updates");
-const tk = await call("/join", {method: "POST", body: {name: "منتحل", phone: "55512345"}}); ok(tk.s === 409 && tk.j.code === "taken", "takeover blocked");
+const same = await call("/join", {method: "POST", body: {name: "سعد تجربة", phone: "55512345", token: TA}}); ok(same.s === 200 && same.j.token === TA && same.j.user.name === "سعد تجربة", "same device re-enters, name updates");
+const tk = await call("/join", {method: "POST", body: {name: "منتحل تجربة", phone: "55512345"}}); ok(tk.s === 409 && tk.j.code === "taken", "takeover blocked");
 ok(sql.prepare("SELECT COUNT(*) n FROM events WHERE type='takeover'").get().n === 1, "takeover event logged");
-const b = await call("/join", {method: "POST", body: {name: "نورة", phone: "66001122"}}); const TB = b.j.token, UB = b.j.user.id;
+const b = await call("/join", {method: "POST", body: {name: "نورة تجربة", phone: "66001122"}}); const TB = b.j.token, UB = b.j.user.id;
 // حد التسجيل لكل شبكة
-let lim = 0; for (let i = 0; i < 8; i++) { const r = await call("/join", {method: "POST", ipaddr: "9.9.9.9", body: {name: "طالب" + i, phone: "5000000" + i}}); if (r.s === 429) lim++; } ok(lim >= 2, "registration IP limit");
+let lim = 0; for (let i = 0; i < 8; i++) { const r = await call("/join", {method: "POST", ipaddr: "9.9.9.9", body: {name: "طالب" + i + " تجربة", phone: "5000000" + i}}); if (r.s === 429) lim++; } ok(lim >= 2, "registration IP limit");
 // رسائل
 const R = "/r/BB293/msgs";
 ok((await call("/r/ZZZ99/msgs", {token: TA})).s === 404, "unknown room");
@@ -78,7 +78,7 @@ ok((await call("/r/ACT111/msgs", {token: TB})).j.msgs.length === 0, "rooms isola
 const dtBefore = Date.now() - 1;
 ok((await call("/report", {method: "POST", token: TB, body: {mid: m3.j.id, reason: "اساءة"}})).s === 200, "report");
 ok((await call("/report", {method: "POST", token: TA, body: {mid: m3.j.id}})).s === 400, "cannot report own");
-for (let i = 0; i < 3; i++) { const u = await call("/join", {method: "POST", ipaddr: "7.7.7." + i, body: {name: "مراجع" + i, phone: "9111000" + i}}); await call("/report", {method: "POST", token: u.j.token, body: {mid: m3.j.id}}); }
+for (let i = 0; i < 3; i++) { const u = await call("/join", {method: "POST", ipaddr: "7.7.7." + i, body: {name: "مراجع" + i + " تجربة", phone: "9111000" + i}}); await call("/report", {method: "POST", token: u.j.token, body: {mid: m3.j.id}}); }
 ok(sql.prepare("SELECT flag FROM msgs WHERE id=?").get(m3.j.id).flag === "reported", "3 reports flag the message");
 // مساعد
 NO_GAP();
@@ -109,10 +109,10 @@ await call("/admin/act", {method: "POST", admin: KEY, body: {a: "unmute", uid: U
 ok((await call(R, {method: "POST", token: TA, body: {text: "هلا بعد الكتم"}})).s === 200, "unmute");
 await call("/admin/act", {method: "POST", admin: KEY, body: {a: "reset", uid: UA}});
 ok((await call(R, {token: TA})).s === 401, "reset invalidates old token");
-const claim = await call("/join", {method: "POST", body: {name: "سعد", phone: "55512345"}}); ok(claim.s === 200 && claim.j.token !== TA, "new device claims after reset");
+const claim = await call("/join", {method: "POST", body: {name: "سعد تجربة", phone: "55512345"}}); ok(claim.s === 200 && claim.j.token !== TA, "new device claims after reset");
 await call("/admin/act", {method: "POST", admin: KEY, body: {a: "ban", uid: UB}});
 ok((await call(R, {token: TB})).s === 403, "banned user blocked");
-ok((await call("/join", {method: "POST", body: {name: "نورة", phone: "66001122"}})).s === 403, "banned can't rejoin");
+ok((await call("/join", {method: "POST", body: {name: "نورة تجربة", phone: "66001122"}})).s === 403, "banned can't rejoin");
 ok(sql.prepare("SELECT COUNT(*) n FROM msgs WHERE uid=? AND deleted=0").get(UB).n === 0, "ban hides user's messages");
 // تخمين مفتاح الإدارة
 let blocked = false; for (let i = 0; i < 12; i++) { const r = await call("/admin/stats", {admin: "wrong" + i, ipaddr: "5.5.5.5"}); if (r.s === 429) blocked = true; } ok(blocked, "admin brute-force limited");

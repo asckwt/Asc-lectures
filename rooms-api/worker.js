@@ -1,5 +1,5 @@
 // غرف مراجعة الاختبارات: غرفة لكل مادة. وسيط صغير على Cloudflare Workers + قاعدة D1.
-// الدخول باسم + رقم كويتي (بدون كود تحقق): أول جهاز يستخدم الرقم يملكه، وأي محاولة من جهاز ثاني تنسجل كتنبيه للإدارة.
+// الدخول بالاسم والعائلة + رقم (+965) (بدون كود تحقق): أول جهاز يستخدم الرقم يملكه، وأي محاولة من جهاز ثاني تنسجل كتنبيه للإدارة.
 // ينرفع تلقائياً من GitHub (.github/workflows/deploy-rooms.yml) كل ما تغيّر شي بمجلد rooms-api/.
 import {COURSES} from "./courses.js";
 
@@ -107,8 +107,9 @@ ${kb ? "\nمعلومات المادة:\n" + kb : ""}`;
 async function join(req, env, o, ip) {
   const b = await readBody(req);
   const name = clean(b.name, 30), phone = normPhone(b.phone);
-  if (name.length < 2 || !/[A-Za-z؀-ۿ]/.test(name)) return fail(o, "اكتب اسمك (حرفين على الأقل).");
-  if (!phone) return fail(o, "اكتب رقم كويتي صحيح من 8 أرقام.");
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length < 2 || parts.some(w => w.length < 2 || !/[A-Za-z؀-ۿ]/.test(w))) return fail(o, "اكتب اسمك واسم عائلتك (مثال: سعد العجمي).");
+  if (!phone) return fail(o, "اكتب الرقم صحيح، 8 أرقام بعد +965.");
   const ex = await env.DB.prepare("SELECT * FROM users WHERE phone=?").bind(phone).first();
   if (ex) {
     if (ex.banned) return fail(o, "هالحساب موقوف.", 403);
