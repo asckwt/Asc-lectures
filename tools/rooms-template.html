@@ -69,6 +69,8 @@ body.chatting .page{display:none}
 .m .x{white-space:pre-wrap;font-size:15.5px;line-height:1.6}
 .m .rp{border:0;background:none;color:var(--muted);font:600 11.5px var(--f);cursor:pointer;padding:0 0 0 0;margin-top:2px;opacity:.75}
 .m .rp.arm{color:var(--bad);opacity:1}
+.m .ma{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px}.m .ma .rp{margin:0;opacity:.9}.m .ma .rp.d{color:var(--bad)}
+.mk{margin-top:14px;text-align:center}.mk>button{border:0;background:none;color:var(--muted);font:600 12px var(--f);cursor:pointer;text-decoration:underline;opacity:.7}.mk form{display:none;gap:8px;margin-top:8px}.mk.on form{display:flex}.mk.on>button{display:none}.mk input{flex:1;min-width:0}
 .sys{align-self:center;color:var(--muted);font-size:13px;text-align:center;padding:14px}
 .newb{position:absolute;inset-inline:0;bottom:78px;margin:auto;width:max-content;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .comp{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -106,6 +108,7 @@ body.chatting .page{display:none}
    <div class="err" id="je" role="alert"></div>
    <button class="btn full" id="jb" type="submit">ادخل</button>
   </form>
+  <div class="mk" id="mkb"><button type="button" id="mko">دخول المشرف</button><form id="mkf" autocomplete="off"><input type="password" id="mkk" placeholder="مفتاح الإدارة" autocomplete="off" dir="ltr"><button class="btn" type="submit" id="mkg">ادخل</button></form><div class="err" id="mke" role="alert"></div></div>
  </section>
 
  <section id="pick" hidden>
@@ -163,6 +166,15 @@ $("jf").addEventListener("submit",async e=>{
  }catch(err){$("je").textContent="ما وصلنا للسيرفر، تأكد من الإنترنت."}
  $("jb").disabled=false;
 });
+$("mko").onclick=()=>{$("mkb").classList.add("on");$("mkk").focus()};
+$("mkf").addEventListener("submit",async e=>{
+ e.preventDefault();const k=$("mkk").value.trim();$("mke").textContent="";if(!k)return;$("mkg").disabled=true;
+ try{const r=await api("/join",{method:"POST",body:{modkey:k}});
+  if(!r.ok)$("mke").textContent=r.data.error||"ما قدرنا ندخلك.";
+  else{token=r.data.token;me=r.data.user;ls.set("asc-rooms-token",token);$("mkk").value="";afterAuth()}
+ }catch(err){$("mke").textContent="ما وصلنا للسيرفر."}
+ $("mkg").disabled=false;
+});
 function afterAuth(){const c=(new URLSearchParams(location.search).get("c")||location.hash.slice(1)||ls.get("asc-rooms-room")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c);else toPick()}
 // ---------- اختيار المادة
 let grp="all";
@@ -180,7 +192,7 @@ const KW=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{hour:"2-digit",minute:"2-dig
 const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 38%)`};
 function enter(c){
  room=c;lastId=0;dt=0;seen=new Map();fails=0;ls.set("asc-rooms-room",c);history.replaceState(null,"","?c="+c);
- const info=COURSES.find(x=>x[0]===c);$("rc").textContent=c;$("rn").textContent=info?info[1]:"";$("ttl").textContent="معسكر "+c;
+ const info=COURSES.find(x=>x[0]===c);$("rc").textContent=c;$("rn").textContent=info?info[1]:"";$("ttl").textContent=(me&&me.mod?"🛡️ ":"")+"معسكر "+c;
  $("msgs").innerHTML="";$("newb").hidden=true;$("cerr").textContent="";view("chat");
  const sys=document.createElement("div");sys.className="sys";sys.id="empty";sys.textContent="جاري تحميل الرسائل…";$("msgs").append(sys);
  poll(true);start();
@@ -212,9 +224,22 @@ function addMsg(m){
  d.append(n);
  if(m.att){const a=document.createElement("div");a.className="at";d.append(a);attach(a,m.att)}
  if(m.text){const x=document.createElement("div");x.className="x";x.textContent=m.text;d.append(x)}
- if(!m.mine&&m.kind==="user"){const r=document.createElement("button");r.type="button";r.className="rp";r.textContent="⚑ بلّغ";let armed=0;
+ if(!m.mine&&m.kind==="user"&&!(me&&me.mod)){const r=document.createElement("button");r.type="button";r.className="rp";r.textContent="⚑ بلّغ";let armed=0;
   r.onclick=async()=>{if(!armed){armed=1;r.classList.add("arm");r.textContent="اضغط مرة ثانية لتأكيد البلاغ";setTimeout(()=>{if(armed===1){armed=0;r.classList.remove("arm");r.textContent="⚑ بلّغ"}},3500);return}
    armed=2;r.disabled=true;const rr=await api("/report",{method:"POST",body:{mid:m.id}});r.classList.remove("arm");r.textContent=rr.ok?"وصل بلاغك ✓":"ما انرسل البلاغ"};d.append(r)}
+ if(me&&me.mod&&(m.kind==="user"||m.kind==="mod")){
+  const ma=document.createElement("div");ma.className="ma";
+  const mk=(label,cls,body,confirm,after)=>{const b=document.createElement("button");b.type="button";b.className="rp "+cls;b.textContent=label;let armed=0;
+   b.onclick=async()=>{if(confirm&&!armed){armed=1;b.textContent="اضغط مرة ثانية للتأكيد";setTimeout(()=>{if(armed===1){armed=0;b.textContent=label}},3500);return}
+    b.disabled=true;const rr=await api("/mod/act",{method:"POST",body:body});b.disabled=false;armed=0;if(rr.ok)after(b);else{b.textContent="ما نفذ";setTimeout(()=>b.textContent=label,2000)}};ma.append(b)};
+  mk("🗑 حذف","d",{a:"del",id:m.id},false,()=>{d.remove();seen.delete(m.id)});
+  if(m.kind==="user"&&!m.mine){
+   mk("🔇 كتم ساعة","",{a:"mute",uid:m.uid,mins:60},false,b=>{b.textContent="انكتم ✓";b.disabled=true});
+   mk("⛔ حظر ومسح رسائله","d",{a:"ban",uid:m.uid},true,b=>{b.textContent="انحظر ✓";b.disabled=true;document.querySelectorAll(".m").forEach(x=>{if(x.dataset.uid==m.uid){x.remove()}})});
+  }
+  d.append(ma);
+ }
+ if(m.uid!==undefined)d.dataset.uid=m.uid;
  const e=$("empty");if(e)e.remove();
  box.append(d);seen.set(m.id,d);if(m.id>lastId)lastId=m.id;
  if(stick)box.scrollTop=box.scrollHeight;else $("newb").hidden=false;

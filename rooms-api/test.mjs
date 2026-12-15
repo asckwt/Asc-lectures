@@ -100,6 +100,28 @@ const pmod = await call(R, {token: TB}); const mm = pmod.j.msgs.find(x => x.id =
 ok(mm && mm.kind === "mod" && mm.name === "مشرف" && mm.mine === false, "mod message visible to students as مشرف");
 ok((await call("/admin/feed?room=BB293", {admin: KEY})).j.msgs.some(x => x.kind === "mod" && x.id === sy.j.id), "mod in admin feed");
 ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: sy.j.id}})).j.ok && !(await call(R, {token: TB})).j.msgs.some(x => x.id === sy.j.id), "mod message deletable");
+// يوزر المشرف (يدخل بمفتاح الإدارة ويكتب ويشرف من الغرفة)
+ok((await call("/join", {method: "POST", ipaddr: "6.6.6.6", body: {modkey: "wrong"}})).s === 401, "mod login wrong key");
+const ml = await call("/join", {method: "POST", ipaddr: "6.6.6.7", body: {modkey: KEY}}); const TM = ml.j.token;
+ok(ml.s === 200 && TM && ml.j.user.mod === true && ml.j.user.name === "مشرف", "mod login");
+const ml2 = await call("/join", {method: "POST", ipaddr: "6.6.6.8", body: {modkey: KEY}}); ok(ml2.j.token === TM, "mod token same across devices");
+ok((await call("/me", {token: TM})).j.user.mod === true, "me says mod");
+ok((await call("/me", {token: TB})).j.user.mod === undefined, "student is not mod");
+NO_GAP(); const mp = await call(R, {method: "POST", token: TM, body: {text: "أهلاً، تفضلوا https://asckwt.com/q/ وأي سؤال اكتبوه"}}); ok(mp.s === 200, "mod can post links");
+const sp = await call(R, {token: TB}); const mrow = sp.j.msgs.find(x => x.id === mp.j.id);
+ok(mrow && mrow.kind === "mod" && mrow.name === "مشرف" && sp.j.msgs.every(x => x.uid === undefined), "student sees mod msg, no uids leaked");
+const mpoll = await call(R, {token: TM}); const urow = mpoll.j.msgs.find(x => x.kind === "user");
+ok(urow && typeof urow.uid === "number" && mpoll.j.msgs.find(x => x.id === mp.j.id).mine === true, "mod poll has uids and mine");
+ok((await call("/mod/act", {method: "POST", token: TB, body: {a: "del", id: urow.id}})).s === 403, "student cannot use mod actions");
+ok((await call("/mod/act", {method: "POST", body: {a: "del", id: urow.id}})).s === 401, "anon cannot use mod actions");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "del", id: urow.id}})).j.ok && !(await call(R, {token: TB})).j.msgs.some(x => x.id === urow.id), "mod deletes a message");
+const vict = await call("/join", {method: "POST", ipaddr: "6.6.7.1", body: {name: "فهد المطيري", phone: "69990001"}}); const VT = vict.j.token, VU = vict.j.user.id;
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "mute", uid: VU, mins: 30}})).j.ok && (await call(R, {method: "POST", token: VT, body: {text: "هلا"}})).j.code === "muted", "mod mutes a student");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "unmute", uid: VU}})).j.ok, "mod unmutes");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "ban", uid: VU}})).j.ok && (await call(R, {token: VT})).s === 403, "mod bans a student");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "ban", uid: ml.j.user.id}})).s === 400, "mod cannot ban himself");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "purge", uid: VU}})).s === 400, "unknown mod action refused");
+ok(!(await call("/admin/users?q=" + encodeURIComponent("مشرف"), {admin: KEY})).j.users.some(u => u.phone === "mod"), "mod hidden from admin users list");
 // حذف رسالة يطلع للعميل
 const t0 = Date.now() - 1;
 ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: m3.j.id}})).j.ok, "admin delete");

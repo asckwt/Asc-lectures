@@ -70,9 +70,12 @@ async function isAdmin(req, env, ip) {
   if (!k) return false;
   const h = (await env.DB.prepare("SELECT v FROM settings WHERE k='admin_hash'").first())?.v;
   if (h && (await sha(k)) === h) return true;
-  await bump(env, `adminfail:${(await sha(ip)).slice(0, 12)}:${Math.floor(Date.now() / 3600000)}`, ADMIN_FAILS_HOUR);
+  await failAdmin(env, ip);
   return false;
 }
+const MOD_PHONE = "mod"; // يوزر المشرف: رقمه "mod" (ما يمرّ على تسجيل الطلاب لأن normPhone يرفضه)
+const isMod = u => !!u && u.phone === MOD_PHONE;
+const failAdmin = async (env, ip) => bump(env, `adminfail:${(await sha(ip)).slice(0, 12)}:${Math.floor(Date.now() / 3600000)}`, ADMIN_FAILS_HOUR);
 const adminBlocked = async (env, ip) => ((await env.DB.prepare("SELECT n FROM counters WHERE k=?").bind(`adminfail:${(await sha(ip)).slice(0, 12)}:${Math.floor(Date.now() / 3600000)}`).first())?.n || 0) > ADMIN_FAILS_HOUR;
 
 async function readBody(req, max = 8000) {
@@ -81,9 +84,32 @@ async function readBody(req, max = 8000) {
   try { const b = JSON.parse(t || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch { throw new Error("json"); }
 }
 
+// صلاحيات المشرف من داخل الغرفة (يوزر المشرف بس): حذف رسالة، كتم، فك كتم، حظر
+async function modAct(req, env, o) {
+  const b = await readBody(req), now = Date.now(), id = parseInt(b.id), uid = parseInt(b.uid), a = String(b.a);
+  const run = (sql, ...x) => env.DB.prepare(sql).bind(...x).run();
+  if (uid) { const t = await env.DB.prepare("SELECT phone FROM users WHERE id=?").bind(uid).first(); if (!t || t.phone === MOD_PHONE) return fail(o, "ما يصير."); }
+  if (a === "del" && id) await run("UPDATE msgs SET deleted=1,del_ts=? WHERE id=?", now, id);
+  else if (a === "mute" && uid) await run("UPDATE users SET muted_until=? WHERE id=?", now + Math.min(Math.max(parseInt(b.mins) || 60, 1), 60 * 24) * 60000, uid);
+  else if (a === "unmute" && uid) await run("UPDATE users SET muted_until=0 WHERE id=?", uid);
+  else if (a === "ban" && uid) { await run("UPDATE users SET banned=1 WHERE id=?", uid); await run("UPDATE msgs SET deleted=1,del_ts=? WHERE uid=? AND deleted=0", now, uid); }
+  else return fail(o, "أمر غير معروف.");
+  return reply(o, {ok: true});
+}
+
 // ---------------------------------------------------------------- مسارات الطلاب
 async function join(req, env, o, ip) {
   const b = await readBody(req);
+  if (b.modkey !== undefined) { // دخول المشرف بمفتاح الإدارة (نفس مفتاح الداشبورد)، والتوكن ثابت من المفتاح فيشتغل على أكثر من جهاز
+    if (await adminBlocked(env, ip)) return fail(o, "محاولات وايد، جرّب بعد ساعة.", 429);
+    const h = (await env.DB.prepare("SELECT v FROM settings WHERE k='admin_hash'").first())?.v;
+    if (!h || (await sha(String(b.modkey))) !== h) { await failAdmin(env, ip); return fail(o, "المفتاح غلط.", 401); }
+    const t = (await sha(h + ":mod-token")).slice(0, 48), th = await sha(t), now = Date.now();
+    let u = await env.DB.prepare("SELECT id FROM users WHERE phone=?").bind(MOD_PHONE).first();
+    if (!u) { const r = await env.DB.prepare("INSERT INTO users(name,phone,token_hash,created,last_seen) VALUES(?,?,?,?,?)").bind(MOD_NAME, MOD_PHONE, th, now, now).run(); u = {id: r.meta.last_row_id}; }
+    else await env.DB.prepare("UPDATE users SET token_hash=?,name=?,banned=0,muted_until=0 WHERE id=?").bind(th, MOD_NAME, u.id).run();
+    return reply(o, {token: t, user: {id: u.id, name: MOD_NAME, mod: true}});
+  }
   const name = clean(b.name, 30), phone = normPhone(b.phone);
   const parts = name.split(/\s+/).filter(Boolean);
   if (parts.length < 2 || parts.some(w => w.length < 2 || !/[A-Za-z؀-ۿ]/.test(w))) return fail(o, "اكتب اسمك واسم عائلتك (مثال: سعد العجمي).");
@@ -118,12 +144,14 @@ async function poll(env, o, user, room, url) {
     ? (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND id>? AND deleted=0 ORDER BY id LIMIT 100").bind(room, after).all()).results
     : (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND deleted=0 ORDER BY id DESC LIMIT 60").bind(room).all()).results.reverse();
   const dels = dt ? (await env.DB.prepare("SELECT id FROM msgs WHERE room=? AND deleted>0 AND del_ts>?").bind(room, dt).all()).results.map(r => r.id) : [];
-  const online = (await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE room=? AND last_seen>?").bind(room, now - ONLINE_MS).first()).n;
-  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, att: r.att ? JSON.parse(r.att) : null, mine: r.uid === user.id})), dels, online, now});
+  const online = (await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE room=? AND last_seen>? AND phone!=?").bind(room, now - ONLINE_MS, MOD_PHONE).first()).n;
+  const mod = isMod(user);
+  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, att: r.att ? JSON.parse(r.att) : null, mine: r.uid === user.id, ...(mod && r.kind === "user" ? {uid: r.uid} : {})})), dels, online, now});
 }
 
 // فحوصات مشتركة لنص الرسالة أو تعليق المرفق. ترجع Response عند الرفض أو null.
 async function guard(env, o, user, room, text, now, optional) {
+  if (isMod(user)) return text || optional ? null : fail(o, "اكتب رسالة.");
   if (user.muted_until > now) return fail(o, "انكتمت مؤقتاً من الإدارة، ترجع تكتب بعد شوي.", 403, {code: "muted"});
   if (!text && !optional) return fail(o, "اكتب رسالة.");
   if (text.length > MAX_TEXT) return fail(o, `الرسالة طويلة (الحد ${MAX_TEXT} حرف).`);
@@ -137,8 +165,8 @@ async function guard(env, o, user, room, text, now, optional) {
   return null;
 }
 async function addMsg(env, ctx, o, user, room, text, att) {
-  const now = Date.now(), flag = flagOf(text);
-  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag,att) VALUES(?,?,?,?,?,?,?)").bind(room, user.id, user.name, text, now, flag, att ? JSON.stringify(att) : "").run();
+  const now = Date.now(), mod = isMod(user), flag = mod ? "" : flagOf(text);
+  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag,att,kind) VALUES(?,?,?,?,?,?,?,?)").bind(room, user.id, mod ? MOD_NAME : user.name, text, now, flag, att ? JSON.stringify(att) : "", mod ? "mod" : "user").run();
   const id = r.meta.last_row_id;
   if (att) await env.DB.prepare("UPDATE files SET mid=? WHERE id=?").bind(id, att.id).run();
   if (flag) { await env.DB.prepare("UPDATE users SET flags=flags+1 WHERE id=?").bind(user.id).run(); await ev(env, "flag", user.id, room, `${flag} #${id}`); }
@@ -210,13 +238,13 @@ async function admin(req, env, o, url, ip) {
   if (af) return await getFile(env, o, af[1], true);
   if (p === "/admin/stats") {
     const [users, act24, online, m24, mAll, rooms, onl, hourly, flagged, reports, events, reg7] = await Promise.all([
-      q("SELECT COUNT(*) n FROM users").first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", day).first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", now - ONLINE_MS).first(),
+      q("SELECT COUNT(*) n FROM users WHERE phone!=?", MOD_PHONE).first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>? AND phone!=?", day, MOD_PHONE).first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>? AND phone!=?", now - ONLINE_MS, MOD_PHONE).first(),
       q("SELECT COUNT(*) n FROM msgs WHERE ts>? AND kind='user'", day).first(), q("SELECT COUNT(*) n FROM msgs WHERE kind='user'").first(),
       q("SELECT room,COUNT(*) c,COUNT(DISTINCT uid) u FROM msgs WHERE ts>? AND kind='user' GROUP BY room ORDER BY c DESC LIMIT 20", day).all(),
-      q("SELECT room,COUNT(*) c FROM users WHERE last_seen>? AND room IS NOT NULL GROUP BY room", now - ONLINE_MS).all(),
+      q("SELECT room,COUNT(*) c FROM users WHERE last_seen>? AND room IS NOT NULL AND phone!=? GROUP BY room", now - ONLINE_MS, MOD_PHONE).all(),
       q("SELECT ts/3600000 h,COUNT(*) c FROM msgs WHERE ts>? AND kind='user' GROUP BY h", now - 24 * 3600000).all(),
       q("SELECT COUNT(*) n FROM msgs WHERE flag!='' AND deleted=0").first(), q("SELECT COUNT(DISTINCT mid) n FROM reports WHERE status='open'").first(), q("SELECT COUNT(*) n FROM events WHERE status='open' AND type='takeover'").first(),
-      q("SELECT COUNT(*) n FROM users WHERE created>?", now - 7 * 86400000).first()]);
+      q("SELECT COUNT(*) n FROM users WHERE created>? AND phone!=?", now - 7 * 86400000, MOD_PHONE).first()]);
     return reply(o, {now, users: users.n, new7: reg7.n, active24: act24.n, online: online.n, msgs24: m24.n, msgsAll: mAll.n, rooms: rooms.results, onlineRooms: onl.results, hourly: hourly.results, openFlags: flagged.n, openReports: reports.n, openTakeovers: events.n});
   }
   if (p === "/admin/alerts") {
@@ -236,7 +264,7 @@ async function admin(req, env, o, url, ip) {
   }
   if (p === "/admin/users") {
     const s = clean(url.searchParams.get("q"), 30), like = `%${s}%`;
-    const rows = (await (s ? q("SELECT id,name,phone,created,last_seen,room,muted_until,banned,flags,token_hash IS NULL AS free FROM users WHERE name LIKE ? OR phone LIKE ? ORDER BY last_seen DESC LIMIT 50", like, like) : q("SELECT id,name,phone,created,last_seen,room,muted_until,banned,flags,token_hash IS NULL AS free FROM users ORDER BY last_seen DESC LIMIT 50")).all()).results;
+    const rows = (await (s ? q("SELECT id,name,phone,created,last_seen,room,muted_until,banned,flags,token_hash IS NULL AS free FROM users WHERE phone!='mod' AND (name LIKE ? OR phone LIKE ?) ORDER BY last_seen DESC LIMIT 50", like, like) : q("SELECT id,name,phone,created,last_seen,room,muted_until,banned,flags,token_hash IS NULL AS free FROM users WHERE phone!='mod' ORDER BY last_seen DESC LIMIT 50")).all()).results;
     return reply(o, {users: rows});
   }
   if (p === "/admin/act" && req.method === "POST") {
@@ -280,7 +308,8 @@ export default {
       const user = await authUser(req, env);
       if (!user) return fail(o, "سجّل دخولك أول.", 401, {code: "auth"});
       if (user.banned) return fail(o, "هالحساب موقوف.", 403, {code: "banned"});
-      if (url.pathname === "/me") return reply(o, {user: {id: user.id, name: user.name}});
+      if (url.pathname === "/me") return reply(o, {user: {id: user.id, name: user.name, ...(isMod(user) ? {mod: true} : {})}});
+      if (url.pathname === "/mod/act" && req.method === "POST") return isMod(user) ? await modAct(req, env, o) : fail(o, "مو مسموح.", 403);
       if (url.pathname === "/report" && req.method === "POST") return await report(req, env, o, user);
       const fm = url.pathname.match(/^\/f\/([0-9a-f]{24})$/);
       if (fm && req.method === "GET") return await getFile(env, o, fm[1], false);
