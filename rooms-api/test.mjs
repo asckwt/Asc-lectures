@@ -14,7 +14,7 @@ let bg = []; const ctx = {waitUntil: p => bg.push(p)};
 const flush = async () => { await Promise.all(bg); bg = []; };
 let apiCalls = 0;
 globalThis.fetch = async (u, init) => {
-  if (String(u).includes("api.anthropic.com")) { apiCalls++; const b = JSON.parse(init.body); return new Response(JSON.stringify({content: [{type: "text", text: "الجواب C وش السبب: لأن المعادلة جذي. " + b.messages[0].content.slice(0, 5)}]}), {status: 200}); }
+  if (String(u).includes("api.anthropic.com")) { apiCalls++; const b = JSON.parse(init.body); globalThis.lastAI = b; return new Response(JSON.stringify({content: [{type: "text", text: "الجواب C وش السبب: لأن المعادلة جذي. " + b.messages[0].content.slice(0, 5)}]}), {status: 200}); }
   return new Response("kb text", {status: 200});
 };
 const ORI = "https://www.asckwt.com";
@@ -114,6 +114,58 @@ await call("/admin/act", {method: "POST", admin: KEY, body: {a: "ban", uid: UB}}
 ok((await call(R, {token: TB})).s === 403, "banned user blocked");
 ok((await call("/join", {method: "POST", body: {name: "نورة تجربة", phone: "66001122"}})).s === 403, "banned can't rejoin");
 ok(sql.prepare("SELECT COUNT(*) n FROM msgs WHERE uid=? AND deleted=0").get(UB).n === 0, "ban hides user's messages");
+// مرفقات
+const up = async (path, bytes, {token, qs = "", admin, ct = "application/octet-stream"} = {}) => {
+  const h = {Origin: ORI, "CF-Connecting-IP": "10.9.9.9", "Content-Type": ct, "Content-Length": String(bytes.length)}; if (token) h.Authorization = "Bearer " + token; if (admin) h["X-Admin-Key"] = admin;
+  const r = await worker.fetch(new Request("https://x.test" + path + qs, {method: "POST", headers: h, body: bytes}), env, ctx);
+  return {s: r.status, j: await r.json().catch(() => null)};
+};
+const getF = async (path, {token, admin} = {}) => { const h = {Origin: ORI, "CF-Connecting-IP": "10.9.9.9"}; if (token) h.Authorization = "Bearer " + token; if (admin) h["X-Admin-Key"] = admin; const r = await worker.fetch(new Request("https://x.test" + path, {headers: h}), env, ctx); return {s: r.status, h: r.headers, b: new Uint8Array(await r.arrayBuffer())}; };
+const mk = (head, n) => { const b = new Uint8Array(n); b.set(head); for (let i = head.length; i < n; i++) b[i] = (i * 31) & 255; return b; };
+const PNG = n => mk([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], n), PDF = n => mk([...new TextEncoder().encode("%PDF-1.4\n")], n), JPG = n => mk([0xFF, 0xD8, 0xFF, 0xE0], n);
+const fu = await call("/join", {method: "POST", ipaddr: "6.6.6.6", body: {name: "فاطمة المرفقات", phone: "51112223"}}); const FT = fu.j.token;
+sql.exec("UPDATE users SET muted_until=0");
+const U = "/r/BB293/upload";
+NO_GAP(); const big = PNG(1500000);   // يتقسم لعدة قطع
+const u1 = await up(U, big, {token: FT, qs: "?name=" + encodeURIComponent("سؤال 3.png") + "&cap=" + encodeURIComponent("شنو الحل؟")});
+ok(u1.s === 200 && u1.j.file, "upload png ok");
+const pl = await call("/r/BB293/msgs?after=0&dt=0", {token: FT}); const am = pl.j.msgs.find(m => m.att);
+ok(am && am.att.t === "img" && am.att.n === "سؤال 3.png" && am.att.s === 1500000 && am.text === "شنو الحل؟" && am.mine, "poll shows attachment meta");
+const g1 = await getF("/f/" + am.att.id, {token: FT});
+ok(g1.s === 200 && g1.h.get("Content-Type") === "image/png" && g1.b.length === 1500000 && g1.b[777777] === big[777777] && g1.b.every((v, i) => v === big[i]), "download returns identical bytes (multi-part)");
+ok(g1.h.get("X-Content-Type-Options") === "nosniff" && /sandbox/.test(g1.h.get("Content-Security-Policy")) && /^inline/.test(g1.h.get("Content-Disposition")), "safe headers on image");
+ok((await getF("/f/" + am.att.id)).s === 401, "file needs login");
+ok((await getF("/f/" + "0".repeat(24), {token: FT})).s === 404 && (await getF("/f/abc", {token: FT})).s === 404, "unknown file 404");
+NO_GAP(); ok((await up(U, new TextEncoder().encode("MZ\x90\x00 exe"), {token: FT, qs: "?name=a.png"})).s === 415, "exe renamed .png rejected");
+NO_GAP(); ok((await up(U, new TextEncoder().encode("<html><script>alert(1)</script>"), {token: FT, qs: "?name=a.jpg"})).s === 415, "html rejected");
+NO_GAP(); ok((await up(U, PNG(4 * 1024 * 1024 + 10), {token: FT})).s === 413, "too big rejected");
+NO_GAP(); ok((await up(U, new Uint8Array(0), {token: FT})).s === 400, "empty rejected");
+NO_GAP(); ok((await up(U, PNG(500), {token: FT, qs: "?cap=" + encodeURIComponent("شوفوا www.test.com")})).s === 422, "link in caption blocked");
+NO_GAP(); ok((await up(U, PNG(500), {token: FT, qs: "?cap=" + encodeURIComponent("كلمني 55512345")})).s === 422, "phone in caption blocked");
+ok((await up("/r/ZZZ99/upload", PNG(500), {token: FT})).s === 404, "unknown room");
+ok((await up(U, PNG(500))).s === 401, "upload needs login");
+NO_GAP(); const u2 = await up(U, PDF(30000), {token: FT, qs: "?name=" + encodeURIComponent("ملخص الوحدة 4.pdf")});
+ok(u2.s === 200, "pdf ok");
+const pl2 = await call("/r/BB293/msgs?after=0&dt=0", {token: FT}); const pm = pl2.j.msgs.find(m => m.att && m.att.t === "pdf");
+const g2 = await getF("/f/" + pm.att.id, {token: FT}); ok(g2.h.get("Content-Type") === "application/pdf" && /^attachment/.test(g2.h.get("Content-Disposition")) && /UTF-8''/.test(g2.h.get("Content-Disposition")), "pdf served as attachment");
+NO_GAP(); ok((await up(U, JPG(2000), {token: FT, qs: "?name=x"})).s === 200, "jpg ok");
+// المساعد يشوف الصورة
+NO_GAP(); const before = apiCalls;
+const u3 = await up(U, JPG(3000), {token: FT, qs: "?cap=" + encodeURIComponent("@مساعد شنو جواب 2؟")}); await flush();
+ok(u3.s === 200 && apiCalls === before + 1, "assistant triggered by caption");
+ok(Array.isArray(lastAI.messages[0].content) && lastAI.messages[0].content[0].type === "image" && lastAI.messages[0].content[0].source.media_type === "image/jpeg" && lastAI.messages[0].content[0].source.data.length > 1000, "assistant receives the image");
+NO_GAP(); const u4 = await up(U, PDF(5000), {token: FT, qs: "?cap=" + encodeURIComponent("@مساعد")}); await flush();
+ok(u4.s === 200 && lastAI.messages[0].content[0].type === "document", "assistant receives the pdf");
+// الإدارة تشوف وتحذف
+const feed = await call("/admin/feed?room=BB293", {admin: KEY}); const fm = feed.j.msgs.filter(m => m.att);
+ok(fm.length >= 4 && fm[0].phone === "51112223", "admin feed lists attachments with phone");
+ok((await getF("/admin/file/" + fm[0].att.id, {admin: KEY})).s === 200 && (await getF("/admin/file/" + fm[0].att.id)).s === 401, "admin file download needs key");
+await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: fm[0].id}});
+ok((await getF("/f/" + fm[0].att.id, {token: FT})).s === 404 && (await getF("/admin/file/" + fm[0].att.id, {admin: KEY})).s === 200, "deleted message hides file from students, admin still sees it");
+// حد المرفقات بالساعة
+let lim2 = 0; for (let i = 0; i < 8; i++) { NO_GAP(); const r = await up(U, PNG(300), {token: FT}); if (r.s === 429) lim2++; } ok(lim2 >= 3, "upload rate limit");
+// تنظيف القديم
+sql.exec("UPDATE files SET ts=ts-30*86400000"); let cleaned = false; for (let i = 0; i < 400 && !cleaned; i++) { sql.exec("DELETE FROM counters WHERE k LIKE 'up:%'"); NO_GAP(); await up(U, PNG(300), {token: FT}); cleaned = sql.prepare("SELECT COUNT(*) n FROM files WHERE ts<?").get(Date.now() - 21 * 86400000).n === 0 && sql.prepare("SELECT COUNT(*) n FROM fparts WHERE fid NOT IN (SELECT id FROM files)").get().n === 0; } ok(cleaned, "old files cleaned up");
 // تخمين مفتاح الإدارة
 let blocked = false; for (let i = 0; i < 12; i++) { const r = await call("/admin/stats", {admin: "wrong" + i, ipaddr: "5.5.5.5"}); if (r.s === 429) blocked = true; } ok(blocked, "admin brute-force limited");
 ok((await call("/admin/stats", {admin: KEY, ipaddr: "5.5.5.5"})).s === 429, "blocked ip stays blocked even with right key");

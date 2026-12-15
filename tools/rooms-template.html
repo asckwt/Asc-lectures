@@ -78,6 +78,11 @@ body.chatting .page{display:none}
 .hint{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
 .hint button{border:1px dashed var(--yellow);background:var(--ai);color:var(--fg);border-radius:99px;font:700 12.5px var(--f);padding:2px 12px;cursor:pointer}
 .cnt{margin-inline-start:auto;direction:ltr}
+.clip{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--fg);font-size:20px;cursor:pointer}
+.pend{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:6px 8px;margin-bottom:6px}.pend img{height:44px;width:44px;object-fit:cover;border-radius:8px}.pend .pn{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pend button{border:0;background:var(--line);color:var(--fg);border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer}
+.m .at{margin:2px 0 4px}.m .at img{display:block;max-width:100%;max-height:260px;border-radius:10px;cursor:zoom-in;background:var(--soft)}.m .at .wait{font-size:13px;color:var(--muted);padding:18px 10px;background:var(--soft);border-radius:10px;text-align:center}
+.m .pdfc{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 10px;color:var(--fg);font:inherit;cursor:pointer}.m .pdfc b{font-size:14.5px;overflow-wrap:anywhere}.m .pdfc small{display:block;color:var(--muted);font-size:12px}
+#lb{position:fixed;inset:0;background:rgba(5,3,30,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}#lb img{max-width:100%;max-height:100%;border-radius:8px}#lb button{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-start:12px;border:0;border-radius:20px;padding:8px 16px;font:700 14px var(--f);background:#fff;color:#07005E;cursor:pointer}
 .cerr{color:var(--bad);font-size:13.5px;font-weight:600;min-height:0;margin-bottom:4px}
 .net{background:var(--bad);color:#fff;text-align:center;font-size:13px;padding:3px;flex:none}
 </style></head><body>
@@ -92,7 +97,7 @@ body.chatting .page{display:none}
    <label for="jp">رقم تلفونك</label><div class="ph" dir="ltr"><span>+965</span><input type="tel" id="jp" inputmode="numeric" maxlength="16" autocomplete="tel" placeholder="5xxxxxxx"></div>
    <ul class="rules">
     <li>احترم الكل، بدون إساءة أو كلام سلبي عن الدكاترة أو الجامعة.</li>
-    <li>ممنوع الروابط وأرقام التلفون بالرسائل.</li>
+    <li>ممنوع الروابط وأرقام التلفون بالرسائل، وممنوع تصوير أرقام أو إجابات اختبار شغّال بالمرفقات.</li>
     <li>ممنوع تشارك أو تطلب إجابات اختبار شغّال.</li>
     <li>الغرفة مراقبة، والإدارة تقدر تحذف وتكتم وتوقف الحساب.</li>
     <li>اسمك يظهر للطلاب بالغرفة، ورقمك يبقى عند الإدارة بس. التفاصيل بصفحة <a href="/privacy/">الخصوصية</a>.</li>
@@ -118,11 +123,13 @@ body.chatting .page{display:none}
  <div class="rl" id="rl" hidden><ul><li>بدون روابط أو أرقام تلفون، واحترم الكل.</li><li>ممنوع مشاركة أو طلب إجابات اختبار شغّال، والغرفة مراقبة.</li><li>اكتب <b>@مساعد</b> قبل سؤالك والمساعد يجاوبك. وإذا في رسالة مسيئة اضغط "بلّغ".</li></ul></div>
  <div class="net" id="net" hidden>انقطع الاتصال، نحاول نرجع…</div>
  <div id="msgs" aria-live="polite"></div>
+ <div id="lb" hidden><button type="button" id="lbx">إغلاق ✕</button><img alt=""></div>
  <button class="btn newb" id="newb" hidden type="button">رسائل جديدة ↓</button>
  <div class="comp">
-  <div class="hint"><button type="button" id="ai">@مساعد</button><span>اسأل المساعد الذكي</span><span class="cnt" id="cnt"></span></div>
+  <div class="hint"><button type="button" id="ai">@مساعد</button><span>اسأل المساعد الذكي، وتقدر ترفق صورة السؤال 📎</span><span class="cnt" id="cnt"></span></div>
   <div class="cerr" id="cerr" role="alert"></div>
-  <div class="row"><textarea id="ta" rows="1" maxlength="400" enterkeyhint="send" placeholder="اكتب رسالتك…" aria-label="رسالتك"></textarea><button class="btn" id="sb" type="button">أرسل</button></div>
+  <div class="pend" id="pend" hidden></div>
+  <div class="row"><button class="clip" id="clip" type="button" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو PDF">📎</button><input type="file" id="pf" accept="image/*,application/pdf,.pdf" hidden><textarea id="ta" rows="1" maxlength="400" enterkeyhint="send" placeholder="اكتب رسالتك…" aria-label="رسالتك"></textarea><button class="btn" id="sb" type="button">أرسل</button></div>
  </div>
 </section>
 
@@ -181,12 +188,30 @@ function enter(c){
 function start(){stop();timer=setInterval(()=>poll(),3500)}
 function stop(){clearInterval(timer);timer=null}
 document.addEventListener("visibilitychange",()=>{if(!room)return;if(document.hidden)stop();else{poll();start()}});
-const near=()=>{const m=$("msgs");return m.scrollHeight-m.scrollTop-m.clientHeight<90};
+const near=()=>{const m=$("msgs");return m.scrollHeight-m.scrollTop-m.clientHeight<90};near.stick=true;
+const fcache=new Map();
+function fileUrl(id){
+ if(!fcache.has(id))fcache.set(id,(async()=>{const r=await fetch(API+"/f/"+id,{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw new Error(r.status);return URL.createObjectURL(await r.blob())})());
+ return fcache.get(id);
+}
+const sz=n=>n>=1048576?(n/1048576).toFixed(1)+" ميجا":Math.max(1,Math.round(n/1024))+" ك.ب";
+function attach(box,a){
+ if(a.t==="pdf"){
+  const b=document.createElement("button");b.type="button";b.className="pdfc";const ic=document.createElement("span");ic.textContent="📄";ic.style.fontSize="26px";
+  const w=document.createElement("span");const nm=document.createElement("b");nm.textContent=a.n;const sm=document.createElement("small");sm.textContent="PDF · "+sz(a.s)+" · اضغط للتحميل";w.append(nm,sm);b.append(ic,w);box.append(b);
+  b.onclick=async()=>{b.disabled=true;try{const u=await fileUrl(a.id);const l=document.createElement("a");l.href=u;l.download=a.n.endsWith(".pdf")?a.n:a.n+".pdf";document.body.append(l);l.click();l.remove()}catch(e){sm.textContent="انتهت صلاحية الملف أو انحذف"}b.disabled=false};
+  return}
+ const w=document.createElement("div");w.className="wait";w.textContent="جاري تحميل الصورة…";box.append(w);
+ fileUrl(a.id).then(u=>{const im=document.createElement("img");im.alt=a.n;im.onload=()=>{w.replaceWith(im);const mm=$("msgs");if(near.stick)mm.scrollTop=mm.scrollHeight};im.onclick=()=>{$("lb").querySelector("img").src=u;$("lb").hidden=false};im.src=u}).catch(()=>{w.textContent="الصورة انتهت صلاحيتها أو انحذفت"});
+}
+$("lb").onclick=()=>{$("lb").hidden=true};document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
 function addMsg(m){
- if(seen.has(m.id))return;const box=$("msgs"),stick=near()||m.mine;
+ if(seen.has(m.id))return;const box=$("msgs"),stick=near()||m.mine;near.stick=stick;
  const d=document.createElement("div");d.className="m"+(m.mine?" mine":"")+(m.kind==="ai"?" ai":"");d.dataset.id=m.id;
  const n=document.createElement("div");n.className="n";const nm=document.createElement("span");nm.textContent=(m.kind==="ai"?"🤖 ":"")+m.name;if(m.kind!=="ai")nm.style.color=hue(m.name);const t=document.createElement("i");t.textContent=KW.format(new Date(m.ts));n.append(nm,t);
- const x=document.createElement("div");x.className="x";x.textContent=m.text;d.append(n,x);
+ d.append(n);
+ if(m.att){const a=document.createElement("div");a.className="at";d.append(a);attach(a,m.att)}
+ if(m.text){const x=document.createElement("div");x.className="x";x.textContent=m.text;d.append(x)}
  if(!m.mine&&m.kind!=="ai"){const r=document.createElement("button");r.type="button";r.className="rp";r.textContent="⚑ بلّغ";let armed=0;
   r.onclick=async()=>{if(!armed){armed=1;r.classList.add("arm");r.textContent="اضغط مرة ثانية لتأكيد البلاغ";setTimeout(()=>{if(armed===1){armed=0;r.classList.remove("arm");r.textContent="⚑ بلّغ"}},3500);return}
    armed=2;r.disabled=true;const rr=await api("/report",{method:"POST",body:{mid:m.id}});r.classList.remove("arm");r.textContent=rr.ok?"وصل بلاغك ✓":"ما انرسل البلاغ"};d.append(r)}
@@ -220,15 +245,44 @@ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposin
 $("sb").onclick=send;
 $("ai").onclick=()=>{if(!/^@مساعد/.test(ta.value))ta.value="@مساعد "+ta.value;ta.focus();fit()};
 let errT;const cerr=t=>{$("cerr").textContent=t;clearTimeout(errT);if(t)errT=setTimeout(()=>$("cerr").textContent="",5000)};
-async function send(){
- const t=ta.value.trim();if(!t||sending||!room)return;sending=true;$("sb").disabled=true;cerr("");
+let pend=null;
+const MAXF=4*1024*1024;
+function setPend(p){
+ if(pend&&pend.thumb)URL.revokeObjectURL(pend.thumb);pend=p;const b=$("pend");b.innerHTML="";b.hidden=!p;if(!p)return;
+ if(p.thumb){const i=document.createElement("img");i.src=p.thumb;i.alt="";b.append(i)}else{const i=document.createElement("span");i.textContent="📄";i.style.fontSize="28px";b.append(i)}
+ const n=document.createElement("span");n.className="pn";n.textContent=p.name+" · "+sz(p.blob.size);const x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","إلغاء المرفق");x.onclick=()=>setPend(null);b.append(n,x);ta.focus();
+}
+async function toJpeg(f){
+ const bmp=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+ const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+ for(const q of [.85,.7,.55]){const b=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(b&&b.size<=MAXF)return b}
+ throw new Error("big")
+}
+async function pickFile(f){
+ if(!f)return;cerr("");
  try{
-  const r=await api(`/r/${room}/msgs`,{method:"POST",body:{text:t}});
-  if(r.ok){ta.value="";fit();await poll()}
+  if(f.type.startsWith("image/")){const b=await toJpeg(f);setPend({blob:b,name:(f.name||"صورة").replace(/\.[^.]+$/,"")+".jpg",thumb:URL.createObjectURL(b)})}
+  else if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){if(f.size>MAXF)return cerr("ملف الـPDF كبير، الحد 4 ميجا.");setPend({blob:new Blob([f],{type:"application/pdf"}),name:f.name})}
+  else cerr("المسموح صور وملفات PDF بس.");
+ }catch(e){cerr("ما قدرت أقرأ هالملف، جرّب صورة أو PDF ثاني.")}
+}
+$("clip").onclick=()=>$("pf").click();
+$("pf").onchange=e=>{pickFile(e.target.files[0]);e.target.value=""};
+ta.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])][0];if(f){e.preventDefault();pickFile(f)}});
+async function send(){
+ const t=ta.value.trim();if((!t&&!pend)||sending||!room)return;sending=true;$("sb").disabled=true;$("clip").disabled=true;cerr("");
+ try{
+  let r;
+  if(pend){
+   const q=`?name=${encodeURIComponent(pend.name)}&cap=${encodeURIComponent(t)}`;$("sb").textContent="جاري الرفع…";
+   const rr=await fetch(API+`/r/${room}/upload${q}`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":pend.blob.type},body:pend.blob});
+   let data={};try{data=await rr.json()}catch(e){}r={ok:rr.ok,status:rr.status,data};
+  }else r=await api(`/r/${room}/msgs`,{method:"POST",body:{text:t}});
+  if(r.ok){ta.value="";fit();setPend(null);await poll()}
   else if(r.status===401){token="";ls.del("asc-rooms-token");toJoin("انتهت جلستك، ادخل مرة ثانية.")}
   else cerr(r.data.error||"ما انرسلت الرسالة.");
  }catch(e){cerr("ما وصلنا للسيرفر، جرّب مرة ثانية.")}
- sending=false;$("sb").disabled=false;
+ sending=false;$("sb").disabled=false;$("clip").disabled=false;$("sb").textContent="أرسل";
 }
 $("rchg").onclick=toPick;
 $("rrules").onclick=()=>{$("rl").hidden=!$("rl").hidden};

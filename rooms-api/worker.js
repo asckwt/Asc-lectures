@@ -8,6 +8,8 @@ const MODEL = "claude-sonnet-5-5";
 const MAX_TEXT = 400, ONLINE_MS = 90000, TOUCH_MS = 30000, MIN_GAP_MS = 2000, PER_MIN = 15;
 const AI_USER_HOUR = 8, AI_DAY = 400, REG_IP_HOUR = 6, ADMIN_FAILS_HOUR = 10;
 const AI_NAME = "المساعد الذكي";
+// المرفقات: صور (JPG/PNG/WebP) و PDF بس. تنخزّن بقاعدة D1 على قطع (بدون R2)، وتنحذف بعد FILE_KEEP_DAYS يوم.
+const MAX_FILE = 4 * 1024 * 1024, PART = 600000, FILE_HOUR = 6, FILE_DAY = 15, FILE_DAY_ALL = 400, FILE_KEEP_DAYS = 21;
 const FIX = {"وش": "شنو", "ايش": "شنو", "إيش": "شنو", "ليه": "ليش", "كذا": "جذي", "دحين": "الحين", "كويس": "زين"};
 const fixAr = t => t.replace(/(?<![؀-ۿ])(وش|ايش|إيش|ليه|كذا|دحين|كويس)(?![؀-ۿ])/g, m => FIX[m]);
 
@@ -19,6 +21,19 @@ const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", 
 const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
 const ascii = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f\u007f‎‏‪-‮]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+
+const sniff = b => {
+  const s = (a, z) => String.fromCharCode(...b.subarray(a, z));
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return "image/jpeg";
+  if (b[0] === 0x89 && s(1, 4) === "PNG") return "image/png";
+  if (b.length > 12 && s(0, 4) === "RIFF" && s(8, 12) === "WEBP") return "image/webp";
+  if (s(0, 5) === "%PDF-") return "application/pdf";
+  return "";
+};
+const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const parseAtt = r => ({...r, att: r.att ? JSON.parse(r.att) : null});
+const fileB64 = async (env, id) => (await env.DB.prepare("SELECT d FROM fparts WHERE fid=? ORDER BY i").bind(id).all()).results.map(r => r.d).join("");
 
 export const normPhone = s => {
   let d = ascii(s).replace(/\D/g, "");
@@ -69,14 +84,14 @@ async function readBody(req, max = 8000) {
 }
 
 // ---------------------------------------------------------------- المساعد داخل الغرفة
-async function aiReply(env, room, user, mid, question) {
+async function aiReply(env, room, user, mid, question, att) {
   const post = text => env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,kind) VALUES(?,0,?,?,?,'ai')").bind(room, AI_NAME, text, Date.now()).run();
   const hour = Math.floor(Date.now() / 3600000), day = new Date().toISOString().slice(0, 10);
   if (!(await bump(env, `ai:u${user.id}:${hour}`, AI_USER_HOUR))) return post(`${user.name}، وصلت الحد بالساعة لأسئلة المساعد، جرّب بعد شوي 🙏`);
   if (!(await bump(env, `ai:day:${day}`, AI_DAY))) return post("المساعد وصل الحد اليومي، يرجع باجر 🙏");
   if (!env.ANTHROPIC_API_KEY) return post("المساعد مو مفعّل الحين.");
   try {
-    const rows = (await env.DB.prepare("SELECT name,text,kind FROM msgs WHERE room=? AND deleted=0 AND id<=? ORDER BY id DESC LIMIT 12").bind(room, mid).all()).results.reverse();
+    const rows = (await env.DB.prepare("SELECT name,text,kind,att FROM msgs WHERE room=? AND deleted=0 AND id<=? ORDER BY id DESC LIMIT 12").bind(room, mid).all()).results.reverse();
     let kb = "";
     try { const r = await fetch(`https://www.asckwt.com/ai/kb/${room}.md`, {cf: {cacheTtl: 600, cacheEverything: true}}); if (r.ok) kb = (await r.text()).slice(0, 15000); } catch {}
     const c = COURSES.find(x => x[0] === room);
@@ -85,9 +100,15 @@ async function aiReply(env, room, user, mid, question) {
 - جاوب مباشرة وبقصر: الجواب الصحيح أول بسطر، وبعده سبب قصير بجملة. الحسابات: المعادلة بسطر مع الأرقام والناتج النهائي، وراجع الحساب قبل ما تكتب.
 - اعتمد على معلومات المادة تحت. وإذا مو متأكد قول ذلك بدل ما تخمّن، ولا تألّف تواريخ أو أرقام رسمية.
 - لا تكتب واجب أو TMA جاهز للتسليم. وإذا الطالب قال إن الاختبار أو الكويز رسمي ومحسوب وهو يحله الحين، وضّح بلطف إنك تساعده يفهم الطريقة بدل الإجابات الجاهزة.
+- إذا الطالب رفق صورة أو ملف PDF، اقرأه وجاوب منه. وإذا الصورة مو واضحة قل له يعيد تصويرها.
 - رد بنص عادي بدون عناوين، وبحد أقصى 6 أسطر.
 ${kb ? "\nمعلومات المادة:\n" + kb : ""}`;
-    const content = `آخر رسائل الغرفة:\n${rows.map(r => `- ${r.name}: ${r.text}`).join("\n")}\n\nالسؤال الموجّه للمساعد من ${user.name}: ${question}`;
+    const textBlock = `آخر رسائل الغرفة:\n${rows.map(r => `- ${r.name}: ${r.text}${r.att ? " [مرفق]" : ""}`).join("\n")}\n\nالسؤال الموجّه للمساعد من ${user.name}: ${question}`;
+    let content = textBlock;
+    if (att) {
+      const d = await fileB64(env, att.id);
+      if (d && d.length < 6000000) content = [{type: att.t === "pdf" ? "document" : "image", source: {type: "base64", media_type: att.t === "pdf" ? "application/pdf" : att.m, data: d}}, {type: "text", text: textBlock}];
+    }
     const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", signal: AbortSignal.timeout(40000),
       headers: {"content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
       body: JSON.stringify({model: MODEL, max_tokens: 900, system, messages: [{role: "user", content}]})});
@@ -136,32 +157,80 @@ async function poll(env, o, user, room, url) {
   const after = Math.max(0, parseInt(url.searchParams.get("after")) || 0), dt = Math.max(0, parseInt(url.searchParams.get("dt")) || 0), now = Date.now();
   if (now - user.last_seen > TOUCH_MS || user.room !== room) await env.DB.prepare("UPDATE users SET last_seen=?,room=? WHERE id=?").bind(now, room, user.id).run();
   const rows = after
-    ? (await env.DB.prepare("SELECT id,uid,name,text,ts,kind FROM msgs WHERE room=? AND id>? AND deleted=0 ORDER BY id LIMIT 100").bind(room, after).all()).results
-    : (await env.DB.prepare("SELECT id,uid,name,text,ts,kind FROM msgs WHERE room=? AND deleted=0 ORDER BY id DESC LIMIT 60").bind(room).all()).results.reverse();
+    ? (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND id>? AND deleted=0 ORDER BY id LIMIT 100").bind(room, after).all()).results
+    : (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND deleted=0 ORDER BY id DESC LIMIT 60").bind(room).all()).results.reverse();
   const dels = dt ? (await env.DB.prepare("SELECT id FROM msgs WHERE room=? AND deleted>0 AND del_ts>?").bind(room, dt).all()).results.map(r => r.id) : [];
   const online = (await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE room=? AND last_seen>?").bind(room, now - ONLINE_MS).first()).n;
-  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, mine: r.uid === user.id})), dels, online, now});
+  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, att: r.att ? JSON.parse(r.att) : null, mine: r.uid === user.id})), dels, online, now});
 }
 
-async function send(req, env, ctx, o, user, room) {
-  const b = await readBody(req), now = Date.now();
+// فحوصات مشتركة لنص الرسالة أو تعليق المرفق. ترجع Response عند الرفض أو null.
+async function guard(env, o, user, room, text, now, optional) {
   if (user.muted_until > now) return fail(o, "انكتمت مؤقتاً من الإدارة، ترجع تكتب بعد شوي.", 403, {code: "muted"});
-  const text = clean(b.text, MAX_TEXT + 1);
-  if (!text) return fail(o, "اكتب رسالة.");
+  if (!text && !optional) return fail(o, "اكتب رسالة.");
   if (text.length > MAX_TEXT) return fail(o, `الرسالة طويلة (الحد ${MAX_TEXT} حرف).`);
   if (LINK.test(text)) { await ev(env, "blocked-link", user.id, room, text); return fail(o, "الروابط ممنوعة بالغرفة.", 422, {code: "link"}); }
   if (PHONE.test(ascii(text))) { await ev(env, "blocked-phone", user.id, room, "رقم تلفون"); return fail(o, "ممنوع نشر أرقام التلفون.", 422, {code: "phone"}); }
   const last = await env.DB.prepare("SELECT text,ts FROM msgs WHERE uid=? ORDER BY id DESC LIMIT 1").bind(user.id).first();
   if (last && now - last.ts < MIN_GAP_MS) return fail(o, "شوي شوي، انتظر ثانيتين.", 429);
-  if (last && last.text === text && now - last.ts < 60000) return fail(o, "نفس الرسالة توّك كاتبها.", 429);
+  if (text && last && last.text === text && now - last.ts < 60000) return fail(o, "نفس الرسالة توّك كاتبها.", 429);
   const n = (await env.DB.prepare("SELECT COUNT(*) n FROM msgs WHERE uid=? AND ts>?").bind(user.id, now - 60000).first()).n;
   if (n >= PER_MIN) return fail(o, "رسائل وايد بالدقيقة، هدّي شوي.", 429);
-  const flag = flagOf(text);
-  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag) VALUES(?,?,?,?,?,?)").bind(room, user.id, user.name, text, now, flag).run();
+  return null;
+}
+async function addMsg(env, ctx, o, user, room, text, att) {
+  const now = Date.now(), flag = flagOf(text);
+  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag,att) VALUES(?,?,?,?,?,?,?)").bind(room, user.id, user.name, text, now, flag, att ? JSON.stringify(att) : "").run();
   const id = r.meta.last_row_id;
+  if (att) await env.DB.prepare("UPDATE files SET mid=? WHERE id=?").bind(id, att.id).run();
   if (flag) { await env.DB.prepare("UPDATE users SET flags=flags+1 WHERE id=?").bind(user.id).run(); await ev(env, "flag", user.id, room, `${flag} #${id}`); }
-  if (ASK_AI.test(text)) ctx.waitUntil(aiReply(env, room, user, id, text.replace(ASK_AI, " ").trim() || text));
-  return reply(o, {id});
+  if (ASK_AI.test(text)) ctx.waitUntil(aiReply(env, room, user, id, text.replace(ASK_AI, " ").trim() || (att ? "جاوب على السؤال اللي بالمرفق." : text), att));
+  return id;
+}
+async function send(req, env, ctx, o, user, room) {
+  const b = await readBody(req), now = Date.now();
+  const text = clean(b.text, MAX_TEXT + 1);
+  const bad = await guard(env, o, user, room, text, now, false);
+  if (bad) return bad;
+  return reply(o, {id: await addMsg(env, ctx, o, user, room, text, null)});
+}
+
+async function upload(req, env, ctx, o, user, room, url) {
+  const now = Date.now();
+  if (user.muted_until > now) return fail(o, "انكتمت مؤقتاً من الإدارة، ترجع تكتب بعد شوي.", 403, {code: "muted"});
+  if (parseInt(req.headers.get("Content-Length") || "0") > MAX_FILE + 2000) return fail(o, "الملف كبير، الحد 4 ميجا.", 413);
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (!buf.length) return fail(o, "الملف فاضي.");
+  if (buf.length > MAX_FILE) return fail(o, "الملف كبير، الحد 4 ميجا.", 413);
+  const mime = sniff(buf);
+  if (!mime) return fail(o, "المسموح صور (JPG أو PNG أو WebP) وملفات PDF بس.", 415);
+  const cap = clean(url.searchParams.get("cap"), MAX_TEXT + 1);
+  const bad = await guard(env, o, user, room, cap, now, true);
+  if (bad) return bad;
+  const hour = Math.floor(now / 3600000), day = new Date(now).toISOString().slice(0, 10);
+  if (!(await bump(env, `up:u${user.id}:${hour}`, FILE_HOUR)) || !(await bump(env, `up:d${user.id}:${day}`, FILE_DAY))) return fail(o, "رفعت مرفقات وايد، جرّب بعد شوي.", 429);
+  if (!(await bump(env, `up:all:${day}`, FILE_DAY_ALL))) return fail(o, "وصلنا الحد اليومي للمرفقات، يرجع باجر.", 429);
+  const isPdf = mime === "application/pdf", t = isPdf ? "pdf" : "img";
+  let name = clean(url.searchParams.get("name"), 60).replace(/[\\/:*?"<>|]/g, "_");
+  if (!name) name = isPdf ? "ملف.pdf" : "صورة";
+  const id = rnd().slice(0, 24), data = toB64(buf), parts = Math.ceil(data.length / PART);
+  await env.DB.prepare("INSERT INTO files(id,mid,uid,room,mime,name,size,parts,ts) VALUES(?,0,?,?,?,?,?,?,?)").bind(id, user.id, room, mime, name, buf.length, parts, now).run();
+  for (let i = 0; i < parts; i++) await env.DB.prepare("INSERT INTO fparts(fid,i,d) VALUES(?,?,?)").bind(id, i, data.slice(i * PART, (i + 1) * PART)).run();
+  if (Math.random() < 0.05) {
+    const old = now - FILE_KEEP_DAYS * 86400000;
+    await env.DB.prepare("DELETE FROM fparts WHERE fid IN (SELECT id FROM files WHERE ts<?)").bind(old).run();
+    await env.DB.prepare("DELETE FROM files WHERE ts<?").bind(old).run();
+  }
+  const mid = await addMsg(env, ctx, o, user, room, cap, {id, t, m: mime, n: name, s: buf.length});
+  return reply(o, {id: mid, file: id});
+}
+
+async function getFile(env, o, id, isAdm) {
+  if (!/^[0-9a-f]{24}$/.test(id)) return fail(o, "مو موجود.", 404);
+  const f = await env.DB.prepare("SELECT f.mime,f.name,m.deleted FROM files f LEFT JOIN msgs m ON m.id=f.mid WHERE f.id=?").bind(id).first();
+  if (!f || (f.deleted && !isAdm)) return fail(o, "الملف مو موجود أو انحذف.", 404);
+  const bytes = fromB64(await fileB64(env, id));
+  return new Response(bytes, {headers: {...cors(o), "Cache-Control": "private, max-age=3600", "Content-Type": f.mime, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Content-Disposition": `${f.mime === "application/pdf" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(f.name)}`}});
 }
 
 async function report(req, env, o, user) {
@@ -180,6 +249,8 @@ async function admin(req, env, o, url, ip) {
   if (!(await isAdmin(req, env, ip))) return fail(o, "مفتاح الإدارة غلط.", 401);
   const now = Date.now(), p = url.pathname, day = now - 86400000;
   const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+  const af = p.match(/^\/admin\/file\/([0-9a-f]{24})$/);
+  if (af) return await getFile(env, o, af[1], true);
   if (p === "/admin/stats") {
     const [users, act24, online, m24, mAll, ai24, rooms, onl, hourly, flagged, reports, events, reg7] = await Promise.all([
       q("SELECT COUNT(*) n FROM users").first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", day).first(), q("SELECT COUNT(*) n FROM users WHERE last_seen>?", now - ONLINE_MS).first(),
@@ -192,19 +263,19 @@ async function admin(req, env, o, url, ip) {
     return reply(o, {now, users: users.n, new7: reg7.n, active24: act24.n, online: online.n, msgs24: m24.n, msgsAll: mAll.n, ai24: ai24.n, rooms: rooms.results, onlineRooms: onl.results, hourly: hourly.results, openFlags: flagged.n, openReports: reports.n, openTakeovers: events.n});
   }
   if (p === "/admin/alerts") {
-    const flagged = (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.ts,m.flag,u.phone,u.flags,u.banned,u.muted_until FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.flag!='' AND m.deleted=0 ORDER BY m.id DESC LIMIT 60").all()).results;
-    const reports = (await q("SELECT r.mid,COUNT(*) n,MAX(r.reason) reason,m.room,m.uid,m.name,m.text,m.ts,u.phone FROM reports r JOIN msgs m ON m.id=r.mid LEFT JOIN users u ON u.id=m.uid WHERE r.status='open' AND m.deleted=0 GROUP BY r.mid ORDER BY n DESC LIMIT 40").all()).results;
+    const flagged = (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.att,m.ts,m.flag,u.phone,u.flags,u.banned,u.muted_until FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.flag!='' AND m.deleted=0 ORDER BY m.id DESC LIMIT 60").all()).results;
+    const reports = (await q("SELECT r.mid,COUNT(*) n,MAX(r.reason) reason,m.room,m.uid,m.name,m.text,m.att,m.ts,u.phone FROM reports r JOIN msgs m ON m.id=r.mid LEFT JOIN users u ON u.id=m.uid WHERE r.status='open' AND m.deleted=0 GROUP BY r.mid ORDER BY n DESC LIMIT 40").all()).results;
     const events = (await q("SELECT e.id,e.ts,e.type,e.uid,e.room,e.info,u.name,u.phone FROM events e LEFT JOIN users u ON u.id=e.uid WHERE e.status='open' AND e.type IN ('takeover','ai-error') ORDER BY e.id DESC LIMIT 40").all()).results;
-    return reply(o, {flagged, reports, events});
+    return reply(o, {flagged: flagged.map(parseAtt), reports: reports.map(parseAtt), events});
   }
   if (p === "/admin/feed") {
     const room = String(url.searchParams.get("room") || "").toUpperCase();
     const after = Math.max(0, parseInt(url.searchParams.get("after")) || 0);
     const rows = room
-      ? (after ? (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.room=? AND m.id>? ORDER BY m.id LIMIT 200", room, after).all()).results
-        : (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 80", room).all()).results.reverse())
-      : (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid ORDER BY m.id DESC LIMIT 80").all()).results.reverse();
-    return reply(o, {msgs: rows});
+      ? (after ? (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.att,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.room=? AND m.id>? ORDER BY m.id LIMIT 200", room, after).all()).results
+        : (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.att,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 80", room).all()).results.reverse())
+      : (await q("SELECT m.id,m.room,m.uid,m.name,m.text,m.att,m.ts,m.kind,m.flag,m.deleted,u.phone FROM msgs m LEFT JOIN users u ON u.id=m.uid ORDER BY m.id DESC LIMIT 80").all()).results.reverse();
+    return reply(o, {msgs: rows.map(parseAtt)});
   }
   if (p === "/admin/users") {
     const s = clean(url.searchParams.get("q"), 30), like = `%${s}%`;
@@ -247,6 +318,13 @@ export default {
       if (user.banned) return fail(o, "هالحساب موقوف.", 403, {code: "banned"});
       if (url.pathname === "/me") return reply(o, {user: {id: user.id, name: user.name}});
       if (url.pathname === "/report" && req.method === "POST") return await report(req, env, o, user);
+      const fm = url.pathname.match(/^\/f\/([0-9a-f]{24})$/);
+      if (fm && req.method === "GET") return await getFile(env, o, fm[1], false);
+      const um = url.pathname.match(/^\/r\/([A-Z0-9-]{2,12})\/upload$/);
+      if (um && req.method === "POST") {
+        if (!COURSES.some(c => c[0] === um[1])) return fail(o, "هالغرفة مو موجودة.", 404);
+        return await upload(req, env, ctx, o, user, um[1], url);
+      }
       const m = url.pathname.match(/^\/r\/([A-Z0-9-]{2,12})\/msgs$/);
       if (m) {
         if (!COURSES.some(c => c[0] === m[1])) return fail(o, "هالغرفة مو موجودة.", 404);

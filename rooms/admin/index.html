@@ -35,6 +35,7 @@ input,select{font:inherit;color:var(--fg);background:var(--field);border:1.5px s
 .tag.w{background:#FFF1CC;color:#7A5200}.tag.r{background:#FFE0DC;color:#9B1C10}
 .msg{border-bottom:1px solid var(--line);padding:8px 0}.msg:last-child{border:0}
 .msg .h{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:12.5px;color:var(--muted)}.msg .h b{color:var(--fg);font-size:14px}
+.msg .at img{max-height:180px;max-width:100%;border-radius:8px;cursor:zoom-in;display:block;margin:4px 0}
 .msg .t{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 4px}.msg.del .t{text-decoration:line-through;opacity:.55}
 .login{max-width:380px;margin:70px auto;text-align:center}.login input{width:100%;margin:10px 0}
 .err{color:var(--bad);font-weight:700;min-height:22px}
@@ -62,6 +63,15 @@ function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(c
 async function api(path,body){
  const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"X-Admin-Key":KEY,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
  const d=await r.json().catch(()=>({}));if(r.status===401){logout("مفتاح الإدارة غلط.");throw new Error("auth")}if(!r.ok)throw new Error(d.error||"خطأ");return d;
+}
+const AC=new Map();
+function afile(id){if(!AC.has(id))AC.set(id,(async()=>{const r=await fetch(API+"/admin/file/"+id,{headers:{"X-Admin-Key":KEY}});if(!r.ok)throw new Error("x");return URL.createObjectURL(await r.blob())})());return AC.get(id)}
+function attEl(a){
+ if(!a)return null;const box=h("div",{class:"at"});
+ if(a.t==="pdf"){box.append(h("button",{class:"b",type:"button",onclick:async e=>{try{const u=await afile(a.id);const l=h("a",{href:u,download:a.n});document.body.append(l);l.click();l.remove()}catch(x){e.target.textContent="ما انفتح"}}},"📄 "+a.n+" (تحميل)"));return box}
+ const w=h("span",{class:"mute"},"جاري تحميل الصورة…");box.append(w);
+ afile(a.id).then(u=>{const im=h("img",{src:u,alt:a.n,onclick:()=>window.open(u,"_blank")});w.replaceWith(im)}).catch(()=>{w.textContent="الصورة ما انفتحت (انحذفت أو انتهت)"});
+ return box;
 }
 function logout(m){KEY="";try{sessionStorage.removeItem("rk")}catch(e){}$("login").hidden=false;$("tabs").hidden=true;$("out").hidden=true;["ov","al","lv","us"].forEach(i=>$(i).hidden=true);$("lerr").textContent=m||"";clearInterval(tm)}
 let tab="ov",tm=null;
@@ -100,7 +110,7 @@ function evRow(e){
 function userBtns(m){return [act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})]}
 async function loadAl(){
  const d=await api("/admin/alerts"),box=$("al");
- const msgRow=(m,extra)=>h("div",{class:"msg"},h("div",{class:"h"},h("b",null,m.name),h("span",{class:"ltr"},m.phone||""),h("span",{class:"tag"},m.room),extra,h("span",null,ago(m.ts)),m.flags?h("span",{class:"tag w"},m.flags+" تنبيه سابق"):null),h("div",{class:"t"},m.text),h("div",null,act("حذف",{a:"del",id:m.id},{cls:"d"}),act("سليمة ✓",{a:"ok",id:m.id},{cls:"g"}),userBtns(m)));
+ const msgRow=(m,extra)=>h("div",{class:"msg"},h("div",{class:"h"},h("b",null,m.name),h("span",{class:"ltr"},m.phone||""),h("span",{class:"tag"},m.room),extra,h("span",null,ago(m.ts)),m.flags?h("span",{class:"tag w"},m.flags+" تنبيه سابق"):null),h("div",{class:"t"},m.text),attEl(m.att),h("div",null,act("حذف",{a:"del",id:m.id},{cls:"d"}),act("سليمة ✓",{a:"ok",id:m.id},{cls:"g"}),userBtns(m)));
  box.replaceChildren(
   h("div",{class:"card"},h("h2",null,"رسائل مشتبهة بالغش أو الإساءة ("+d.flagged.length+")"),d.flagged.length?d.flagged.map(m=>msgRow(m,h("span",{class:"tag r"},FL[m.flag]||m.flag))):h("p",{class:"mute"},"ما فيه شي.")),
   h("div",{class:"card"},h("h2",null,"بلاغات من الطلاب ("+d.reports.length+")"),d.reports.length?d.reports.map(m=>{m.id=m.mid;return msgRow(m,h("span",{class:"tag r"},m.n+" بلاغ"))}):h("p",{class:"mute"},"ما فيه شي.")),
@@ -122,7 +132,7 @@ async function loadLv(){
  if(feedBox.children.length&&feedRoom)feedBox.parentElement.scrollTop=feedBox.parentElement.scrollTop;
  if(!feedBox.children.length)feedBox.replaceChildren(h("p",{class:"mute"},"ما فيه رسائل."));
 }
-function feedMsg(m){return h("div",{class:"msg"+(m.deleted?" del":"")},h("div",{class:"h"},h("b",null,m.name),m.kind==="user"?h("span",{class:"ltr"},m.phone||""):h("span",{class:"tag"},"مساعد"),h("span",{class:"tag"},m.room),m.flag?h("span",{class:"tag r"},FL[m.flag]||m.flag):null,h("span",null,ago(m.ts))),h("div",{class:"t"},m.text),m.kind==="user"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"}),act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})):null)}
+function feedMsg(m){return h("div",{class:"msg"+(m.deleted?" del":"")},h("div",{class:"h"},h("b",null,m.name),m.kind==="user"?h("span",{class:"ltr"},m.phone||""):h("span",{class:"tag"},"مساعد"),h("span",{class:"tag"},m.room),m.flag?h("span",{class:"tag r"},FL[m.flag]||m.flag):null,h("span",null,ago(m.ts))),h("div",{class:"t"},m.text),attEl(m.att),m.kind==="user"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"}),act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})):null)}
 // ---------- الطلاب
 let uq=null;
 async function loadUs(){
