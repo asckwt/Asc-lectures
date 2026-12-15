@@ -1,0 +1,9 @@
+name = "asc-rooms"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "asc-rooms"
+database_id = "3f0b5ff8-74f5-4118-980e-fc3f9cae4546"

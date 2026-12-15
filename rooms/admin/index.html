@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#07005E">
+<title>داشبورد غرف المراجعة</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;--bg:#F6F5FB;--surface:#fff;--fg:#151238;--muted:#5B5878;--line:#E2E0EE;--field:#fff;--soft:#EFEDF9;--bad:#C0392B;--ok:#1E8E5A;--warn:#B7791F;--f:"Tajawal",Tahoma,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--soft:#1B1853;--bad:#FF8A7A;--ok:#6FD9A6;--warn:#F2C94C;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--f)}
+header{background:var(--navy);color:#fff;padding:12px max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top))}
+header .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font:800 19px var(--f);flex:1}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+.tabs button{border:0;background:none;color:#cfcdf0;font:700 14.5px var(--f);padding:9px 14px;border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--fg)}
+.tabs .bd{background:var(--pink);color:#fff;border-radius:99px;font-size:11.5px;padding:0 7px;margin-inline-start:4px}
+main{max-width:1000px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.st{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.st b{display:block;font:800 28px/1.2 var(--f)}.st span{color:var(--muted);font-size:13px}
+.st.hot b{color:var(--pink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px;overflow-x:auto}
+.card h2{margin:0 0 8px;font:800 16.5px var(--f)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:12.5px;white-space:nowrap}
+.ltr{direction:ltr;unicode-bidi:plaintext;text-align:left;display:inline-block}
+input,select{font:inherit;color:var(--fg);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:7px 10px}
+.b{border:0;background:var(--soft);color:var(--fg);font:700 12.5px var(--f);border-radius:9px;padding:4px 10px;cursor:pointer;margin:2px 2px 2px 0}
+.b.d{background:var(--bad);color:#fff}.b.g{background:var(--ok);color:#fff}.b.n{background:var(--navy);color:#fff}
+.b.arm{outline:2px solid var(--bad)}
+.tag{display:inline-block;border-radius:99px;padding:0 9px;font-size:12px;font-weight:700;background:var(--soft)}
+.tag.w{background:#FFF1CC;color:#7A5200}.tag.r{background:#FFE0DC;color:#9B1C10}
+.msg{border-bottom:1px solid var(--line);padding:8px 0}.msg:last-child{border:0}
+.msg .h{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:12.5px;color:var(--muted)}.msg .h b{color:var(--fg);font-size:14px}
+.msg .at img{max-height:180px;max-width:100%;border-radius:8px;cursor:zoom-in;display:block;margin:4px 0}
+.msg .t{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 4px}.msg.del .t{text-decoration:line-through;opacity:.55}
+.login{max-width:380px;margin:70px auto;text-align:center}.login input{width:100%;margin:10px 0}
+.err{color:var(--bad);font-weight:700;min-height:22px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px}.bars div{flex:1;background:var(--turq);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.ax{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;direction:ltr;margin-top:3px}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.mute{color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="r"><h1>داشبورد غرف المراجعة</h1><span class="mute" id="upd" style="color:#cfcdf0"></span><button class="b" id="out" hidden>خروج</button></div>
+<div class="tabs" id="tabs" role="tablist" hidden>
+ <button role="tab" data-t="ov" aria-selected="true">نظرة عامة</button><button role="tab" data-t="al" aria-selected="false">تنبيهات <span class="bd" id="bal" hidden></span></button><button role="tab" data-t="lv" aria-selected="false">مباشر</button><button role="tab" data-t="us" aria-selected="false">الطلاب</button></div></header>
+<main>
+ <div class="login" id="login"><h2>دخول الإدارة</h2><input type="password" id="key" placeholder="مفتاح الإدارة" autocomplete="current-password" dir="ltr"><button class="b n" id="go" style="font-size:15px;padding:8px 22px">ادخل</button><div class="err" id="lerr"></div></div>
+ <section id="ov" hidden></section><section id="al" hidden></section><section id="lv" hidden></section><section id="us" hidden></section>
+</main>
+<script>
+const API=(()=>{const d="https://asc-rooms.m7mdaltalab.workers.dev";try{const u=new URLSearchParams(location.search).get("api");if(u&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[\w\/-]*)?$/.test(u))return u.replace(/\/$/,"")}catch(e){}return d})();
+const $=id=>document.getElementById(id);
+let KEY="";try{KEY=sessionStorage.getItem("rk")||""}catch(e){}
+const KW=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kuwait"});
+const ago=t=>{if(!t)return "—";const s=Math.max(0,(Date.now()-t)/1000);return s<90?"الحين":s<3600?Math.round(s/60)+" د":s<86400?Math.round(s/3600)+" س":KW.format(new Date(t))};
+const FL={"answers-list":"قائمة إجابات","answers-ask":"طلب إجابات","live-exam":"اختبار شغّال","reported":"بلاغات متعددة"};
+function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k.startsWith("on"))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v)}kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
+async function api(path,body){
+ const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"X-Admin-Key":KEY,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(r.status===401){logout("مفتاح الإدارة غلط.");throw new Error("auth")}if(!r.ok)throw new Error(d.error||"خطأ");return d;
+}
+const AC=new Map();
+function afile(id){if(!AC.has(id))AC.set(id,(async()=>{const r=await fetch(API+"/admin/file/"+id,{headers:{"X-Admin-Key":KEY}});if(!r.ok)throw new Error("x");return URL.createObjectURL(await r.blob())})());return AC.get(id)}
+function attEl(a){
+ if(!a)return null;const box=h("div",{class:"at"});
+ if(a.t==="pdf"){box.append(h("button",{class:"b",type:"button",onclick:async e=>{try{const u=await afile(a.id);const l=h("a",{href:u,download:a.n});document.body.append(l);l.click();l.remove()}catch(x){e.target.textContent="ما انفتح"}}},"📄 "+a.n+" (تحميل)"));return box}
+ const w=h("span",{class:"mute"},"جاري تحميل الصورة…");box.append(w);
+ afile(a.id).then(u=>{const im=h("img",{src:u,alt:a.n,onclick:()=>window.open(u,"_blank")});w.replaceWith(im)}).catch(()=>{w.textContent="الصورة ما انفتحت (انحذفت أو انتهت)"});
+ return box;
+}
+function logout(m){KEY="";try{sessionStorage.removeItem("rk")}catch(e){}$("login").hidden=false;$("tabs").hidden=true;$("out").hidden=true;["ov","al","lv","us"].forEach(i=>$(i).hidden=true);$("lerr").textContent=m||"";clearInterval(tm)}
+let tab="ov",tm=null;
+async function enter(){
+ $("lerr").textContent="";
+ try{await api("/admin/stats")}catch(e){if(e.message!=="auth")$("lerr").textContent=e.message;return}
+ try{sessionStorage.setItem("rk",KEY)}catch(e){}
+ $("login").hidden=true;$("tabs").hidden=false;$("out").hidden=false;show(tab);clearInterval(tm);tm=setInterval(()=>{if(!document.hidden)load()},8000);
+}
+$("go").onclick=()=>{KEY=$("key").value.trim();if(KEY)enter()};$("key").onkeydown=e=>{if(e.key==="Enter")$("go").click()};$("out").onclick=()=>logout();
+$("tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b)show(b.dataset.t)};
+function show(t){tab=t;[...$("tabs").querySelectorAll("button")].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));["ov","al","lv","us"].forEach(i=>$(i).hidden=i!==t);load()}
+const act=(label,body,{cls="",confirm=false}={})=>{const b=h("button",{class:"b "+cls,type:"button"},label);let armed=false;
+ b.onclick=async()=>{if(confirm&&!armed){armed=true;b.classList.add("arm");b.textContent="تأكيد؟";setTimeout(()=>{armed=false;b.classList.remove("arm");b.textContent=label},3000);return}
+  b.disabled=true;try{await api("/admin/act",body);load()}catch(e){b.textContent="فشل"}};return b};
+function load(){({ov:loadOv,al:loadAl,lv:loadLv,us:loadUs})[tab]().catch(()=>{});badges()}
+async function badges(){try{const s=await api("/admin/stats");const n=s.openFlags+s.openReports+s.openTakeovers;$("bal").hidden=!n;$("bal").textContent=n}catch(e){}}
+// ---------- نظرة عامة
+async function loadOv(){
+ const s=await api("/admin/stats"),box=$("ov");$("upd").textContent="";
+ const card=(v,l,hot)=>h("div",{class:"st"+(hot?" hot":"")},h("b",null,v),h("span",null,l));
+ const hrs=[];const cur=Math.floor(s.now/3600000);for(let i=23;i>=0;i--){const x=s.hourly.find(r=>r.h===cur-i);hrs.push([cur-i,x?x.c:0])}
+ const mx=Math.max(1,...hrs.map(x=>x[1]));
+ const onl=Object.fromEntries(s.onlineRooms.map(r=>[r.room,r.c]));
+ box.replaceChildren(
+  h("div",{class:"grid"},card(s.online,"متصلين الحين"),card(s.users,"طلاب مسجلين"),card(s.new7,"جدد آخر 7 أيام"),card(s.active24,"نشطين آخر 24 ساعة"),card(s.msgs24,"رسائل آخر 24 ساعة"),card(s.ai24,"ردود المساعد (24 ساعة)"),card(s.openFlags,"رسائل مشتبهة",s.openFlags),card(s.openReports,"بلاغات مفتوحة",s.openReports),card(s.openTakeovers,"محاولات دخول برقم مسجّل",s.openTakeovers)),
+  h("div",{class:"card"},h("h2",null,"الرسائل بالساعة (آخر 24 ساعة)"),h("div",{class:"bars"},hrs.map(([k,c])=>h("div",{style:`height:${Math.round(c/mx*100)}%`,"data-t":`${new Date(k*3600000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kuwait"})} · ${c}`}))),h("div",{class:"ax"},h("span",null,"قبل 24 ساعة"),h("span",null,"الحين"))),
+  h("div",{class:"card"},h("h2",null,"أنشط الغرف (24 ساعة)"),s.rooms.length?h("table",null,h("thead",null,h("tr",null,["الغرفة","رسائل","طلاب كتبوا","متصلين"].map(x=>h("th",null,x)))),h("tbody",null,s.rooms.map(r=>h("tr",null,h("td",null,h("b",{class:"ltr"},r.room)),h("td",null,r.c),h("td",null,r.u),h("td",null,onl[r.room]||0))))):h("p",{class:"mute"},"ما فيه رسائل للحين.")));
+}
+// ---------- تنبيهات
+function evRow(e){
+ const what=e.type==="takeover"?h("span",null,h("b",null,e.name||"؟")," ",h("span",{class:"ltr"},e.phone||""),h("div",{class:"mute"},e.info)):h("span",{class:"mute"},"خطأ مساعد: "+e.info);
+ const btns=h("td",null,e.type==="takeover"&&e.uid?act("صفّر الرقم (جهاز جديد)",{a:"reset",uid:e.uid},{cls:"n",confirm:true}):null,act("تجاهل",{a:"ok-event",id:e.id}));
+ return h("tr",null,h("td",null,ago(e.ts)),h("td",null,what),btns);
+}
+function userBtns(m){return [act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})]}
+async function loadAl(){
+ const d=await api("/admin/alerts"),box=$("al");
+ const msgRow=(m,extra)=>h("div",{class:"msg"},h("div",{class:"h"},h("b",null,m.name),h("span",{class:"ltr"},m.phone||""),h("span",{class:"tag"},m.room),extra,h("span",null,ago(m.ts)),m.flags?h("span",{class:"tag w"},m.flags+" تنبيه سابق"):null),h("div",{class:"t"},m.text),attEl(m.att),h("div",null,act("حذف",{a:"del",id:m.id},{cls:"d"}),act("سليمة ✓",{a:"ok",id:m.id},{cls:"g"}),userBtns(m)));
+ box.replaceChildren(
+  h("div",{class:"card"},h("h2",null,"رسائل مشتبهة بالغش أو الإساءة ("+d.flagged.length+")"),d.flagged.length?d.flagged.map(m=>msgRow(m,h("span",{class:"tag r"},FL[m.flag]||m.flag))):h("p",{class:"mute"},"ما فيه شي.")),
+  h("div",{class:"card"},h("h2",null,"بلاغات من الطلاب ("+d.reports.length+")"),d.reports.length?d.reports.map(m=>{m.id=m.mid;return msgRow(m,h("span",{class:"tag r"},m.n+" بلاغ"))}):h("p",{class:"mute"},"ما فيه شي.")),
+  h("div",{class:"card"},h("h2",null,"محاولات دخول برقم مسجّل بجهاز ثاني ("+d.events.filter(e=>e.type==="takeover").length+")"),d.events.length?h("table",null,h("tbody",null,d.events.map(evRow))):h("p",{class:"mute"},"ما فيه شي."),h("p",{class:"mute"},"إذا الطالب الحقيقي غيّر جهازه: اضغط تصفير الرقم، وبأول دخول من جهازه الجديد ينفتح له.")));
+}
+// ---------- مباشر
+let feedRoom="",feedAfter=0,feedBox=null;
+async function loadLv(){
+ const box=$("lv");
+ if(!box.firstChild){
+  const inp=h("input",{type:"search",placeholder:"كود المادة (فاضي = كل الغرف)",dir:"ltr",style:"width:220px"});
+  feedBox=h("div",null);
+  box.append(h("div",{class:"bar2"},inp,h("button",{class:"b n",type:"button",onclick:()=>{feedRoom=inp.value.trim().toUpperCase();feedAfter=0;feedBox.replaceChildren();loadLv()}},"اعرض"),h("span",{class:"mute"},"يتحدث تلقائياً")),h("div",{class:"card"},feedBox));
+ }
+ const d=await api(`/admin/feed?room=${encodeURIComponent(feedRoom)}&after=${feedRoom?feedAfter:0}`);
+ if(feedRoom){
+  d.msgs.forEach(m=>{feedAfter=Math.max(feedAfter,m.id);feedBox.append(feedMsg(m))});
+ }else feedBox.replaceChildren(...d.msgs.map(feedMsg));
+ if(feedBox.children.length&&feedRoom)feedBox.parentElement.scrollTop=feedBox.parentElement.scrollTop;
+ if(!feedBox.children.length)feedBox.replaceChildren(h("p",{class:"mute"},"ما فيه رسائل."));
+}
+function feedMsg(m){return h("div",{class:"msg"+(m.deleted?" del":"")},h("div",{class:"h"},h("b",null,m.name),m.kind==="user"?h("span",{class:"ltr"},m.phone||""):h("span",{class:"tag"},"مساعد"),h("span",{class:"tag"},m.room),m.flag?h("span",{class:"tag r"},FL[m.flag]||m.flag):null,h("span",null,ago(m.ts))),h("div",{class:"t"},m.text),attEl(m.att),m.kind==="user"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"}),act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})):null)}
+// ---------- الطلاب
+let uq=null;
+async function loadUs(){
+ const box=$("us");
+ if(!uq){uq=h("input",{type:"search",placeholder:"ابحث بالاسم أو الرقم",style:"width:240px"});uq.oninput=()=>{clearTimeout(uq._t);uq._t=setTimeout(loadUs,300)};box.append(h("div",{class:"bar2"},uq),h("div",{class:"card",id:"ut"}))}
+ const d=await api("/admin/users?q="+encodeURIComponent(uq.value.trim()));
+ $("ut").replaceChildren(h("table",null,h("thead",null,h("tr",null,["الاسم","الرقم","آخر ظهور","الغرفة","تنبيهات","الحالة",""].map(x=>h("th",null,x)))),h("tbody",null,d.users.map(u=>{
+  const muted=u.muted_until>Date.now();
+  return h("tr",null,h("td",null,h("b",null,u.name)),h("td",null,h("span",{class:"ltr"},u.phone)),h("td",null,ago(u.last_seen)),h("td",null,u.room?h("span",{class:"tag"},u.room):"—"),h("td",null,u.flags||0),
+   h("td",null,u.banned?h("span",{class:"tag r"},"موقوف"):muted?h("span",{class:"tag w"},"مكتوم"):u.free?h("span",{class:"tag"},"بانتظار جهاز"):h("span",{class:"tag"},"فعّال")),
+   h("td",null,muted?act("فك الكتم",{a:"unmute",uid:u.id}):act("كتم ساعة",{a:"mute",uid:u.id,mins:60}),u.banned?act("فك الحظر",{a:"unban",uid:u.id}):act("حظر",{a:"ban",uid:u.id},{cls:"d",confirm:true}),act("صفّر الرقم",{a:"reset",uid:u.id},{cls:"n",confirm:true}),act("امسح رسائله",{a:"purge",uid:u.id},{cls:"d",confirm:true})))}))));
+}
+if(KEY)enter();
+</script></body></html>

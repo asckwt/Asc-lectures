@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07005E">
+<meta name="robots" content="noindex,nofollow">
+<title>معسكر المراجعة | الطالب الأكاديمي</title>
+<meta name="description" content="غرفة مراجعة لكل مادة قبل الاختبار، مع المساعد الذكي.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;
+ --bg:#F6F5FB;--surface:#fff;--fg:#151238;--muted:#5B5878;--line:#E2E0EE;--field:#fff;--soft:#EFEDF9;--mine:#E3F7F4;--ai:#FFF6D9;--bad:#C0392B;--ok:#1E8E5A;
+ --f:"Tajawal",Tahoma,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--soft:#1B1853;--mine:#12403F;--ai:#3A3312;--bad:#FF8A7A;--ok:#6FD9A6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B0930;--surface:#141142;--fg:#F1F0FA;--muted:#B4B1D3;--line:#2A2663;--field:#0F0C38;--soft:#1B1853;--mine:#12403F;--ai:#3A3312;--bad:#FF8A7A;--ok:#6FD9A6;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--f);display:flex;flex-direction:column;min-height:100dvh}
+.top{background:var(--navy);color:#fff;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;flex:none}
+.top a{color:var(--turq);text-decoration:none;font-weight:700;font-size:14px}
+.top .home{white-space:nowrap}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.ph{display:flex;align-items:stretch;gap:0}.ph span{display:flex;align-items:center;padding:0 12px;background:var(--line);border:1.5px solid var(--line);border-inline-end:0;border-radius:12px 0 0 12px;font-weight:700;direction:ltr}.ph input{border-radius:0 12px 12px 0!important}
+.top h1{margin:0;font:800 18px/1.3 var(--f);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top img{height:26px;display:block}
+.chip{background:rgba(255,255,255,.14);border-radius:99px;padding:2px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip b{color:var(--yellow)}
+.page{width:100%;max-width:640px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left));flex:1}
+h2{font:800 22px/1.35 var(--f);margin:6px 0 6px}
+.lead{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:14.5px;margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=search],select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--turq);outline-offset:1px}
+input[dir=ltr]{text-align:left}
+.btn{border:0;background:var(--navy);color:#fff;font:700 16px var(--f);border-radius:12px;padding:11px 18px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:var(--soft);color:var(--fg)}
+.btn.full{width:100%;margin-top:14px}
+.err{color:var(--bad);font-weight:600;font-size:14.5px;margin:10px 0 0;min-height:1px}
+.rules{margin:8px 0 0;padding-inline-start:20px;color:var(--muted);font-size:14.5px}
+.rules li{margin:3px 0}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14.5px;font-weight:500}
+.chk input{margin-top:5px;width:18px;height:18px;flex:none}
+.grp{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.grp button{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:700 14px var(--f);border-radius:99px;padding:6px 14px;cursor:pointer}
+.grp button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.list{display:grid;gap:8px}
+.rm{display:flex;gap:10px;align-items:center;text-align:start;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit}
+.rm:hover{border-color:var(--turq)}
+.rm b{font:800 15px var(--f);background:var(--soft);border-radius:8px;padding:1px 9px;direction:ltr;flex:none}
+.rm span{direction:ltr;text-align:left;font-size:14px;color:var(--muted);min-width:0}
+.note{font-size:13px;color:var(--muted);margin-top:16px;text-align:center}
+/* الدردشة */
+body.chatting .page{display:none}
+#chat{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;max-width:760px;width:100%;margin:0 auto}
+.rh{display:flex;align-items:center;gap:8px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.rh .t{flex:1;min-width:0}.rh .t b{font:800 16px var(--f);direction:ltr;display:inline-block}.rh .t small{display:block;color:var(--muted);font-size:12.5px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font:700 13px var(--f);padding:5px 10px;cursor:pointer}
+.rl{padding:8px max(14px,env(safe-area-inset-right));background:var(--soft);font-size:13.5px;color:var(--muted);flex:none}
+.rl ul{margin:4px 0 0;padding-inline-start:20px}
+#msgs{flex:1;overflow-y:auto;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;min-height:0}
+.m{max-width:86%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:7px 12px 6px;align-self:flex-start;min-width:0;overflow-wrap:anywhere}
+.m.mine{align-self:flex-end;background:var(--mine);border-color:transparent}
+.m.ai{background:var(--ai);border-color:var(--yellow);max-width:94%}
+.m .n{font:800 13px var(--f);display:flex;gap:8px;align-items:baseline}
+.m .n i{font-style:normal;font-weight:500;color:var(--muted);font-size:11.5px;margin-inline-start:auto;direction:ltr}
+.m .x{white-space:pre-wrap;font-size:15.5px;line-height:1.6}
+.m .rp{border:0;background:none;color:var(--muted);font:600 11.5px var(--f);cursor:pointer;padding:0 0 0 0;margin-top:2px;opacity:.75}
+.m .rp.arm{color:var(--bad);opacity:1}
+.sys{align-self:center;color:var(--muted);font-size:13px;text-align:center;padding:14px}
+.newb{position:absolute;inset-inline:0;bottom:78px;margin:auto;width:max-content;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.comp{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.comp .row{display:flex;gap:8px;align-items:flex-end}
+.comp textarea{resize:none;max-height:120px;min-height:44px;line-height:1.5;padding:9px 12px}
+.comp .btn{padding:0 18px;height:44px;flex:none}
+.hint{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.hint button{border:1px dashed var(--yellow);background:var(--ai);color:var(--fg);border-radius:99px;font:700 12.5px var(--f);padding:2px 12px;cursor:pointer}
+.cnt{margin-inline-start:auto;direction:ltr}
+.clip{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--fg);font-size:20px;cursor:pointer}
+.pend{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:6px 8px;margin-bottom:6px}.pend img{height:44px;width:44px;object-fit:cover;border-radius:8px}.pend .pn{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pend button{border:0;background:var(--line);color:var(--fg);border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer}
+.m .at{margin:2px 0 4px}.m .at img{display:block;max-width:100%;max-height:260px;border-radius:10px;cursor:zoom-in;background:var(--soft)}.m .at .wait{font-size:13px;color:var(--muted);padding:18px 10px;background:var(--soft);border-radius:10px;text-align:center}
+.m .pdfc{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 10px;color:var(--fg);font:inherit;cursor:pointer}.m .pdfc b{font-size:14.5px;overflow-wrap:anywhere}.m .pdfc small{display:block;color:var(--muted);font-size:12px}
+#lb{position:fixed;inset:0;background:rgba(5,3,30,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}#lb img{max-width:100%;max-height:100%;border-radius:8px}#lb button{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-start:12px;border:0;border-radius:20px;padding:8px 16px;font:700 14px var(--f);background:#fff;color:#07005E;cursor:pointer}
+.cerr{color:var(--bad);font-size:13.5px;font-weight:600;min-height:0;margin-bottom:4px}
+.net{background:var(--bad);color:#fff;text-align:center;font-size:13px;padding:3px;flex:none}
+</style></head><body>
+<header class="top"><a href="/" class="home">🏠 الرئيسية</a><h1 id="ttl">معسكر المراجعة</h1><span class="chip" id="onl" hidden>متصلين <b id="onn">0</b></span></header>
+
+<main class="page">
+ <section id="join" hidden>
+  <h2>معسكر المراجعة 🏕️</h2>
+  <p class="lead">غرفة لكل مادة تراجعون فيها مع بعض قبل الاختبار، والمساعد الذكي يساعدكم بالأجوبة. اكتب <b>@مساعد</b> قبل سؤالك.</p>
+  <form class="card" id="jf" autocomplete="on" novalidate>
+   <label for="jn">الاسم الأول والعائلة</label><input type="text" id="jn" maxlength="30" autocomplete="name" placeholder="مثال: سعد العجمي"><div class="hint">اكتب اسمك واسم عائلتك عشان ما تتشابه الأسماء بالغرفة.</div>
+   <label for="jp">رقم تلفونك</label><div class="ph" dir="ltr"><span>+965</span><input type="tel" id="jp" inputmode="numeric" maxlength="16" autocomplete="tel" placeholder="5xxxxxxx"></div>
+   <ul class="rules">
+    <li>احترم الكل، بدون إساءة أو كلام سلبي عن الدكاترة أو الجامعة.</li>
+    <li>ممنوع الروابط وأرقام التلفون بالرسائل، وممنوع تصوير أرقام أو إجابات اختبار شغّال بالمرفقات.</li>
+    <li>ممنوع تشارك أو تطلب إجابات اختبار شغّال.</li>
+    <li>الغرفة مراقبة، والإدارة تقدر تحذف وتكتم وتوقف الحساب.</li>
+    <li>اسمك يظهر للطلاب بالغرفة، ورقمك يبقى عند الإدارة بس. التفاصيل بصفحة <a href="/privacy/">الخصوصية</a>.</li>
+   </ul>
+   <label class="chk"><input type="checkbox" id="jc"><span>قريت القواعد وأوافق عليها</span></label>
+   <div class="err" id="je" role="alert"></div>
+   <button class="btn full" id="jb" type="submit">ادخل</button>
+  </form>
+ </section>
+
+ <section id="pick" hidden>
+  <h2>أي مادة تراجع؟</h2>
+  <p class="lead">اختر غرفة مادتك وراجع مع زملائك.</p>
+  <div class="grp" id="grp"><button data-g="all" aria-pressed="true">كل المواد</button><button data-g="acc" aria-pressed="false">المحاسبة</button><button data-g="mgt" aria-pressed="false">الإدارة</button></div>
+  <input type="search" id="ps" placeholder="ابحث بالكود أو الاسم، مثال: BB293" aria-label="بحث عن مادة">
+  <div class="list" id="pl" style="margin-top:10px"></div>
+  <p class="note">الطالب الأكاديمي موقع مستقل وغير تابع للجامعة العربية المفتوحة.</p>
+ </section>
+</main>
+
+<section id="chat" hidden>
+ <div class="rh"><div class="t"><b id="rc"></b><small id="rn"></small></div><button class="mini" id="rrules" type="button">القواعد</button><button class="mini" id="rchg" type="button">غيّر المادة</button></div>
+ <div class="rl" id="rl" hidden><ul><li>بدون روابط أو أرقام تلفون، واحترم الكل.</li><li>ممنوع مشاركة أو طلب إجابات اختبار شغّال، والغرفة مراقبة.</li><li>اكتب <b>@مساعد</b> قبل سؤالك والمساعد يجاوبك. وإذا في رسالة مسيئة اضغط "بلّغ".</li></ul></div>
+ <div class="net" id="net" hidden>انقطع الاتصال، نحاول نرجع…</div>
+ <div id="msgs" aria-live="polite"></div>
+ <div id="lb" hidden><button type="button" id="lbx">إغلاق ✕</button><img alt=""></div>
+ <button class="btn newb" id="newb" hidden type="button">رسائل جديدة ↓</button>
+ <div class="comp">
+  <div class="hint"><button type="button" id="ai">@مساعد</button><span>اسأل المساعد الذكي، وتقدر ترفق صورة السؤال 📎</span><span class="cnt" id="cnt"></span></div>
+  <div class="cerr" id="cerr" role="alert"></div>
+  <div class="pend" id="pend" hidden></div>
+  <div class="row"><button class="clip" id="clip" type="button" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو PDF">📎</button><input type="file" id="pf" accept="image/*,application/pdf,.pdf" hidden><textarea id="ta" rows="1" maxlength="400" enterkeyhint="send" placeholder="اكتب رسالتك…" aria-label="رسالتك"></textarea><button class="btn" id="sb" type="button">أرسل</button></div>
+ </div>
+</section>
+
+<script>
+const COURSES=[["AR113","Arabic Communication Skills"],["EL111","English Communication Skills I"],["EL112","English Communication Skills II"],["GB102","Principles of Entrepreneurship"],["GR118","Life Skills and Coexistence"],["GT101","Learning and Information Technology"],["BUC111","Business Communication 1"],["BUC112","Business Communication 2"],["ECO101","Principles of Microeconomics"],["ECO102","Principles of Macroeconomics"],["ACT111","Financial Accounting"],["ACT112","Managerial Accounting"],["BUS101","Introduction to Math for Business"],["BUS102","Introduction to Statistics"],["MGT111","Principles of Management I"],["MGT112","Principles of Management II"],["MKT111","Principles of Marketing I"],["MKT112","Principles of Marketing II"],["ACC204","Intermediate Financial Accounting"],["ACC300","Accounting Information Systems"],["ACC302","Auditing Theory and Practice"],["B207A","Shaping Business Opportunities I"],["B207B","Shaping Business Opportunities II"],["BB293","Financial Accounting in Context"],["B294","Financial Analysis and Decision Making"],["BUS310","Strategic Management"],["B326","Advanced Financial Accounting"],["B391","Management Accounting and Finance"],["B124","Fundamentals of Accounting"],["B291","Financial Accounting"],["B292","Management Accounting"],["B392","Advanced Management Accounting"],["LB170","Professional Communication Skills"],["B206","Understanding Customers"],["BUS208","Contemporary Issues in Marketing"],["B327","Sustainable Enterprise and Innovation"],["B328","Marketing in Action"],["MKT331","Services Marketing"],["MKT332","Digital Marketing"],["BUS115","Small Business Management"],["B205A","Exploring Innovation and Entrepreneurship A"],["B205B","Exploring Innovation and Entrepreneurship B"],["BUS628","Global Human Resource Management"],["BUS629","International Management"],["SYS111","Principles of Technology Ventures"],["SYS210","Managing Technology and Innovation"],["SYS280","Systems Thinking"],["SYS380","Managing Systems Complexity"],["MIS111","Intro to MIS I"],["MIS112","Intro to MIS II"],["MIS330","Business Data Management"],["MIS331","Business Intelligence"],["MIS332","System Analysis and Design"],["MIS300","Project Management"],["DD209A","Running the Economy A"],["DD209B","Running the Economy B"],["DD309A","Doing Economics I"],["DD309B","Doing Economics II"],["ECO342","Economic Development"],["B122","Retail Management and Marketing"],["B123","Management Practice"],["B324","Marketing and Society"],["B325","Managing across Boundaries"],["B628","Managing 1"],["B629","Managing 2"],["TM103","Computer Organization and Architecture"],["TM105","Introduction to Programming"],["MT131","Discrete Mathematics"],["MT132","Linear Algebra"],["M110","Python Programming"],["TM112","Introduction to Computing and IT"]];
+const API=(()=>{const d="https://asc-rooms.m7mdaltalab.workers.dev";try{const u=new URLSearchParams(location.search).get("api");if(u&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[\w\/-]*)?$/.test(u))return u.replace(/\/$/,"")}catch(e){}return d})();
+const GROUPS={acc:["ACT111","ACT112","ACC204","ACC300","ACC302","BB293","B124","B291","B292","B294","B326","B391","B392"],mgt:["MGT111","MGT112","BUS115","BUS310","B123","B325","B628","B629","BUS628","BUS629","B207A","B207B"]};
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let token=ls.get("asc-rooms-token")||"",me=null,room=null,lastId=0,dt=0,timer=null,busy=false,fails=0,seen=new Map(),sending=false,gap=false;
+const view=v=>{document.body.classList.toggle("chatting",v==="chat");["join","pick","chat"].forEach(x=>$(x).hidden=x!==v);$("onl").hidden=v!=="chat";if(v!=="chat")$("ttl").textContent="معسكر المراجعة"};
+async function api(path,o={}){
+ const r=await fetch(API+path,{method:o.method||"GET",headers:{...(o.body?{"Content-Type":"application/json"}:{}),...(token?{Authorization:"Bearer "+token}:{})},body:o.body?JSON.stringify(o.body):undefined});
+ let data={};try{data=await r.json()}catch(e){}
+ return {ok:r.ok,status:r.status,data};
+}
+function toJoin(msg){stop();view("join");$("je").textContent=msg||"";const sv=ls.get("asc-rooms-name");if(sv&&!$("jn").value)$("jn").value=sv}
+// ---------- الدخول
+$("jf").addEventListener("submit",async e=>{
+ e.preventDefault();const n=$("jn").value.trim(),p=$("jp").value.trim();$("je").textContent="";
+ if(n.split(/\s+/).filter(w=>w.length>=2).length<2)return $("je").textContent="اكتب اسمك واسم عائلتك (مثال: سعد العجمي).";
+ if(!p)return $("je").textContent="اكتب رقم تلفونك.";
+ if(!$("jc").checked)return $("je").textContent="لازم توافق على القواعد.";
+ $("jb").disabled=true;
+ try{
+  const r=await api("/join",{method:"POST",body:{name:n,phone:p,token:token||undefined}});
+  if(!r.ok){
+   $("je").innerHTML="";const t=document.createElement("span");t.textContent=r.data.error||"ما قدرنا ندخلك، جرّب مرة ثانية.";$("je").append(t);
+   if(r.data.code==="taken"){const a=document.createElement("a");a.href="https://wa.me/96596050709";a.textContent=" راسلنا واتساب";a.style.marginInlineStart="6px";$("je").append(a)}
+  }else{token=r.data.token;me=r.data.user;ls.set("asc-rooms-token",token);ls.set("asc-rooms-name",me.name);afterAuth()}
+ }catch(err){$("je").textContent="ما وصلنا للسيرفر، تأكد من الإنترنت."}
+ $("jb").disabled=false;
+});
+function afterAuth(){const c=(new URLSearchParams(location.search).get("c")||location.hash.slice(1)||ls.get("asc-rooms-room")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c);else toPick()}
+// ---------- اختيار المادة
+let grp="all";
+function renderList(){
+ const q=$("ps").value.trim().toLowerCase(),box=$("pl");box.innerHTML="";
+ COURSES.filter(([c,n])=>(grp==="all"||GROUPS[grp].includes(c))&&(!q||c.toLowerCase().includes(q)||n.toLowerCase().includes(q))).forEach(([c,n])=>{
+  const b=document.createElement("button");b.type="button";b.className="rm";const k=document.createElement("b");k.textContent=c;const s=document.createElement("span");s.textContent=n;b.append(k,s);b.onclick=()=>enter(c);box.append(b)});
+ if(!box.children.length){const p=document.createElement("p");p.className="lead";p.textContent="ما لقينا مادة بهالاسم.";box.append(p)}
+}
+function toPick(){stop();room=null;view("pick");history.replaceState(null,"",location.pathname);renderList()}
+$("ps").addEventListener("input",renderList);
+$("grp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;grp=b.dataset.g;[...$("grp").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList()});
+// ---------- الغرفة
+const KW=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kuwait"});
+const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 38%)`};
+function enter(c){
+ room=c;lastId=0;dt=0;seen=new Map();fails=0;ls.set("asc-rooms-room",c);history.replaceState(null,"","?c="+c);
+ const info=COURSES.find(x=>x[0]===c);$("rc").textContent=c;$("rn").textContent=info?info[1]:"";$("ttl").textContent="معسكر "+c;
+ $("msgs").innerHTML="";$("newb").hidden=true;$("cerr").textContent="";view("chat");
+ const sys=document.createElement("div");sys.className="sys";sys.id="empty";sys.textContent="جاري تحميل الرسائل…";$("msgs").append(sys);
+ poll(true);start();
+}
+function start(){stop();timer=setInterval(()=>poll(),3500)}
+function stop(){clearInterval(timer);timer=null}
+document.addEventListener("visibilitychange",()=>{if(!room)return;if(document.hidden)stop();else{poll();start()}});
+const near=()=>{const m=$("msgs");return m.scrollHeight-m.scrollTop-m.clientHeight<90};near.stick=true;
+const fcache=new Map();
+function fileUrl(id){
+ if(!fcache.has(id))fcache.set(id,(async()=>{const r=await fetch(API+"/f/"+id,{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw new Error(r.status);return URL.createObjectURL(await r.blob())})());
+ return fcache.get(id);
+}
+const sz=n=>n>=1048576?(n/1048576).toFixed(1)+" ميجا":Math.max(1,Math.round(n/1024))+" ك.ب";
+function attach(box,a){
+ if(a.t==="pdf"){
+  const b=document.createElement("button");b.type="button";b.className="pdfc";const ic=document.createElement("span");ic.textContent="📄";ic.style.fontSize="26px";
+  const w=document.createElement("span");const nm=document.createElement("b");nm.textContent=a.n;const sm=document.createElement("small");sm.textContent="PDF · "+sz(a.s)+" · اضغط للتحميل";w.append(nm,sm);b.append(ic,w);box.append(b);
+  b.onclick=async()=>{b.disabled=true;try{const u=await fileUrl(a.id);const l=document.createElement("a");l.href=u;l.download=a.n.endsWith(".pdf")?a.n:a.n+".pdf";document.body.append(l);l.click();l.remove()}catch(e){sm.textContent="انتهت صلاحية الملف أو انحذف"}b.disabled=false};
+  return}
+ const w=document.createElement("div");w.className="wait";w.textContent="جاري تحميل الصورة…";box.append(w);
+ fileUrl(a.id).then(u=>{const im=document.createElement("img");im.alt=a.n;im.onload=()=>{w.replaceWith(im);const mm=$("msgs");if(near.stick)mm.scrollTop=mm.scrollHeight};im.onclick=()=>{$("lb").querySelector("img").src=u;$("lb").hidden=false};im.src=u}).catch(()=>{w.textContent="الصورة انتهت صلاحيتها أو انحذفت"});
+}
+$("lb").onclick=()=>{$("lb").hidden=true};document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
+function addMsg(m){
+ if(seen.has(m.id))return;const box=$("msgs"),stick=near()||m.mine;near.stick=stick;
+ const d=document.createElement("div");d.className="m"+(m.mine?" mine":"")+(m.kind==="ai"?" ai":"");d.dataset.id=m.id;
+ const n=document.createElement("div");n.className="n";const nm=document.createElement("span");nm.textContent=(m.kind==="ai"?"🤖 ":"")+m.name;if(m.kind!=="ai")nm.style.color=hue(m.name);const t=document.createElement("i");t.textContent=KW.format(new Date(m.ts));n.append(nm,t);
+ d.append(n);
+ if(m.att){const a=document.createElement("div");a.className="at";d.append(a);attach(a,m.att)}
+ if(m.text){const x=document.createElement("div");x.className="x";x.textContent=m.text;d.append(x)}
+ if(!m.mine&&m.kind!=="ai"){const r=document.createElement("button");r.type="button";r.className="rp";r.textContent="⚑ بلّغ";let armed=0;
+  r.onclick=async()=>{if(!armed){armed=1;r.classList.add("arm");r.textContent="اضغط مرة ثانية لتأكيد البلاغ";setTimeout(()=>{if(armed===1){armed=0;r.classList.remove("arm");r.textContent="⚑ بلّغ"}},3500);return}
+   armed=2;r.disabled=true;const rr=await api("/report",{method:"POST",body:{mid:m.id}});r.classList.remove("arm");r.textContent=rr.ok?"وصل بلاغك ✓":"ما انرسل البلاغ"};d.append(r)}
+ const e=$("empty");if(e)e.remove();
+ box.append(d);seen.set(m.id,d);if(m.id>lastId)lastId=m.id;
+ if(stick)box.scrollTop=box.scrollHeight;else $("newb").hidden=false;
+}
+async function poll(first){
+ if(busy||!room)return;busy=true;const my=room;
+ try{
+  const r=await api(`/r/${my}/msgs?after=${lastId}&dt=${dt}`);
+  if(my!==room)return;
+  if(r.status===401){token="";ls.del("asc-rooms-token");return toJoin("انتهت جلستك، ادخل مرة ثانية.")}
+  if(r.status===403){stop();return toJoin(r.data.error||"الحساب موقوف.")}
+  if(!r.ok)throw new Error("bad");
+  fails=0;$("net").hidden=true;const d=r.data;
+  (d.dels||[]).forEach(id=>{const el=seen.get(id);if(el){el.remove();seen.delete(id)}});
+  d.msgs.forEach(addMsg);dt=d.now;$("onn").textContent=d.online;
+  if(first&&!d.msgs.length){const e=$("empty");if(e)e.textContent="الغرفة فاضية، كن أول واحد يكتب 👋"}
+  else if(!seen.size&&!d.msgs.length){const e=$("empty");if(e)e.textContent="الغرفة فاضية، كن أول واحد يكتب 👋"}
+ }catch(e){if(++fails>=2)$("net").hidden=false}
+ finally{busy=false}
+}
+$("msgs").addEventListener("scroll",()=>{if(near())$("newb").hidden=true});
+$("newb").onclick=()=>{const m=$("msgs");m.scrollTop=m.scrollHeight;$("newb").hidden=true};
+// ---------- الإرسال
+const ta=$("ta");
+const fit=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,120)+"px";const l=ta.value.length;$("cnt").textContent=l>300?(400-l):""};
+ta.addEventListener("input",fit);
+ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(hover:hover)").matches){e.preventDefault();send()}});
+$("sb").onclick=send;
+$("ai").onclick=()=>{if(!/^@مساعد/.test(ta.value))ta.value="@مساعد "+ta.value;ta.focus();fit()};
+let errT;const cerr=t=>{$("cerr").textContent=t;clearTimeout(errT);if(t)errT=setTimeout(()=>$("cerr").textContent="",5000)};
+let pend=null;
+const MAXF=4*1024*1024;
+function setPend(p){
+ if(pend&&pend.thumb)URL.revokeObjectURL(pend.thumb);pend=p;const b=$("pend");b.innerHTML="";b.hidden=!p;if(!p)return;
+ if(p.thumb){const i=document.createElement("img");i.src=p.thumb;i.alt="";b.append(i)}else{const i=document.createElement("span");i.textContent="📄";i.style.fontSize="28px";b.append(i)}
+ const n=document.createElement("span");n.className="pn";n.textContent=p.name+" · "+sz(p.blob.size);const x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","إلغاء المرفق");x.onclick=()=>setPend(null);b.append(n,x);ta.focus();
+}
+async function toJpeg(f){
+ const bmp=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+ const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+ for(const q of [.85,.7,.55]){const b=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(b&&b.size<=MAXF)return b}
+ throw new Error("big")
+}
+async function pickFile(f){
+ if(!f)return;cerr("");
+ try{
+  if(f.type.startsWith("image/")){const b=await toJpeg(f);setPend({blob:b,name:(f.name||"صورة").replace(/\.[^.]+$/,"")+".jpg",thumb:URL.createObjectURL(b)})}
+  else if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){if(f.size>MAXF)return cerr("ملف الـPDF كبير، الحد 4 ميجا.");setPend({blob:new Blob([f],{type:"application/pdf"}),name:f.name})}
+  else cerr("المسموح صور وملفات PDF بس.");
+ }catch(e){cerr("ما قدرت أقرأ هالملف، جرّب صورة أو PDF ثاني.")}
+}
+$("clip").onclick=()=>$("pf").click();
+$("pf").onchange=e=>{pickFile(e.target.files[0]);e.target.value=""};
+ta.addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])][0];if(f){e.preventDefault();pickFile(f)}});
+async function send(){
+ const t=ta.value.trim();if((!t&&!pend)||sending||!room)return;sending=true;$("sb").disabled=true;$("clip").disabled=true;cerr("");
+ try{
+  let r;
+  if(pend){
+   const q=`?name=${encodeURIComponent(pend.name)}&cap=${encodeURIComponent(t)}`;$("sb").textContent="جاري الرفع…";
+   const rr=await fetch(API+`/r/${room}/upload${q}`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":pend.blob.type},body:pend.blob});
+   let data={};try{data=await rr.json()}catch(e){}r={ok:rr.ok,status:rr.status,data};
+  }else r=await api(`/r/${room}/msgs`,{method:"POST",body:{text:t}});
+  if(r.ok){ta.value="";fit();setPend(null);await poll()}
+  else if(r.status===401){token="";ls.del("asc-rooms-token");toJoin("انتهت جلستك، ادخل مرة ثانية.")}
+  else cerr(r.data.error||"ما انرسلت الرسالة.");
+ }catch(e){cerr("ما وصلنا للسيرفر، جرّب مرة ثانية.")}
+ sending=false;$("sb").disabled=false;$("clip").disabled=false;$("sb").textContent="أرسل";
+}
+$("rchg").onclick=toPick;
+$("rrules").onclick=()=>{$("rl").hidden=!$("rl").hidden};
+// ---------- البداية
+(async()=>{
+ if(!token)return toJoin();
+ try{const r=await api("/me");if(r.ok){me=r.data.user;afterAuth()}else if(r.status===403)toJoin(r.data.error||"الحساب موقوف.");else{token="";ls.del("asc-rooms-token");toJoin()}}
+ catch(e){toJoin("ما وصلنا للسيرفر، تأكد من الإنترنت وحدّث الصفحة.")}
+})();
+</script>
+</body></html>
