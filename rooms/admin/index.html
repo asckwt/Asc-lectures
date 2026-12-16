@@ -97,13 +97,13 @@ async function loadOv(){
  const mx=Math.max(1,...hrs.map(x=>x[1]));
  const onl=Object.fromEntries(s.onlineRooms.map(r=>[r.room,r.c]));
  box.replaceChildren(
-  h("div",{class:"grid"},card(s.online,"متصلين الحين"),card(s.users,"طلاب مسجلين"),card(s.new7,"جدد آخر 7 أيام"),card(s.active24,"نشطين آخر 24 ساعة"),card(s.msgs24,"رسائل آخر 24 ساعة"),card(s.ai24,"ردود المساعد (24 ساعة)"),card(s.openFlags,"رسائل مشتبهة",s.openFlags),card(s.openReports,"بلاغات مفتوحة",s.openReports),card(s.openTakeovers,"محاولات دخول برقم مسجّل",s.openTakeovers)),
+  h("div",{class:"grid"},card(s.online,"متصلين الحين"),card(s.users,"طلاب مسجلين"),card(s.new7,"جدد آخر 7 أيام"),card(s.active24,"نشطين آخر 24 ساعة"),card(s.msgs24,"رسائل آخر 24 ساعة"),card(s.openFlags,"رسائل مشتبهة",s.openFlags),card(s.openReports,"بلاغات مفتوحة",s.openReports),card(s.openTakeovers,"محاولات دخول برقم مسجّل",s.openTakeovers)),
   h("div",{class:"card"},h("h2",null,"الرسائل بالساعة (آخر 24 ساعة)"),h("div",{class:"bars"},hrs.map(([k,c])=>h("div",{style:`height:${Math.round(c/mx*100)}%`,"data-t":`${new Date(k*3600000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kuwait"})} · ${c}`}))),h("div",{class:"ax"},h("span",null,"قبل 24 ساعة"),h("span",null,"الحين"))),
   h("div",{class:"card"},h("h2",null,"أنشط الغرف (24 ساعة)"),s.rooms.length?h("table",null,h("thead",null,h("tr",null,["الغرفة","رسائل","طلاب كتبوا","متصلين"].map(x=>h("th",null,x)))),h("tbody",null,s.rooms.map(r=>h("tr",null,h("td",null,h("b",{class:"ltr"},r.room)),h("td",null,r.c),h("td",null,r.u),h("td",null,onl[r.room]||0))))):h("p",{class:"mute"},"ما فيه رسائل للحين.")));
 }
 // ---------- تنبيهات
 function evRow(e){
- const what=e.type==="takeover"?h("span",null,h("b",null,e.name||"؟")," ",h("span",{class:"ltr"},e.phone||""),h("div",{class:"mute"},e.info)):h("span",{class:"mute"},"خطأ مساعد: "+e.info);
+ const what=e.type==="takeover"?h("span",null,h("b",null,e.name||"؟")," ",h("span",{class:"ltr"},e.phone||""),h("div",{class:"mute"},e.info)):h("span",{class:"mute"},e.info);
  const btns=h("td",null,e.type==="takeover"&&e.uid?act("صفّر الرقم (جهاز جديد)",{a:"reset",uid:e.uid},{cls:"n",confirm:true}):null,act("تجاهل",{a:"ok-event",id:e.id}));
  return h("tr",null,h("td",null,ago(e.ts)),h("td",null,what),btns);
 }
@@ -123,7 +123,12 @@ async function loadLv(){
  if(!box.firstChild){
   const inp=h("input",{type:"search",placeholder:"كود المادة (فاضي = كل الغرف)",dir:"ltr",style:"width:220px"});
   feedBox=h("div",null);
-  box.append(h("div",{class:"bar2"},inp,h("button",{class:"b n",type:"button",onclick:()=>{feedRoom=inp.value.trim().toUpperCase();feedAfter=0;feedBox.replaceChildren();loadLv()}},"اعرض"),h("span",{class:"mute"},"يتحدث تلقائياً")),h("div",{class:"card"},feedBox));
+  const sayIn=h("input",{type:"text",placeholder:"اكتب ردك كـ «مشرف» (لازم تحدد كود المادة فوق)",maxlength:"600",style:"flex:1;min-width:220px"});
+  const doSay=async()=>{const t=sayIn.value.trim();if(!t)return;if(!feedRoom){$("sayMsg").textContent="حدد كود المادة فوق واضغط اعرض أول.";return}
+   try{await api("/admin/act",{a:"say",room:feedRoom,text:t});sayIn.value="";$("sayMsg").textContent="انرسلت ✓";loadLv()}catch(e){$("sayMsg").textContent="ما انرسلت: "+(e.message||"خطأ")}};
+  sayIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doSay()}};
+  const sayBtn=h("button",{class:"b g",type:"button",onclick:doSay},"أرسل كمشرف");
+  box.append(h("div",{class:"bar2"},inp,h("button",{class:"b n",type:"button",onclick:()=>{feedRoom=inp.value.trim().toUpperCase();feedAfter=0;feedBox.replaceChildren();loadLv()}},"اعرض"),h("span",{class:"mute"},"يتحدث تلقائياً")),h("div",{class:"card"},feedBox),h("div",{class:"bar2",id:"say",style:"margin-top:10px"},sayIn,sayBtn,h("span",{class:"mute",id:"sayMsg"},"يطلع للطلاب باسم «مشرف» بالغرفة اللي فوق")));
  }
  const d=await api(`/admin/feed?room=${encodeURIComponent(feedRoom)}&after=${feedRoom?feedAfter:0}`);
  if(feedRoom){
@@ -132,7 +137,7 @@ async function loadLv(){
  if(feedBox.children.length&&feedRoom)feedBox.parentElement.scrollTop=feedBox.parentElement.scrollTop;
  if(!feedBox.children.length)feedBox.replaceChildren(h("p",{class:"mute"},"ما فيه رسائل."));
 }
-function feedMsg(m){return h("div",{class:"msg"+(m.deleted?" del":"")},h("div",{class:"h"},h("b",null,m.name),m.kind==="user"?h("span",{class:"ltr"},m.phone||""):h("span",{class:"tag"},"مساعد"),h("span",{class:"tag"},m.room),m.flag?h("span",{class:"tag r"},FL[m.flag]||m.flag):null,h("span",null,ago(m.ts))),h("div",{class:"t"},m.text),attEl(m.att),m.kind==="user"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"}),act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})):null)}
+function feedMsg(m){return h("div",{class:"msg"+(m.deleted?" del":"")},h("div",{class:"h"},h("b",null,m.name),m.kind==="user"?h("span",{class:"ltr"},m.phone||""):h("span",{class:"tag"},"مشرف"),h("span",{class:"tag"},m.room),m.flag?h("span",{class:"tag r"},FL[m.flag]||m.flag):null,h("span",null,ago(m.ts))),h("div",{class:"t"},m.text),attEl(m.att),m.kind==="mod"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"})):m.kind==="user"?h("div",null,m.deleted?act("استرجع",{a:"restore",id:m.id}):act("حذف",{a:"del",id:m.id},{cls:"d"}),act("كتم ساعة",{a:"mute",uid:m.uid,mins:60}),act("حظر",{a:"ban",uid:m.uid},{cls:"d",confirm:true})):null)}
 // ---------- الطلاب
 let uq=null;
 async function loadUs(){
