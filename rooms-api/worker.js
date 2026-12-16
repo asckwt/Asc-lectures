@@ -84,12 +84,28 @@ async function readBody(req, max = 8000) {
   try { const b = JSON.parse(t || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch { throw new Error("json"); }
 }
 
+// كم واحد أونلاين بكل مادة (يتحدث كل 15 ثانية بالأكثر، ويتخزن بذاكرة الـWorker)
+let onlineCache = {ts: 0, data: {}};
+async function onlineByRoom(env) {
+  const now = Date.now();
+  if (now - onlineCache.ts < 15000) return onlineCache.data;
+  const rs = (await env.DB.prepare("SELECT room,COUNT(*) c FROM users WHERE last_seen>? AND room IS NOT NULL AND phone!=? GROUP BY room").bind(now - ONLINE_MS, MOD_PHONE).all()).results;
+  onlineCache = {ts: now, data: Object.fromEntries(rs.map(r => [r.room, r.c]))};
+  return onlineCache.data;
+}
+
 // صلاحيات المشرف من داخل الغرفة (يوزر المشرف بس): حذف رسالة، كتم، فك كتم، حظر
 async function modAct(req, env, o) {
   const b = await readBody(req), now = Date.now(), id = parseInt(b.id), uid = parseInt(b.uid), a = String(b.a);
   const run = (sql, ...x) => env.DB.prepare(sql).bind(...x).run();
   if (uid) { const t = await env.DB.prepare("SELECT phone FROM users WHERE id=?").bind(uid).first(); if (!t || t.phone === MOD_PHONE) return fail(o, "ما يصير."); }
   if (a === "del" && id) await run("UPDATE msgs SET deleted=1,del_ts=? WHERE id=?", now, id);
+  else if (a === "pin" && id) {
+    const m = await env.DB.prepare("SELECT room FROM msgs WHERE id=? AND deleted=0").bind(id).first();
+    if (!m) return fail(o, "الرسالة مو موجودة.");
+    await run("UPDATE msgs SET pin=0 WHERE room=? AND pin=1", m.room); await run("UPDATE msgs SET pin=1 WHERE id=?", id);
+  }
+  else if (a === "unpin") { const r = String(b.room || "").toUpperCase(); if (!COURSES.some(c => c[0] === r)) return fail(o, "كود المادة غلط."); await run("UPDATE msgs SET pin=0 WHERE room=? AND pin=1", r); }
   else if (a === "mute" && uid) await run("UPDATE users SET muted_until=? WHERE id=?", now + Math.min(Math.max(parseInt(b.mins) || 60, 1), 60 * 24) * 60000, uid);
   else if (a === "unmute" && uid) await run("UPDATE users SET muted_until=0 WHERE id=?", uid);
   else if (a === "ban" && uid) { await run("UPDATE users SET banned=1 WHERE id=?", uid); await run("UPDATE msgs SET deleted=1,del_ts=? WHERE uid=? AND deleted=0", now, uid); }
@@ -141,12 +157,17 @@ async function poll(env, o, user, room, url) {
   const after = Math.max(0, parseInt(url.searchParams.get("after")) || 0), dt = Math.max(0, parseInt(url.searchParams.get("dt")) || 0), now = Date.now();
   if (now - user.last_seen > TOUCH_MS || user.room !== room) await env.DB.prepare("UPDATE users SET last_seen=?,room=? WHERE id=?").bind(now, room, user.id).run();
   const rows = after
-    ? (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND id>? AND deleted=0 ORDER BY id LIMIT 100").bind(room, after).all()).results
-    : (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att FROM msgs WHERE room=? AND deleted=0 ORDER BY id DESC LIMIT 60").bind(room).all()).results.reverse();
+    ? (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att,reply FROM msgs WHERE room=? AND id>? AND deleted=0 ORDER BY id LIMIT 100").bind(room, after).all()).results
+    : (await env.DB.prepare("SELECT id,uid,name,text,ts,kind,att,reply FROM msgs WHERE room=? AND deleted=0 ORDER BY id DESC LIMIT 60").bind(room).all()).results.reverse();
   const dels = dt ? (await env.DB.prepare("SELECT id FROM msgs WHERE room=? AND deleted>0 AND del_ts>?").bind(room, dt).all()).results.map(r => r.id) : [];
   const online = (await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE room=? AND last_seen>? AND phone!=?").bind(room, now - ONLINE_MS, MOD_PHONE).first()).n;
   const mod = isMod(user);
-  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, att: r.att ? JSON.parse(r.att) : null, mine: r.uid === user.id, ...(mod && r.kind === "user" ? {uid: r.uid} : {})})), dels, online, now});
+  const rids = [...new Set(rows.map(r => r.reply).filter(Boolean))];
+  const quotes = {};
+  if (rids.length) for (const q of (await env.DB.prepare(`SELECT id,name,text,att FROM msgs WHERE room=? AND deleted=0 AND id IN (${rids.map(() => "?").join(",")})`).bind(room, ...rids).all()).results) quotes[q.id] = {id: q.id, name: q.name, text: (q.text || (q.att ? "📎 مرفق" : "")).slice(0, 90)};
+  const pinned = (await env.DB.prepare("SELECT id,name,text,att FROM msgs WHERE room=? AND pin=1 AND deleted=0 LIMIT 1").bind(room).first());
+  return reply(o, {msgs: rows.map(r => ({id: r.id, name: r.name, text: r.text, ts: r.ts, kind: r.kind, att: r.att ? JSON.parse(r.att) : null, mine: r.uid === user.id, ...(r.reply && quotes[r.reply] ? {rp: quotes[r.reply]} : {}), ...(mod && r.kind === "user" ? {uid: r.uid} : {})})), dels, online, now,
+    pinned: pinned ? {id: pinned.id, name: pinned.name, text: (pinned.text || "📎 مرفق").slice(0, 300)} : null});
 }
 
 // فحوصات مشتركة لنص الرسالة أو تعليق المرفق. ترجع Response عند الرفض أو null.
@@ -164,9 +185,9 @@ async function guard(env, o, user, room, text, now, optional) {
   if (n >= PER_MIN) return fail(o, "رسائل وايد بالدقيقة، هدّي شوي.", 429);
   return null;
 }
-async function addMsg(env, ctx, o, user, room, text, att) {
+async function addMsg(env, ctx, o, user, room, text, att, replyTo = 0) {
   const now = Date.now(), mod = isMod(user), flag = mod ? "" : flagOf(text);
-  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag,att,kind) VALUES(?,?,?,?,?,?,?,?)").bind(room, user.id, mod ? MOD_NAME : user.name, text, now, flag, att ? JSON.stringify(att) : "", mod ? "mod" : "user").run();
+  const r = await env.DB.prepare("INSERT INTO msgs(room,uid,name,text,ts,flag,att,kind,reply) VALUES(?,?,?,?,?,?,?,?,?)").bind(room, user.id, mod ? MOD_NAME : user.name, text, now, flag, att ? JSON.stringify(att) : "", mod ? "mod" : "user", replyTo).run();
   const id = r.meta.last_row_id;
   if (att) await env.DB.prepare("UPDATE files SET mid=? WHERE id=?").bind(id, att.id).run();
   if (flag) { await env.DB.prepare("UPDATE users SET flags=flags+1 WHERE id=?").bind(user.id).run(); await ev(env, "flag", user.id, room, `${flag} #${id}`); }
@@ -177,7 +198,9 @@ async function send(req, env, ctx, o, user, room) {
   const text = clean(b.text, MAX_TEXT + 1);
   const bad = await guard(env, o, user, room, text, now, false);
   if (bad) return bad;
-  return reply(o, {id: await addMsg(env, ctx, o, user, room, text, null)});
+  let rid = parseInt(b.reply) || 0;
+  if (rid && !(await env.DB.prepare("SELECT 1 x FROM msgs WHERE id=? AND room=? AND deleted=0").bind(rid, room).first())) rid = 0;
+  return reply(o, {id: await addMsg(env, ctx, o, user, room, text, null, rid)});
 }
 
 async function upload(req, env, ctx, o, user, room, url) {
@@ -309,6 +332,7 @@ export default {
       if (!user) return fail(o, "سجّل دخولك أول.", 401, {code: "auth"});
       if (user.banned) return fail(o, "هالحساب موقوف.", 403, {code: "banned"});
       if (url.pathname === "/me") return reply(o, {user: {id: user.id, name: user.name, ...(isMod(user) ? {mod: true} : {})}});
+      if (url.pathname === "/rooms/online") return reply(o, {rooms: await onlineByRoom(env), now: Date.now()});
       if (url.pathname === "/mod/act" && req.method === "POST") return isMod(user) ? await modAct(req, env, o) : fail(o, "مو مسموح.", 403);
       if (url.pathname === "/report" && req.method === "POST") return await report(req, env, o, user);
       const fm = url.pathname.match(/^\/f\/([0-9a-f]{24})$/);

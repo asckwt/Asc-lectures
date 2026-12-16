@@ -122,6 +122,26 @@ ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "ban", uid: VU}
 ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "ban", uid: ml.j.user.id}})).s === 400, "mod cannot ban himself");
 ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "purge", uid: VU}})).s === 400, "unknown mod action refused");
 ok(!(await call("/admin/users?q=" + encodeURIComponent("مشرف"), {admin: KEY})).j.users.some(u => u.phone === "mod"), "mod hidden from admin users list");
+// رد باقتباس
+NO_GAP(); const q1 = await call(R, {method: "POST", token: TA, body: {text: "شنو الفرق بين الإيراد والدخل؟"}}); NO_GAP();
+const q2 = await call(R, {method: "POST", token: TB, body: {text: "الإيراد قبل المصاريف", reply: q1.j.id}});
+const qp = await call(R, {token: TA}); const qm = qp.j.msgs.find(x => x.id === q2.j.id);
+ok(qm && qm.rp && qm.rp.id === q1.j.id && qm.rp.name && qm.rp.text.startsWith("شنو الفرق"), "reply carries quote");
+NO_GAP(); const q3 = await call(R, {method: "POST", token: TB, body: {text: "رد على رسالة مو موجودة", reply: 99999}});
+ok((await call(R, {token: TA})).j.msgs.find(x => x.id === q3.j.id).rp === undefined, "reply to unknown msg ignored");
+// تثبيت رسالة
+ok((await call("/mod/act", {method: "POST", token: TB, body: {a: "pin", id: q1.j.id}})).s === 403, "student cannot pin");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "pin", id: q1.j.id}})).j.ok, "mod pins");
+const pp = await call(R, {token: TA}); ok(pp.j.pinned && pp.j.pinned.id === q1.j.id, "poll returns pinned");
+const q4 = await call(R, {method: "POST", token: TM, body: {text: "قواعد الغرفة: احترموا بعض"}});
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "pin", id: q4.j.id}})).j.ok && (await call(R, {token: TA})).j.pinned.id === q4.j.id, "new pin replaces old");
+ok((await call("/mod/act", {method: "POST", token: TM, body: {a: "unpin", room: "BB293"}})).j.ok && (await call(R, {token: TA})).j.pinned === null, "unpin");
+await call("/mod/act", {method: "POST", token: TM, body: {a: "pin", id: q4.j.id}});
+await call("/mod/act", {method: "POST", token: TM, body: {a: "del", id: q4.j.id}});
+ok((await call(R, {token: TA})).j.pinned === null, "deleted pinned message disappears");
+// أونلاين لكل مادة
+const ol = await call("/rooms/online", {token: TA}); ok(ol.s === 200 && ol.j.rooms.BB293 >= 1 && !("mod" in ol.j.rooms), "online per room");
+ok((await call("/rooms/online", {})).s === 401, "online per room needs login");
 // حذف رسالة يطلع للعميل
 const t0 = Date.now() - 1;
 ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: m3.j.id}})).j.ok, "admin delete");
