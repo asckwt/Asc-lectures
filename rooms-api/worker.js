@@ -4,7 +4,7 @@
 import {COURSES} from "./courses.js";
 
 const ORIGINS = ["https://www.asckwt.com", "https://asckwt.com"];
-const MAX_TEXT = 400, ONLINE_MS = 90000, TOUCH_MS = 30000, MIN_GAP_MS = 2000, PER_MIN = 15;
+const MAX_TEXT = 400, ONLINE_MS = 90000, TOUCH_MS = 30000, MIN_GAP_MS = 600, PER_MIN = 15;
 const REG_IP_HOUR = 6, ADMIN_FAILS_HOUR = 10;
 // حساب "مشرف": الإدارة ترد منه من لوحة الإدارة، ورسائله kind='mod'. والطلاب ما يقدرون يسجلون بهالاسم أو ما يشبهه.
 const MOD_NAME = "مشرف";
@@ -187,7 +187,7 @@ async function guard(env, o, user, room, text, now, optional) {
   if (LINK.test(text)) { await ev(env, "blocked-link", user.id, room, text); return fail(o, "الروابط ممنوعة بالغرفة.", 422, {code: "link"}); }
   if (PHONE.test(ascii(text))) { await ev(env, "blocked-phone", user.id, room, "رقم تلفون"); return fail(o, "ممنوع نشر أرقام التلفون.", 422, {code: "phone"}); }
   const last = await env.DB.prepare("SELECT text,ts FROM msgs WHERE uid=? ORDER BY id DESC LIMIT 1").bind(user.id).first();
-  if (last && now - last.ts < MIN_GAP_MS) return fail(o, "شوي شوي، انتظر ثانيتين.", 429);
+  if (last && now - last.ts < MIN_GAP_MS) return fail(o, "شوي شوي، انتظر ثانية.", 429);
   if (text && last && last.text === text && now - last.ts < 60000) return fail(o, "نفس الرسالة توّك كاتبها.", 429);
   const n = (await env.DB.prepare("SELECT COUNT(*) n FROM msgs WHERE uid=? AND ts>?").bind(user.id, now - 60000).first()).n;
   if (n >= PER_MIN) return fail(o, "رسائل وايد بالدقيقة، هدّي شوي.", 429);
