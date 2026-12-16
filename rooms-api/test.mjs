@@ -142,6 +142,25 @@ ok((await call(R, {token: TA})).j.pinned === null, "deleted pinned message disap
 // أونلاين لكل مادة
 const ol = await call("/rooms/online", {token: TA}); ok(ol.s === 200 && ol.j.rooms.BB293 >= 1 && !("mod" in ol.j.rooms), "online per room");
 ok((await call("/rooms/online", {})).s === 401, "online per room needs login");
+// مشرفين متعددين (كل واحد باسم ورمز خاص)
+ok((await call("/admin/act", {method: "POST", body: {a: "mod-add", name: "أحمد"}})).s === 401, "mod-add needs admin key");
+ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "mod-add", name: "ا"}})).s === 400, "mod-add short name refused");
+const ma = await call("/admin/act", {method: "POST", admin: KEY, body: {a: "mod-add", name: "أحمد"}});
+ok(ma.s === 200 && /^[A-Z2-9]{10}$/.test(ma.j.code) && ma.j.id, "mod-add returns one-time code");
+const jm = await call("/join", {method: "POST", ipaddr: "6.6.8.1", body: {modkey: ma.j.code.toLowerCase()}}); const TM2 = jm.j.token;
+ok(jm.s === 200 && jm.j.user.mod === true && jm.j.user.name === "مشرف أحمد" && TM2 && TM2 !== TM, "sub-mod logs in with own code (case-insensitive)");
+NO_GAP(); const m2p = await call(R, {method: "POST", token: TM2, body: {text: "أنا مشرف أحمد، اسألوا"}});
+const m2v = (await call(R, {token: TA})).j.msgs.find(x => x.id === m2p.j.id);
+ok(m2v && m2v.kind === "mod" && m2v.name === "مشرف أحمد", "sub-mod message shows his name");
+ok((await call("/mod/act", {method: "POST", token: TM2, body: {a: "del", id: m2p.j.id}})).j.ok, "sub-mod has powers");
+ok((await call("/mod/act", {method: "POST", token: TM2, body: {a: "ban", uid: ml.j.user.id}})).s === 400, "sub-mod cannot ban main mod");
+ok((await call("/admin/mods", {admin: KEY})).j.mods.some(x => x.id === ma.j.id && x.name === "أحمد" && x.active === 1), "admin lists mods");
+ok(!(await call("/admin/users?q=" + encodeURIComponent("أحمد"), {admin: KEY})).j.users.some(u => String(u.phone).startsWith("mod")), "sub-mods hidden from students list");
+ok((await call("/admin/stats", {admin: KEY})).j.users === (await call("/admin/stats", {admin: KEY})).j.users, "stats still fine");
+ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "mod-del", id: ma.j.id}})).j.ok, "mod-del revokes");
+ok((await call("/me", {token: TM2})).s === 401, "revoked mod token stops working");
+ok((await call("/join", {method: "POST", ipaddr: "6.6.8.2", body: {modkey: ma.j.code}})).s === 401, "revoked mod code refused");
+ok((await call("/me", {token: TM})).j.user.mod === true, "main mod unaffected");
 // حذف رسالة يطلع للعميل
 const t0 = Date.now() - 1;
 ok((await call("/admin/act", {method: "POST", admin: KEY, body: {a: "del", id: m3.j.id}})).j.ok, "admin delete");

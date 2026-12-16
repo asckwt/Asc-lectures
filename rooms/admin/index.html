@@ -47,10 +47,10 @@ input,select{font:inherit;color:var(--fg);background:var(--field);border:1.5px s
 </style></head><body>
 <header><div class="r"><h1>داشبورد غرف المراجعة</h1><span class="mute" id="upd" style="color:#cfcdf0"></span><button class="b" id="out" hidden>خروج</button></div>
 <div class="tabs" id="tabs" role="tablist" hidden>
- <button role="tab" data-t="ov" aria-selected="true">نظرة عامة</button><button role="tab" data-t="al" aria-selected="false">تنبيهات <span class="bd" id="bal" hidden></span></button><button role="tab" data-t="lv" aria-selected="false">مباشر</button><button role="tab" data-t="us" aria-selected="false">الطلاب</button></div></header>
+ <button role="tab" data-t="ov" aria-selected="true">نظرة عامة</button><button role="tab" data-t="al" aria-selected="false">تنبيهات <span class="bd" id="bal" hidden></span></button><button role="tab" data-t="lv" aria-selected="false">مباشر</button><button role="tab" data-t="us" aria-selected="false">الطلاب</button><button role="tab" data-t="md" aria-selected="false">المشرفين</button></div></header>
 <main>
  <div class="login" id="login"><h2>دخول الإدارة</h2><input type="password" id="key" placeholder="مفتاح الإدارة" autocomplete="current-password" dir="ltr"><button class="b n" id="go" style="font-size:15px;padding:8px 22px">ادخل</button><div class="err" id="lerr"></div></div>
- <section id="ov" hidden></section><section id="al" hidden></section><section id="lv" hidden></section><section id="us" hidden></section>
+ <section id="ov" hidden></section><section id="al" hidden></section><section id="lv" hidden></section><section id="us" hidden></section><section id="md" hidden></section>
 </main>
 <script>
 const API=(()=>{const d="https://asc-rooms.m7mdaltalab.workers.dev";try{const u=new URLSearchParams(location.search).get("api");if(u&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[\w\/-]*)?$/.test(u))return u.replace(/\/$/,"")}catch(e){}return d})();
@@ -73,7 +73,7 @@ function attEl(a){
  afile(a.id).then(u=>{const im=h("img",{src:u,alt:a.n,onclick:()=>window.open(u,"_blank")});w.replaceWith(im)}).catch(()=>{w.textContent="الصورة ما انفتحت (انحذفت أو انتهت)"});
  return box;
 }
-function logout(m){KEY="";try{sessionStorage.removeItem("rk")}catch(e){}$("login").hidden=false;$("tabs").hidden=true;$("out").hidden=true;["ov","al","lv","us"].forEach(i=>$(i).hidden=true);$("lerr").textContent=m||"";clearInterval(tm)}
+function logout(m){KEY="";try{sessionStorage.removeItem("rk")}catch(e){}$("login").hidden=false;$("tabs").hidden=true;$("out").hidden=true;["ov","al","lv","us","md"].forEach(i=>$(i).hidden=true);$("lerr").textContent=m||"";clearInterval(tm)}
 let tab="ov",tm=null;
 async function enter(){
  $("lerr").textContent="";
@@ -83,11 +83,11 @@ async function enter(){
 }
 $("go").onclick=()=>{KEY=$("key").value.trim();if(KEY)enter()};$("key").onkeydown=e=>{if(e.key==="Enter")$("go").click()};$("out").onclick=()=>logout();
 $("tabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(b)show(b.dataset.t)};
-function show(t){tab=t;[...$("tabs").querySelectorAll("button")].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));["ov","al","lv","us"].forEach(i=>$(i).hidden=i!==t);load()}
+function show(t){tab=t;[...$("tabs").querySelectorAll("button")].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));["ov","al","lv","us","md"].forEach(i=>$(i).hidden=i!==t);load()}
 const act=(label,body,{cls="",confirm=false}={})=>{const b=h("button",{class:"b "+cls,type:"button"},label);let armed=false;
  b.onclick=async()=>{if(confirm&&!armed){armed=true;b.classList.add("arm");b.textContent="تأكيد؟";setTimeout(()=>{armed=false;b.classList.remove("arm");b.textContent=label},3000);return}
   b.disabled=true;try{await api("/admin/act",body);load()}catch(e){b.textContent="فشل"}};return b};
-function load(){({ov:loadOv,al:loadAl,lv:loadLv,us:loadUs})[tab]().catch(()=>{});badges()}
+function load(){({ov:loadOv,al:loadAl,lv:loadLv,us:loadUs,md:loadMd})[tab]().catch(()=>{});badges()}
 async function badges(){try{const s=await api("/admin/stats");const n=s.openFlags+s.openReports+s.openTakeovers;$("bal").hidden=!n;$("bal").textContent=n}catch(e){}}
 // ---------- نظرة عامة
 async function loadOv(){
@@ -149,6 +149,26 @@ async function loadUs(){
   return h("tr",null,h("td",null,h("b",null,u.name)),h("td",null,h("span",{class:"ltr"},u.phone)),h("td",null,ago(u.last_seen)),h("td",null,u.room?h("span",{class:"tag"},u.room):"—"),h("td",null,u.flags||0),
    h("td",null,u.banned?h("span",{class:"tag r"},"موقوف"):muted?h("span",{class:"tag w"},"مكتوم"):u.free?h("span",{class:"tag"},"بانتظار جهاز"):h("span",{class:"tag"},"فعّال")),
    h("td",null,muted?act("فك الكتم",{a:"unmute",uid:u.id}):act("كتم ساعة",{a:"mute",uid:u.id,mins:60}),u.banned?act("فك الحظر",{a:"unban",uid:u.id}):act("حظر",{a:"ban",uid:u.id},{cls:"d",confirm:true}),act("صفّر الرقم",{a:"reset",uid:u.id},{cls:"n",confirm:true}),act("امسح رسائله",{a:"purge",uid:u.id},{cls:"d",confirm:true})))}))));
+}
+// ---------- المشرفين
+let mdInit=false;
+async function loadMd(){
+ const box=$("md");
+ if(!mdInit){mdInit=true;
+  const nm=h("input",{type:"text",placeholder:"اسم المشرف (مثال: أحمد)",maxlength:"20",style:"width:220px"});
+  const msg=h("span",{class:"mute",id:"mdmsg"});
+  const add=async()=>{const n=nm.value.trim();if(n.length<2){msg.textContent="اكتب الاسم (حرفين أو أكثر).";return}
+   try{const r=await api("/admin/act",{a:"mod-add",name:n});nm.value="";msg.textContent="";
+    const code=h("b",{class:"ltr",style:"font-size:22px;letter-spacing:2px;user-select:all"},r.code);
+    const cp=h("button",{class:"b n",type:"button"},"انسخ");cp.onclick=async()=>{try{await navigator.clipboard.writeText(r.code);cp.textContent="اننسخ ✓"}catch(e){cp.textContent="حدده وانسخه"}};
+    const cl=h("button",{class:"b",type:"button"},"تم");cl.onclick=()=>$("mcode").replaceChildren();
+    $("mcode").replaceChildren(h("div",{class:"card",style:"border:2px solid var(--yellow)"},h("div",null,"رمز دخول المشرف «"+n+"» — يظهر لك مرة وحدة بس، انسخه وسلّمه له:"),h("div",{style:"margin:8px 0"},code),h("div",{class:"mute"},"يدخل من صفحة الغرف بزر «دخول المشرف» ويكتب الرمز."),h("div",{style:"margin-top:8px"},cp," ",cl)));
+    load()}catch(e){msg.textContent="ما انضاف: "+(e.message||"خطأ")}};
+  nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
+  box.append(h("div",{class:"bar2"},nm,h("button",{class:"b g",type:"button",onclick:add},"أضف مشرف"),msg),h("div",{id:"mcode"}),h("div",{class:"card",id:"mt"}),h("div",{class:"mute",style:"margin-top:8px"},"أنت تدخل بمفتاح الإدارة كمشرف رئيسي باسم «مشرف». كل مشرف يطلع للطلاب باسمه، وتوقف أي واحد لحاله."));
+ }
+ const d=await api("/admin/mods");
+ $("mt").replaceChildren(d.mods.length?h("table",null,h("thead",null,h("tr",null,["المشرف","أضيف","آخر ظهور","الحالة",""].map(x=>h("th",null,x)))),h("tbody",null,d.mods.map(m=>h("tr",null,h("td",null,h("b",null,"مشرف "+m.name)),h("td",null,ago(m.created)),h("td",null,ago(m.last_seen)),h("td",null,m.active?h("span",{class:"tag"},"فعّال"):h("span",{class:"tag r"},"موقوف")),h("td",null,m.active?act("إيقاف",{a:"mod-del",id:m.id},{cls:"d",confirm:true}):null))))):h("div",{class:"mute"},"ما أضفت مشرفين بعد."));
 }
 if(KEY)enter();
 </script></body></html>
