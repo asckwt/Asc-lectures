@@ -57,7 +57,7 @@ body.chatting .page{display:none}
 #chat{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;max-width:760px;width:100%;margin:0 auto}
 .rh{display:flex;align-items:center;gap:8px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:var(--surface);border-bottom:1px solid var(--line);flex:none}
 .rh .t{flex:1;min-width:0}.rh .t b{font:800 16px var(--f);direction:ltr;display:inline-block}.rh .t small{display:block;color:var(--muted);font-size:12.5px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font:700 13px var(--f);padding:5px 10px;cursor:pointer}
+.pk{display:flex;align-items:center;justify-content:space-between;gap:8px}.pk h2{margin:0}.mini.arm{background:#e5484d;color:#fff;border-color:#e5484d}.mini{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font:700 13px var(--f);padding:5px 10px;cursor:pointer}
 .rl{padding:8px max(14px,env(safe-area-inset-right));background:var(--soft);font-size:13.5px;color:var(--muted);flex:none}
 .rl ul{margin:4px 0 0;padding-inline-start:20px}
 #msgs{flex:1;overflow-y:auto;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;min-height:0}
@@ -117,7 +117,7 @@ body.chatting .page{display:none}
  </section>
 
  <section id="pick" hidden>
-  <h2>أي مادة تراجع؟</h2>
+  <div class="pk"><h2>أي مادة تراجع؟</h2><button class="mini" id="lout" type="button">تسجيل خروج</button></div>
   <p class="lead">اختر غرفة مادتك وراجع مع زملائك.</p>
   <div class="grp" id="grp"><button data-g="all" aria-pressed="true">كل المواد</button><button data-g="acc" aria-pressed="false">المحاسبة</button><button data-g="mgt" aria-pressed="false">الإدارة</button></div>
   <input type="search" id="ps" placeholder="ابحث بالكود أو الاسم، مثال: BB293" aria-label="بحث عن مادة">
@@ -166,11 +166,11 @@ $("jf").addEventListener("submit",async e=>{
  if(!$("jc").checked)return $("je").textContent="لازم توافق على القواعد.";
  $("jb").disabled=true;
  try{
-  const r=await api("/join",{method:"POST",body:{name:n,phone:p,token:token||undefined}});
+  const r=await api("/join",{method:"POST",body:{name:n,phone:p,token:token||ls.get("asc-rooms-dev")||undefined}});
   if(!r.ok){
    $("je").innerHTML="";const t=document.createElement("span");t.textContent=r.data.error||"ما قدرنا ندخلك، جرّب مرة ثانية.";$("je").append(t);
    if(r.data.code==="taken"){const a=document.createElement("a");a.href="https://wa.me/96596050709";a.textContent=" راسلنا واتساب";a.style.marginInlineStart="6px";$("je").append(a)}
-  }else{token=r.data.token;me=r.data.user;ls.set("asc-rooms-token",token);ls.set("asc-rooms-name",me.name);afterAuth()}
+  }else{token=r.data.token;me=r.data.user;ls.set("asc-rooms-token",token);ls.set("asc-rooms-dev",token);ls.set("asc-rooms-name",me.name);afterAuth()}
  }catch(err){$("je").textContent="ما وصلنا للسيرفر، تأكد من الإنترنت."}
  $("jb").disabled=false;
 });
@@ -183,7 +183,7 @@ $("mkf").addEventListener("submit",async e=>{
  }catch(err){$("mke").textContent="ما وصلنا للسيرفر."}
  $("mkg").disabled=false;
 });
-function afterAuth(){const c=(new URLSearchParams(location.search).get("c")||location.hash.slice(1)||ls.get("asc-rooms-room")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c);else toPick()}
+function afterAuth(){const c=(new URLSearchParams(location.search).get("c")||location.hash.slice(1)||ls.get("asc-rooms-room")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c,"init");else toPick(true)}
 // ---------- اختيار المادة
 let grp="all",onl={},onlT=null;
 async function loadOnl(){try{const r=await api("/rooms/online");if(r.ok){onl=r.data.rooms||{};if(!$("pick").hidden)renderList()}}catch(e){}}
@@ -193,14 +193,14 @@ function renderList(){
   const b=document.createElement("button");b.type="button";b.className="rm";const k=document.createElement("b");k.textContent=c;const s=document.createElement("span");s.textContent=n;b.append(k,s);const oc=onl[c];if(oc){const g=document.createElement("em");g.className="on";g.style.fontStyle="normal";g.textContent="🟢 "+oc+" أونلاين";b.append(g)}b.onclick=()=>enter(c);box.append(b)});
  if(!box.children.length){const p=document.createElement("p");p.className="lead";p.textContent="ما لقينا مادة بهالاسم.";box.append(p)}
 }
-function toPick(){stop();room=null;clearReply();view("pick");history.replaceState(null,"",location.pathname);renderList();loadOnl();clearInterval(onlT);onlT=setInterval(()=>{if(!$("pick").hidden&&!document.hidden)loadOnl()},15000)}
+function toPick(nopush){const was=room;stop();room=null;clearReply();view("pick");if(!nopush){if(was!==null)history.pushState({p:1},"",location.pathname);else history.replaceState(null,"",location.pathname)}renderList();loadOnl();clearInterval(onlT);onlT=setInterval(()=>{if(!$("pick").hidden&&!document.hidden)loadOnl()},15000)}
 $("ps").addEventListener("input",renderList);
 $("grp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;grp=b.dataset.g;[...$("grp").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList()});
 // ---------- الغرفة
 const KW=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kuwait"});
 const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 38%)`};
-function enter(c){
- room=c;lastId=0;dt=0;seen=new Map();fails=0;ls.set("asc-rooms-room",c);history.replaceState(null,"","?c="+c);
+function enter(c,nopush){
+ room=c;lastId=0;dt=0;seen=new Map();fails=0;ls.set("asc-rooms-room",c);if(nopush==="init")history.replaceState({r:c},"","?c="+c);else if(!nopush)history.pushState({r:c},"","?c="+c);
  const info=COURSES.find(x=>x[0]===c);$("rc").textContent=c;$("rn").textContent=info?info[1]:"";$("ttl").textContent=(me&&me.mod?"🛡️ ":"")+"معسكر "+c;
  renderExs(c);clearInterval(onlT);clearReply();$("pinb").hidden=true;$("msgs").innerHTML="";$("newb").hidden=true;$("cerr").textContent="";view("chat");
  const sys=document.createElement("div");sys.className="sys";sys.id="empty";sys.textContent="جاري تحميل الرسائل…";$("msgs").append(sys);
@@ -344,7 +344,13 @@ async function send(){
  }catch(e){cerr("ما وصلنا للسيرفر، جرّب مرة ثانية.")}
  sending=false;$("sb").disabled=false;$("clip").disabled=false;$("sb").textContent="أرسل";
 }
-$("rchg").onclick=toPick;
+$("rchg").onclick=()=>toPick();
+addEventListener("popstate",()=>{if(!me)return;const c=(new URLSearchParams(location.search).get("c")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c,true);else if(room!==null)toPick(true)});
+let loArm=false,loT=0;
+$("lout").onclick=()=>{const b=$("lout");if(!loArm){loArm=true;b.classList.add("arm");b.textContent="تأكيد الخروج؟";loT=setTimeout(()=>{loArm=false;b.classList.remove("arm");b.textContent="تسجيل خروج"},3500);return}
+ clearTimeout(loT);loArm=false;b.classList.remove("arm");b.textContent="تسجيل خروج";
+ const wasMod=!!(me&&me.mod);stop();clearInterval(onlT);token="";me=null;room=null;ls.del("asc-rooms-token");ls.del("asc-rooms-room");if(wasMod)ls.del("asc-rooms-dev");
+ history.replaceState(null,"",location.pathname);toJoin("طلعت من حسابك. ترجع بنفس الاسم والرقم من هالجهاز بأي وقت.")};
 $("rrules").onclick=()=>{$("rl").hidden=!$("rl").hidden};
 // ---------- البداية
 (async()=>{
