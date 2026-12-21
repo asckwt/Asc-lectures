@@ -2455,17 +2455,10 @@ document.addEventListener("click", e => {
   else if (/\/c\/[a-z0-9]+\/$/.test(h)) track("course_page", {course: h.split("/c/")[1].replace("/", "").toUpperCase()});
 });
 
-/* ===== تثبيت الموقع على الجوال ===== */
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-let installEv;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; if (!standalone) $("install").classList.add("on"); });
-$("install-b").onclick = async () => { if (!installEv) return; installEv.prompt(); const r = await installEv.userChoice; track("pwa_install", {outcome: r.outcome}); installEv = null; $("install").classList.remove("on"); };
-if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
-  $("install-t").textContent = "من سفاري اضغط زر المشاركة ⬆️ وبعدها «إضافة إلى الشاشة الرئيسية».";
-  $("install-b").hidden = true; $("install").classList.add("on");
-}
+/* ===== تثبيت الموقع كتطبيق (آيفون وآيباد وماك وأندرويد) ===== */
+addEventListener("load", () => ascInstall($("install"), $("install-t"), $("install-b"), track));
 </script>
+<script src="pwa-install.js"></script>
 <script src="plans.js"></script>
 
 </body></html>
