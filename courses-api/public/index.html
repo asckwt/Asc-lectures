@@ -16,7 +16,7 @@ body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.7 "IBM Plex Sa
 h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.4}
 .wrap{max-width:980px;margin:0 auto;padding-block:20px 56px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px}
-.brand{font-family:Alexandria,sans-serif;font-weight:700;color:var(--navy);font-size:18px;text-decoration:none}
+.brand{white-space:nowrap;font-family:Alexandria,sans-serif;font-weight:700;color:var(--navy);font-size:18px;text-decoration:none}
 .who{font-size:14px;color:var(--grey);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,32px)}
 .hero{background:var(--navy);color:#fff;border:0}
@@ -54,6 +54,18 @@ input:focus{outline:3px solid #cfc9ff;border-color:var(--navy)}
 .wm{position:absolute;inset:auto auto 14px 14px;color:#fff;opacity:.35;font-size:13px;direction:ltr;pointer-events:none}
 .banner{background:#fff7d6;border:1px solid var(--yellow);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
 a{color:var(--navy)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:14px}
+.opt{display:block;position:relative;background:#ffffff14;border:1.5px solid #ffffff55;border-radius:14px;padding:12px 14px;cursor:pointer;color:#fff;margin:0;font-weight:500}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.opt.on{background:#fff;color:var(--ink);border-color:var(--yellow);box-shadow:0 0 0 3px var(--yellow)}
+.opt b{display:block;font-size:15px}.opt .p{font:700 20px Alexandria,sans-serif}.opt small{display:block;opacity:.8}
+.opt:focus-within{outline:3px solid var(--turq)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sum:first-child{border-top:0}.sum.tot{font-weight:700;font-size:18px}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer;font-weight:400}
+.choice.on{border-color:var(--navy);background:#f1efff}.choice input{width:auto;margin-top:6px;accent-color:var(--navy)}
+.warn{background:#ffe9e6;border:1px solid #f1b2aa;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+nav.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
 @media (max-width:420px){.code input{width:40px;height:50px}}
 </style>
 </head>
@@ -76,8 +88,14 @@ async function api(path,opt={}){
 }
 const app=document.getElementById("app"),who=document.getElementById("who");
 const show=(...n)=>{app.replaceChildren(...n);window.scrollTo(0,0)};
+const cartGet=()=>{try{const a=JSON.parse(sessionStorage.getItem("asc_cart")||"[]");return Array.isArray(a)?a:[]}catch{return[]}};
+const cartSet=a=>{try{sessionStorage.setItem("asc_cart",JSON.stringify(a))}catch{}};
+const kd=f=>(f/1000).toFixed(3).replace(/\.?0+$/,"")||"0";
+const SC={mid:"الميدتيرم",final:"الفاينل",full:"الكورس كامل"};
+const dayAr=ts=>new Date(ts).toLocaleDateString("ar-KW");
 function renderWho(){who.replaceChildren();if(!me)return;
-  who.append($("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
+  const n=cartGet().length;
+  who.append($("nav",{class:"links"},$("a",{href:"#/my"},"موادي"),n?$("a",{href:"#/cart"},"السلة ("+n+")"):null),$("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
 
 // ------------------------------------------------ الدخول والتسجيل
 function authView(mode="signup"){
@@ -130,29 +148,125 @@ async function home(){
   const list=r.courses;
   if(!list.length)return show($("div",{class:"card hero"},$("h1",{},"موادي"),$("p",{},"ما فيه مواد مفتوحة للحين. ترجع لك الصفحة هنا أول ما تنفتح مادتك.")));
   show($("h1",{style:"margin-bottom:14px"},"المواد"),$("div",{class:"grid"},list.map(c=>$("a",{class:"card",href:"#/c/"+c.code,style:"text-decoration:none;color:inherit"},
-    $("h3",{},c.code),$("p",{style:"margin:4px 0 10px"},c.title),$("span",{class:"tag"+(c.subscribed?" free":"")},c.subscribed?"أنت مشترك":c.price+" د.ك")))));
+    $("h3",{},c.code),$("p",{style:"margin:4px 0 10px"},c.title),$("span",{class:"tag"+(c.subscribed?" free":"")},c.subscribed?(c.owned.mid&&c.owned.final?"أنت مشترك":"مشترك بـ"+(c.owned.mid?"الميدتيرم":"الفاينل")):c.price+" د.ك")))));
 }
 
 // ------------------------------------------------ صفحة المادة
+function payBanner(nodes){
+  const q=new URLSearchParams(location.search).get("pay");
+  if(!q)return;history.replaceState(null,"",location.pathname+location.hash);
+  if(q==="ok"){cartSet([]);renderWho()}
+  nodes.push($("div",{class:"banner"},q==="ok"?"تم الدفع وانفتحت لك المادة. بالتوفيق!":"ما تم الدفع. إذا انخصم منك مبلغ، راسلنا واتساب ونتأكد."));
+}
 async function course(code){
   show($("p",{class:"hint"},"لحظة…"));
   let r;try{r=await api("course?c="+encodeURIComponent(code))}catch(e){return show($("div",{class:"card"},e.status===404?"المادة غير متاحة حالياً.":e.message))}
-  const c=r.course,sub=r.subscribed,nodes=[],payMsg=$("p",{class:"err",role:"alert"}),q=new URLSearchParams(location.search).get("pay");
-  if(q){history.replaceState(null,"",location.pathname+location.hash);nodes.push($("div",{class:"banner"},q==="ok"?"تم الدفع وانفتحت لك المادة. بالتوفيق!":"ما تم الدفع. إذا انخصم منك مبلغ، راسلنا واتساب ونتأكد."))}
+  const c=r.course,o=r.owned,nodes=[],payMsg=$("p",{class:"err",role:"alert"});
+  payBanner(nodes);
   if(r.pay&&r.pay.test)nodes.push($("div",{class:"banner"},"وضع تجربة الدفع: ما ينخصم فلوس حقيقية. استخدم بطاقة تجريبية من ماي فاتورة."));
   if(!c.active)nodes.push($("div",{class:"banner"},"المادة مخفية عن الطلاب (وضع التجربة)."));
-  nodes.push($("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null,
-    $("div",{class:"row",style:"margin-top:16px"},sub?$("span",{class:"tag free"},"أنت مشترك"+(r.subEnds?" حتى "+new Date(r.subEnds).toLocaleDateString("ar-KW"):"")):
-      [$("span",{style:"font-size:22px;font-weight:700"},c.price+" د.ك"),
-      $("button",{class:"btn yellow",disabled:!r.pay.enabled,id:"subbtn",onclick:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";try{const x=await api("pay/start",{body:{course:c.code}});location.href=x.url}catch(er){b.disabled=false;b.textContent="اشترك بالمادة";payMsg.textContent=er.message}}},"اشترك بالمادة"),
-      $("span",{class:"hint",style:"color:#d9d6f5"},r.pay.enabled?"الدفع: كي نت · فيزا · ماستر":"الدفع ما تفعّل للحين")])));
+  const avail=[];
+  if(c.prices.mid>0&&!o.mid)avail.push("mid");
+  if(c.prices.final>0&&!o.final)avail.push("final");
+  if(c.prices.full>0&&!o.mid&&!o.final)avail.push("full");
+  let pick=avail.includes("full")?"full":avail[0]||"";
+  const hero=$("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null);
+  const owned=[o.mid?"الميدتيرم":null,o.final?"الفاينل":null].filter(Boolean);
+  if(owned.length)hero.append($("div",{class:"row",style:"margin-top:14px"},$("span",{class:"tag free"},"أنت مشترك بـ"+owned.join(" و")+(r.subEnds?" حتى "+dayAr(r.subEnds):""))));
+  if(avail.length){
+    const grid=$("div",{class:"opts",role:"radiogroup","aria-label":"اختار اللي تبيه"});
+    const save=c.prices.mid+c.prices.final-c.prices.full;
+    const draw=()=>grid.replaceChildren(...avail.map(k=>{
+      const inp=$("input",{type:"radio",name:"scope",value:k,checked:pick===k,onchange:()=>{pick=k;draw()}});
+      return $("label",{class:"opt"+(pick===k?" on":"")},inp,$("b",{},SC[k]),$("span",{class:"p"},kd(c.prices[k])+" د.ك"),
+        k==="full"&&save>0?$("small",{},"توفّر "+kd(save)+" د.ك"):$("small",{},k==="mid"?"محاضرات وملفات الميدتيرم":"محاضرات وملفات الفاينل"))}));
+    draw();
+    const btn=$("button",{class:"btn yellow",disabled:!r.pay.enabled,onclick:()=>{const cart=cartGet().filter(i=>i.course!==c.code);cart.push({course:c.code,scope:pick});cartSet(cart);renderWho();go("#/cart")}},"أكمل للدفع");
+    hero.append(grid,$("div",{class:"row",style:"margin-top:14px"},btn,$("span",{class:"hint",style:"color:#d9d6f5"},r.pay.enabled?"الدفع: كي نت · فيزا · ماستر · تقدر تضيف مواد ثانية قبل الدفع":"الدفع ما تفعّل للحين")));
+  }else if(!owned.length)hero.append($("p",{style:"margin-top:14px"},"الأسعار ما انحددت للحين."));
   const lec=$("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:6px"},"المحاضرات"));
   if(!r.lectures.length)lec.append($("p",{class:"hint"},"المحاضرات ما انضافت للحين."));
   r.lectures.forEach(l=>{
-    const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},l.minutes?l.minutes+" دقيقة":"")),$("span",{class:"tag"+(l.free?" free":"")},l.free?"مجانية":(l.locked?"للمشتركين":"مفتوحة"))];
+    const lab=l.free?"مجانية":l.locked?"للمشتركين بـ"+SC[l.part]:SC[l.part];
+    const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},(l.free?"":SC[l.part]+" · ")+(l.minutes?l.minutes+" دقيقة":""))),$("span",{class:"tag"+(l.free||!l.locked?" free":"")},lab)];
     lec.append($("div",{class:"lec "+(l.locked?"lock":"open")},l.locked?$("button",{disabled:true,"aria-disabled":"true"},inner):$("button",{onclick:()=>go("#/l/"+l.id)},inner)));
   });
-  nodes.push(payMsg,lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(sub?" — قريباً":" — بعد الاشتراك")))));
+  nodes.push(hero,payMsg,lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(r.subscribed?" — قريباً":" — بعد الاشتراك")))));
+  show(...nodes);
+}
+
+// ------------------------------------------------ السلة والدفع
+async function cart(){
+  let items=cartGet(),code=sessionStorage.getItem("asc_code")||"",n=1,q=null,busy=false;
+  const err=$("p",{class:"err",role:"alert"}),box=$("div");
+  if(!items.length)return show($("div",{class:"card"},$("h2",{},"السلة فاضية"),$("p",{},$("a",{href:"#/"},"اختار مادة"))));
+  const codeIn=$("input",{class:"ltr",value:code,placeholder:"كود الخصم",autocomplete:"off",autocapitalize:"characters"});
+  async function load(){
+    err.textContent="";
+    try{q=await api("pay/quote",{body:{items,code,installments:n}})}
+    catch(e){
+      if(e.code==="discount"){err.textContent=e.message;code="";sessionStorage.removeItem("asc_code");return load()}
+      if(e.code==="noinst"&&n!==1){n=1;return load()}
+      if(e.status===404||e.status===409){items=items.filter(()=>false);cartSet([]);renderWho();return show($("div",{class:"card"},e.message,$("p",{},$("a",{href:"#/"},"ارجع للمواد"))))}
+      q=null;err.textContent=e.message;
+    }
+    draw();
+  }
+  function draw(){
+    box.replaceChildren();if(!q)return;
+    const list=$("div",{class:"card"},$("h2",{style:"margin-bottom:8px"},"سلتك"));
+    q.items.forEach(i=>list.append($("div",{class:"sum"},$("span",{},$("b",{},i.course)," — "+SC[i.scope],$("br"),$("small",{class:"hint"},i.title)),
+      $("span",{class:"row"},kd(i.price)+" د.ك",$("button",{class:"btn alt",style:"padding:2px 10px;min-height:30px",onclick:()=>{items=items.filter(x=>x.course!==i.course);cartSet(items);renderWho();items.length?load():cart()}},"حذف")))));
+    list.append($("p",{},$("a",{href:"#/"},"+ أضف مادة ثانية")));
+    const cd=$("div",{class:"card",style:"margin-top:14px"},$("h3",{},"عندك كود خصم؟"),$("div",{class:"row"},$("div",{style:"flex:1;min-width:160px"},codeIn),$("button",{class:"btn alt",onclick:()=>{code=codeIn.value.trim();code?sessionStorage.setItem("asc_code",code):sessionStorage.removeItem("asc_code");load()}},"طبّق")),
+      q.code?$("p",{class:"hint",style:"color:#0b6b5f"},"انطبق الكود "+q.code):null);
+    const sm=$("div",{class:"card",style:"margin-top:14px"},$("div",{class:"sum"},$("span",{},"المجموع"),$("span",{},kd(q.subtotal)+" د.ك")),
+      q.discount?$("div",{class:"sum"},$("span",{},"الخصم"),$("span",{},kd(q.discount)+" د.ك")):null,
+      $("div",{class:"sum tot"},$("span",{},"الإجمالي"),$("span",{},kd(q.total)+" د.ك")));
+    if(q.offer.allowed){
+      const mk=(v,title,sub)=>{const inp=$("input",{type:"radio",name:"inst",checked:n===v,onchange:()=>{n=v;load()}});return $("label",{class:"choice"+(n===v?" on":"")},inp,$("span",{},$("b",{},title),$("br"),$("small",{class:"hint"},sub)))};
+      const pl=q.offer.plan;
+      sm.append($("h3",{style:"margin-top:16px"},"طريقة الدفع"),mk(1,"دفعة وحدة",kd(q.total)+" د.ك الحين"),
+        mk(q.offer.count,q.offer.count+" دفعات",pl.map((p,i)=>kd(p.amount)+" د.ك "+(i?"بعد "+Math.round((p.dueAt-pl[0].dueAt)/864e5)+" يوم":"الحين")).join(" · ")),
+        $("p",{class:"hint"},"المواد تنفتح كلها بعد الدفعة الأولى. الدفعات الباقية تدفعها من صفحة موادي قبل موعدها."));
+    }
+    const first=q.plan[0]?q.plan[0].amount:0;
+    sm.append($("div",{class:"row",style:"margin-top:16px"},$("button",{class:"btn yellow",id:"paybtn",onclick:pay},q.total===0?"فعّل الاشتراك":"ادفع "+kd(first)+" د.ك")),err,$("p",{class:"hint"},"الدفع عن طريق ماي فاتورة: كي نت · فيزا · ماستر."));
+    box.append(list,cd,sm);
+  }
+  async function pay(e){
+    if(busy)return;busy=true;const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";err.textContent="";
+    try{const x=await api("pay/start",{body:{items,code,installments:n}});location.href=x.url}
+    catch(er){err.textContent=er.message;b.disabled=false;b.textContent="حاول مرة ثانية";busy=false;if(er.code==="discount"||er.code==="noinst")load()}
+  }
+  show($("h1",{style:"margin-bottom:14px"},"إتمام الاشتراك"),box);
+  load();
+}
+
+// ------------------------------------------------ موادي والدفعات
+async function mine(){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("my")}catch(e){return show($("div",{class:"card"},e.message))}
+  const nodes=[];payBanner(nodes);
+  const late=r.orders.flatMap(o=>o.installments).filter(i=>i.overdue);
+  if(late.length)nodes.push($("div",{class:"warn"},"عندك "+(late.length>1?late.length+" دفعات متأخرة":"دفعة متأخرة")+". مواديك للحين مفتوحة، بس سدّدها بأقرب وقت."));
+  nodes.push($("h1",{style:"margin-bottom:14px"},"موادي"));
+  const subs=$("div",{class:"grid"});
+  r.subs.forEach(s=>subs.append($("a",{class:"card",href:"#/c/"+s.course,style:"text-decoration:none;color:inherit"},$("h3",{},s.course),$("p",{style:"margin:4px 0 10px"},s.title),
+    $("div",{class:"row"},s.mid?$("span",{class:"tag free"},"الميدتيرم"):null,s.final?$("span",{class:"tag free"},"الفاينل"):null),$("p",{class:"hint",style:"margin:8px 0 0"},"ينتهي "+dayAr(s.ends)))));
+  nodes.push(r.subs.length?subs:$("div",{class:"card"},"ما اشتركت بأي مادة للحين. ",$("a",{href:"#/"},"شوف المواد")));
+  const pm=$("p",{class:"err",role:"alert"});
+  const open=r.orders.filter(o=>o.installments.length>1);
+  if(open.length){
+    nodes.push($("h2",{style:"margin:22px 0 10px"},"الدفعات"));
+    open.forEach(o=>{
+      const nextId=(o.installments.find(i=>i.status!=="paid")||{}).id;
+      nodes.push($("div",{class:"card",style:"margin-bottom:12px"},$("b",{},o.items.map(i=>i.course+" "+SC[i.scope]).join(" + ")),o.discountCode?$("small",{class:"hint"}," · كود "+o.discountCode):null,
+        ...o.installments.map(i=>$("div",{class:"sum"},$("span",{},"الدفعة "+i.seq+" · "+kd(i.amount)+" د.ك",$("br"),$("small",{class:"hint"},i.status==="paid"?"انسددت "+dayAr(i.paidAt):"موعدها "+dayAr(i.dueAt)+(i.overdue?" (متأخرة)":""))),
+          i.status==="paid"?$("span",{class:"tag free"},"مدفوعة"):i.id===nextId?$("button",{class:"btn"+(i.overdue?" yellow":""),disabled:!r.pay.enabled,onclick:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";try{const x=await api("pay/next",{body:{inst:i.id}});location.href=x.url}catch(er){b.disabled=false;b.textContent="ادفع";pm.textContent=er.message}}},"ادفع"):$("span",{class:"tag"},"لاحقاً")))));
+    });
+    nodes.push(pm);
+  }
   show(...nodes);
 }
 
@@ -179,6 +293,8 @@ async function route(){
   let m;
   if((m=h.match(/^#\/c\/([A-Za-z0-9]{3,12})$/)))return course(m[1].toUpperCase());
   if((m=h.match(/^#\/l\/(\d+)$/)))return lecture(m[1]);
+  if(h==="#/cart")return cart();
+  if(h==="#/my")return mine();
   return home();
 }
 addEventListener("hashchange",route);route();
