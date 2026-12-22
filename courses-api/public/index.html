@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07005E">
+<title>موادي — الطالب الأكاديمي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;--ink:#14123A;--mist:#F5F4FA;--grey:#5D5B78;--line:#E3E1F0;--bad:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.4}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 56px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px}
+.brand{font-family:Alexandria,sans-serif;font-weight:700;color:var(--navy);font-size:18px;text-decoration:none}
+.who{font-size:14px;color:var(--grey);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,32px)}
+.hero{background:var(--navy);color:#fff;border:0}
+.hero p{color:#d9d6f5;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #cfc9ff;border-color:var(--navy)}
+.phone{display:flex;gap:8px;direction:ltr}.phone span{display:flex;align-items:center;padding:0 14px;background:var(--mist);border:1.5px solid var(--line);border-radius:12px;font-weight:600}
+.phone input{direction:ltr;text-align:left}
+.ltr{direction:ltr;text-align:left}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 20px;background:var(--navy);color:#fff;cursor:pointer;min-height:46px}
+.btn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.yellow{background:var(--yellow);color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;background:var(--mist);padding:5px;border-radius:14px;margin-bottom:6px}
+.tabs button{flex:1;font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px;background:transparent;color:var(--grey);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 1px 4px #0001}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1.4em}
+.hint{color:var(--grey);font-size:13px}
+.code{display:flex;gap:8px;direction:ltr;justify-content:center;margin:14px 0}
+.code input{width:46px;height:54px;text-align:center;font-size:22px;font-weight:600;padding:0}
+.lec{display:flex;align-items:center;gap:14px;padding:14px 4px;border-top:1px solid var(--line)}
+.lec:first-child{border-top:0}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center;font-weight:700;color:var(--navy)}
+.lec.open .num{background:var(--turq);color:var(--ink)}
+.lec .t{flex:1;min-width:0}.lec .t b{display:block}.lec .t small{color:var(--grey)}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--mist);color:var(--grey);white-space:nowrap}
+.tag.free{background:#d8f5f1;color:#0b6b5f}
+.lec button{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+.lec.lock button{cursor:default;opacity:.75}
+.soon{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.soon span{background:var(--mist);border:1px dashed var(--line);border-radius:12px;padding:8px 14px;color:var(--grey);font-size:14px}
+.video{position:relative;aspect-ratio:16/9;background:#0d0a3a;border-radius:16px;overflow:hidden;display:grid;place-items:center;color:#cfcbf5;text-align:center;padding:16px}
+.wm{position:absolute;inset:auto auto 14px 14px;color:#fff;opacity:.35;font-size:13px;direction:ltr;pointer-events:none}
+.banner{background:#fff7d6;border:1px solid var(--yellow);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+a{color:var(--navy)}
+@media (max-width:420px){.code input{width:40px;height:50px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a class="brand" href="#/">الطالب الأكاديمي</a><div class="who" id="who"></div></header>
+  <main id="app" aria-live="polite"></main>
+</div>
+<script>
+(()=>{
+const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v===true)e.setAttribute(n,"");else if(v!==false&&v!=null)e.setAttribute(n,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const store={get(){try{return localStorage.getItem("asc_tok")||""}catch{return""}},set(v){try{v?localStorage.setItem("asc_tok",v):localStorage.removeItem("asc_tok")}catch{}}};
+let me=null;
+async function api(path,opt={}){
+  const h={};if(opt.body)h["Content-Type"]="application/json";const t=store.get();if(t)h.Authorization="Bearer "+t;
+  const r=await fetch("/api/"+path,{method:opt.body?"POST":"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  const j=await r.json().catch(()=>({error:"صار خطأ، جرّب بعد شوي."}));
+  if(!r.ok){const e=new Error(j.error||"صار خطأ");e.status=r.status;e.code=j.code;e.course=j.course;throw e}
+  return j;
+}
+const app=document.getElementById("app"),who=document.getElementById("who");
+const show=(...n)=>{app.replaceChildren(...n);window.scrollTo(0,0)};
+function renderWho(){who.replaceChildren();if(!me)return;
+  who.append($("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
+
+// ------------------------------------------------ الدخول والتسجيل
+function authView(mode="signup"){
+  let step=mode,email="",busy=false;
+  const err=$("p",{class:"err",role:"alert"});
+  const box=$("div",{class:"card"});
+  const f={first:$("input",{autocomplete:"given-name",required:true}),last:$("input",{autocomplete:"family-name",required:true}),
+    email:$("input",{type:"email",class:"ltr",autocomplete:"email",inputmode:"email",required:true}),
+    phone:$("input",{inputmode:"numeric",autocomplete:"tel-national",maxlength:"8",placeholder:"55512345"})};
+  const codeBoxes=[...Array(6)].map((_,i)=>$("input",{inputmode:"numeric",maxlength:"1",autocomplete:i?"off":"one-time-code","aria-label":"الرقم "+(i+1)}));
+  codeBoxes.forEach((b,i)=>{b.addEventListener("input",()=>{b.value=b.value.replace(/\D/g,"").slice(-1);if(b.value&&codeBoxes[i+1])codeBoxes[i+1].focus()});b.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!b.value&&codeBoxes[i-1])codeBoxes[i-1].focus()});
+    b.addEventListener("paste",e=>{const d=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,6);if(d.length>1){e.preventDefault();d.split("").forEach((c,j)=>codeBoxes[j]&&(codeBoxes[j].value=c));codeBoxes[Math.min(d.length,5)].focus()}})});
+  function draw(){
+    err.textContent="";box.replaceChildren();
+    if(step==="code"){
+      box.append($("h2",{},"اكتب الكود"),$("p",{class:"hint"},"أرسلنا كود من 6 أرقام على "+email+". صالح 10 دقايق."),$("div",{class:"code"},codeBoxes),
+        $("div",{class:"row"},$("button",{class:"btn",onclick:verify},"تأكيد ودخول"),$("button",{class:"btn alt",onclick:()=>{step=mode0;draw()}},"غيّر الإيميل")),err);
+      setTimeout(()=>codeBoxes[0].focus(),50);return}
+    const t=$("div",{class:"tabs",role:"tablist"},["signup","login"].map(m=>$("button",{role:"tab","aria-selected":String(step===m),onclick:()=>{step=m;mode0=m;draw()}},m==="signup"?"تسجيل جديد":"دخول")));
+    box.append(t);
+    if(step==="signup")box.append($("div",{class:"grid"},$("div",{},$("label",{},"الاسم الأول"),f.first),$("div",{},$("label",{},"اسم العائلة"),f.last)),
+      $("label",{},"الإيميل"),f.email,$("label",{},"رقم الجوال (كويتي)"),$("div",{class:"phone"},$("span",{},"+965"),f.phone),
+      $("p",{class:"hint"},"اكتب 8 أرقام بدون +965. نستخدمه للتواصل معك بخصوص اشتراكك فقط."));
+    else box.append($("label",{},"الإيميل"),f.email);
+    box.append($("div",{class:"row",style:"margin-top:18px"},$("button",{class:"btn",id:"go",onclick:start},step==="signup"?"أنشئ الحساب":"أرسل الكود")),err,
+      $("p",{class:"hint"},"بدون كلمة سر: نرسل لك كود على إيميلك كل ما دخلت."));
+  }
+  let mode0=mode;
+  async function start(){
+    if(busy)return;busy=true;err.textContent="";
+    try{
+      email=f.email.value.trim().toLowerCase();
+      const body={email,mode:step};if(step==="signup")Object.assign(body,{first:f.first.value,last:f.last.value,phone:f.phone.value});
+      const r=await api("auth/start",{body});mode0=step;step="code";draw();
+      if(r.devCode){const n=$("div",{class:"banner"},"وضع التجربة: الكود ",$("b",{},r.devCode));box.prepend(n);r.devCode.split("").forEach((c,i)=>codeBoxes[i].value=c)}
+    }catch(e){err.textContent=e.message;if(e.code==="exists"){step="login";mode0="login";setTimeout(draw,1200)}}finally{busy=false}
+  }
+  async function verify(){
+    if(busy)return;busy=true;err.textContent="";
+    try{const r=await api("auth/verify",{body:{email,code:codeBoxes.map(b=>b.value).join("")}});store.set(r.token);me=r.user;renderWho();const back=sessionStorage.getItem("asc_back");go(back||"#/")}
+    catch(e){err.textContent=e.message;if(e.code==="expired"||e.code==="tries"){step=mode0;setTimeout(draw,1500)}}finally{busy=false}
+  }
+  draw();return box;
+}
+
+// ------------------------------------------------ قائمة المواد
+async function home(){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("courses")}catch(e){return show($("div",{class:"card"},e.message))}
+  const list=r.courses;
+  if(!list.length)return show($("div",{class:"card hero"},$("h1",{},"موادي"),$("p",{},"ما فيه مواد مفتوحة للحين. ترجع لك الصفحة هنا أول ما تنفتح مادتك.")));
+  show($("h1",{style:"margin-bottom:14px"},"المواد"),$("div",{class:"grid"},list.map(c=>$("a",{class:"card",href:"#/c/"+c.code,style:"text-decoration:none;color:inherit"},
+    $("h3",{},c.code),$("p",{style:"margin:4px 0 10px"},c.title),$("span",{class:"tag"+(c.subscribed?" free":"")},c.subscribed?"أنت مشترك":c.price+" د.ك")))));
+}
+
+// ------------------------------------------------ صفحة المادة
+async function course(code){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("course?c="+encodeURIComponent(code))}catch(e){return show($("div",{class:"card"},e.status===404?"المادة غير متاحة حالياً.":e.message))}
+  const c=r.course,sub=r.subscribed,nodes=[];
+  if(!c.active)nodes.push($("div",{class:"banner"},"المادة مخفية عن الطلاب (وضع التجربة)."));
+  nodes.push($("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null,
+    $("div",{class:"row",style:"margin-top:16px"},sub?$("span",{class:"tag free"},"أنت مشترك"+(r.subEnds?" حتى "+new Date(r.subEnds).toLocaleDateString("ar-KW"):"")):
+      [$("span",{style:"font-size:22px;font-weight:700"},c.price+" د.ك"),$("button",{class:"btn yellow",disabled:true,title:"الدفع ما تفعّل للحين"},"اشترك بالمادة"),$("span",{class:"hint",style:"color:#d9d6f5"},"الدفع يتفعّل بعد التجربة")])));
+  const lec=$("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:6px"},"المحاضرات"));
+  if(!r.lectures.length)lec.append($("p",{class:"hint"},"المحاضرات ما انضافت للحين."));
+  r.lectures.forEach(l=>{
+    const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},l.minutes?l.minutes+" دقيقة":"")),$("span",{class:"tag"+(l.free?" free":"")},l.free?"مجانية":(l.locked?"للمشتركين":"مفتوحة"))];
+    lec.append($("div",{class:"lec "+(l.locked?"lock":"open")},l.locked?$("button",{disabled:true,"aria-disabled":"true"},inner):$("button",{onclick:()=>go("#/l/"+l.id)},inner)));
+  });
+  nodes.push(lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(sub?" — قريباً":" — بعد الاشتراك")))));
+  show(...nodes);
+}
+
+// ------------------------------------------------ المحاضرة
+async function lecture(id){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("lecture?id="+id)}catch(e){
+    if(e.code==="login"){sessionStorage.setItem("asc_back",location.hash);return go("#/login")}
+    return show($("div",{class:"card"},e.message,e.code==="subscribe"?$("p",{},$("a",{href:"#/c/"+(e.course||"")},"ارجع لصفحة المادة")):null))}
+  const l=r.lecture,w=me?(me.first+" "+me.last+" · ••"+String(me.phone).slice(-2)):"";
+  show($("p",{},$("a",{href:"#/c/"+l.course},"← "+l.course)),$("h1",{style:"margin:8px 0 14px"},"المحاضرة "+l.n+": "+l.title),
+    $("div",{class:"video"},$("div",{},r.video.ready?"الفيديو جاهز":"الفيديو ما انرفع للحين","\n",$("div",{class:"hint",style:"color:#9c98d6"},"المرحلة القادمة: مشغّل محمي بعلامة باسمك")),$("span",{class:"wm"},w)));
+}
+
+// ------------------------------------------------ التوجيه
+function go(h){if(location.hash===h)route();else location.hash=h}
+async function route(){
+  const h=location.hash||"#/";
+  if(!me&&store.get()){try{me=(await api("me")).user}catch{store.set("")}}
+  renderWho();
+  if(h==="#/login"){if(me)return go("#/");return show(authView("signup"))}
+  if(!me&&h!=="#/"){sessionStorage.setItem("asc_back",h);return go("#/login")}
+  if(!me)return go("#/login");
+  let m;
+  if((m=h.match(/^#\/c\/([A-Za-z0-9]{3,12})$/)))return course(m[1].toUpperCase());
+  if((m=h.match(/^#\/l\/(\d+)$/)))return lecture(m[1]);
+  return home();
+}
+addEventListener("hashchange",route);route();
+})();
+</script>
+</body>
+</html>
