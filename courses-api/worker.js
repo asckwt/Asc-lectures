@@ -150,7 +150,7 @@ async function courseOne(env, o, user, admin, code) {
   if (!c) return fail(o, "المادة مو موجودة.", 404);
   const lec = (await env.DB.prepare("SELECT id,n,title,minutes,free,files_note FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
   const sub = user ? await activeSub(env, user.id, code) : null;
-  return reply(o, {course: pubCourse(c), subscribed: !!sub, subEnds: sub ? sub.ends : 0,
+  return reply(o, {course: pubCourse(c), pay: payInfo(env), subscribed: !!sub, subEnds: sub ? sub.ends : 0,
     lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, locked: !l.free && !sub}))});
 }
 async function lectureOne(env, o, user, admin, id) {
@@ -165,6 +165,63 @@ async function lectureOne(env, o, user, admin, id) {
   if (user) await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), user.id).run();
   // المرحلة 1: بدون فيديو حقيقي. المرحلة 3 تصدر هنا رابط Stream موقّع ومؤقت.
   return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note}, video: {ready: !!l.video_ref}});
+}
+
+
+// ---------------------------------------------------------------- الدفع (MyFatoorah)
+// MYFATOORAH_TOKEN سر يحطه صاحب الموقع بنفسه. MYFATOORAH_API_URL ما نحطه = سيرفر التجربة (apitest) ولا أحد يدفع فلوس حقيقية.
+// للتشغيل الحقيقي: MYFATOORAH_API_URL=https://api.myfatoorah.com + مفتاح حقيقي. الاشتراك يتفعّل فقط بعد ما نسأل ماي فاتورة مباشرة ونتأكد إن الفاتورة Paid وبنفس المبلغ.
+const payApi = env => String(env.MYFATOORAH_API_URL || "https://apitest.myfatoorah.com").replace(/\/$/, "");
+const payTest = env => /apitest|apidemo|demo\./.test(payApi(env));
+const payInfo = env => ({enabled: !!env.MYFATOORAH_TOKEN, test: payTest(env)});
+async function mf(env, path, body) {
+  const r = await fetch(payApi(env) + path, {method: "POST", headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.IsSuccess === false || !j.Data) { console.error("mf", path, r.status, JSON.stringify(j).slice(0, 300)); throw new Error("pay"); }
+  return j.Data;
+}
+async function payStart(req, env, o, user, ip, origin) {
+  if (!user) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
+  if (!env.MYFATOORAH_TOKEN) return fail(o, "الدفع مو مفعّل للحين.", 503);
+  const b = await readBody(req), code = String(b.course || "").toUpperCase();
+  const c = await visible(env, user, false, code);
+  if (!c) return fail(o, "المادة غير متاحة.", 404);
+  if (await activeSub(env, user.id, code)) return fail(o, "أنت مشترك بهالمادة.", 409);
+  const ends = Date.parse(c.access_until + "T23:59:59+03:00");
+  if (!(c.price_fils > 0) || !(ends > Date.now())) return fail(o, "سعر المادة أو مدتها ما انحددت للحين.", 409);
+  if (!(await bump(env, `pay:${user.id}:${hour()}`, 10))) return fail(o, "محاولات دفع وايد، جرّب بعد شوي.", 429);
+  let d;
+  try {
+    d = await mf(env, "/v2/SendPayment", {NotificationOption: "LNK", InvoiceValue: c.price_fils / 1000, DisplayCurrencyIso: "KWD", CustomerName: `${user.first} ${user.last}`, CustomerEmail: user.email, MobileCountryCode: "+965", CustomerMobile: user.phone,
+      CustomerReference: `${user.id}-${code}`, UserDefinedField: `${user.id}:${code}`, Language: "ar", CallBackUrl: origin + "/api/pay/return", ErrorUrl: origin + "/api/pay/return"});
+  } catch { return fail(o, "ما قدرنا نفتح صفحة الدفع، جرّب بعد شوي.", 502); }
+  await env.DB.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,test,created) VALUES(?,?,?,?,?,?)").bind(user.id, code, c.price_fils, String(d.InvoiceId), payTest(env) ? 1 : 0, Date.now()).run();
+  return reply(o, {url: d.InvoiceURL});
+}
+// المتصفح يرجع هنا من ماي فاتورة. ما نثق بأي شي بالرابط إلا رقم العملية، ونتحقق منها من ماي فاتورة مباشرة.
+async function payReturn(env, url) {
+  const pid = clean(url.searchParams.get("paymentId") || url.searchParams.get("Id"), 60);
+  const go = (course, ok) => new Response(null, {status: 302, headers: {"Location": `${url.origin}/?pay=${ok ? "ok" : "failed"}#/c/${course || ""}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  if (!pid || !env.MYFATOORAH_TOKEN) return go("", false);
+  let d;
+  try { d = await mf(env, "/v2/GetPaymentStatus", {Key: pid, KeyType: "PaymentId"}); } catch { return go("", false); }
+  const p = await env.DB.prepare("SELECT * FROM payments WHERE invoice_id=?").bind(String(d.InvoiceId)).first();
+  if (!p) return go("", false);
+  if (p.status === "paid") return go(p.course, true);
+  const paid = d.InvoiceStatus === "Paid" && Number(d.InvoiceValue) + 0.0005 >= p.amount_fils / 1000;
+  if (!paid) {
+    if (d.InvoiceStatus === "Paid") await ev(env, "pay-underpaid", p.uid, `${p.course} مدفوع ${d.InvoiceValue} والمطلوب ${p.amount_fils / 1000}، payment ${pid}`);
+    const st = d.InvoiceStatus === "Paid" ? "underpaid" : clean(d.InvoiceStatus || "failed", 20).toLowerCase();
+    if (st !== "pending") await env.DB.prepare("UPDATE payments SET status=?,payment_id=? WHERE id=?").bind(st, pid, p.id).run();
+    return go(p.course, false);
+  }
+  const c = await env.DB.prepare("SELECT access_until FROM courses WHERE code=?").bind(p.course).first();
+  const ends = Date.parse((c?.access_until || "") + "T23:59:59+03:00"), now = Date.now();
+  if (!(ends > now)) { await ev(env, "pay-no-end", p.uid, `${p.course} دفع مؤكد بدون تاريخ انتهاء، payment ${pid}`); return go(p.course, false); }
+  await env.DB.prepare("INSERT INTO subs(uid,course,starts,ends,src,ref,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(uid,course) DO UPDATE SET ends=MAX(subs.ends,excluded.ends),src=excluded.src,ref=excluded.ref").bind(p.uid, p.course, now, ends, p.test ? "test-pay" : "myfatoorah", pid, now).run();
+  await env.DB.prepare("UPDATE payments SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(pid, now, p.id).run();
+  await ev(env, "paid", p.uid, `${p.course} ${p.amount_fils / 1000} KWD${p.test ? " (تجربة)" : ""}`);
+  return go(p.course, true);
 }
 
 // ---------------------------------------------------------------- الإدارة
@@ -242,6 +299,7 @@ export default {
     try {
       const p = url.pathname.slice(5);
       if (p.startsWith("admin/")) { if (!(await adminOk(req, env, ip))) return fail(o, "مفتاح الإدارة غلط.", 401); return await admin(req, env, o, url); }
+      if (req.method === "GET" && p === "pay/return") return await payReturn(env, url);
       if (req.method === "POST" && p === "auth/start") return await authStart(req, env, o, ip);
       if (req.method === "POST" && p === "auth/verify") return await authVerify(req, env, o, ip);
       const user = await authUser(req, env), isAdm = !!req.headers.get("X-Admin-Key") && await adminOk(req, env, ip);
@@ -250,6 +308,7 @@ export default {
         if (/^[0-9a-f]{48}$/.test(t)) await env.DB.prepare("DELETE FROM sessions WHERE th=?").bind(await sha(t)).run();
         return reply(o, {ok: true});
       }
+      if (req.method === "POST" && p === "pay/start") return await payStart(req, env, o, user, ip, url.origin);
       if (req.method === "GET" && p === "me") return user ? reply(o, {user: me(user)}) : fail(o, "سجّل دخول.", 401, {code: "login"});
       if (req.method === "GET" && p === "courses") return await courseList(env, o, user, isAdm);
       if (req.method === "GET" && p === "course") return await courseOne(env, o, user, isAdm, String(url.searchParams.get("c") || "").toUpperCase());

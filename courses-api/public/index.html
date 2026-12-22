@@ -137,18 +137,22 @@ async function home(){
 async function course(code){
   show($("p",{class:"hint"},"لحظة…"));
   let r;try{r=await api("course?c="+encodeURIComponent(code))}catch(e){return show($("div",{class:"card"},e.status===404?"المادة غير متاحة حالياً.":e.message))}
-  const c=r.course,sub=r.subscribed,nodes=[];
+  const c=r.course,sub=r.subscribed,nodes=[],payMsg=$("p",{class:"err",role:"alert"}),q=new URLSearchParams(location.search).get("pay");
+  if(q){history.replaceState(null,"",location.pathname+location.hash);nodes.push($("div",{class:"banner"},q==="ok"?"تم الدفع وانفتحت لك المادة. بالتوفيق!":"ما تم الدفع. إذا انخصم منك مبلغ، راسلنا واتساب ونتأكد."))}
+  if(r.pay&&r.pay.test)nodes.push($("div",{class:"banner"},"وضع تجربة الدفع: ما ينخصم فلوس حقيقية. استخدم بطاقة تجريبية من ماي فاتورة."));
   if(!c.active)nodes.push($("div",{class:"banner"},"المادة مخفية عن الطلاب (وضع التجربة)."));
   nodes.push($("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null,
     $("div",{class:"row",style:"margin-top:16px"},sub?$("span",{class:"tag free"},"أنت مشترك"+(r.subEnds?" حتى "+new Date(r.subEnds).toLocaleDateString("ar-KW"):"")):
-      [$("span",{style:"font-size:22px;font-weight:700"},c.price+" د.ك"),$("button",{class:"btn yellow",disabled:true,title:"الدفع ما تفعّل للحين"},"اشترك بالمادة"),$("span",{class:"hint",style:"color:#d9d6f5"},"الدفع يتفعّل بعد التجربة")])));
+      [$("span",{style:"font-size:22px;font-weight:700"},c.price+" د.ك"),
+      $("button",{class:"btn yellow",disabled:!r.pay.enabled,id:"subbtn",onclick:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";try{const x=await api("pay/start",{body:{course:c.code}});location.href=x.url}catch(er){b.disabled=false;b.textContent="اشترك بالمادة";payMsg.textContent=er.message}}},"اشترك بالمادة"),
+      $("span",{class:"hint",style:"color:#d9d6f5"},r.pay.enabled?"الدفع: كي نت · فيزا · ماستر":"الدفع ما تفعّل للحين")])));
   const lec=$("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:6px"},"المحاضرات"));
   if(!r.lectures.length)lec.append($("p",{class:"hint"},"المحاضرات ما انضافت للحين."));
   r.lectures.forEach(l=>{
     const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},l.minutes?l.minutes+" دقيقة":"")),$("span",{class:"tag"+(l.free?" free":"")},l.free?"مجانية":(l.locked?"للمشتركين":"مفتوحة"))];
     lec.append($("div",{class:"lec "+(l.locked?"lock":"open")},l.locked?$("button",{disabled:true,"aria-disabled":"true"},inner):$("button",{onclick:()=>go("#/l/"+l.id)},inner)));
   });
-  nodes.push(lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(sub?" — قريباً":" — بعد الاشتراك")))));
+  nodes.push(payMsg,lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(sub?" — قريباً":" — بعد الاشتراك")))));
   show(...nodes);
 }
 

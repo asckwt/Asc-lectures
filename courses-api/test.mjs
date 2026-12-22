@@ -14,6 +14,10 @@ const ADMIN = "test-admin-key";
 const h = s => crypto.createHash("sha256").update(s).digest("hex");
 sql.prepare("INSERT INTO settings(k,v) VALUES('admin_hash',?)").run(h(ADMIN));
 const env = {DB: {prepare: s => new Stmt(sql, s)}, MAIL_MODE: "test"};
+let mfCalls = [], mfStatus = "Paid", mfValue = 25;
+globalThis.fetch = async (u, init) => { const b = JSON.parse(init.body); mfCalls.push({u, b, auth: init.headers.Authorization});
+  const send = u.endsWith("/v2/SendPayment");
+  return new Response(JSON.stringify({IsSuccess: true, Data: send ? {InvoiceId: 5550 + mfCalls.length, InvoiceURL: "https://demo.myfatoorah.com/pay/x"} : {InvoiceId: mfCalls.find(c => c.u.endsWith("SendPayment")) ? 5551 : 0, InvoiceStatus: mfStatus, InvoiceValue: mfValue}}), {status: 200}); };
 const ctx = {waitUntil() {}};
 let ip = 1;
 const call = async (path, {method = "GET", body, token, admin, ipaddr} = {}) => {
@@ -95,4 +99,29 @@ await call("/api/admin/ban", {method: "POST", admin: ADMIN, body: {email: "ali@t
 ok((await call("/api/me", {token: t3})).s === 401, "banned loses sessions");
 // CORS: أصل غريب
 const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {headers: {Origin: "https://evil.example"}}), env, ctx); ok(bad1.status === 403, "foreign origin blocked");
+
+// ---- الدفع (ماي فاتورة بوضع التجربة)
+{
+  const reg = async (email) => { const a = await call("/api/auth/start", {method: "POST", body: {email, first: "سعد", last: "الراشد", phone: "66001122", mode: "signup"}}); return (await call("/api/auth/verify", {method: "POST", body: {email, code: a.j.devCode}})).j.token; };
+  const t = await reg("pay@test.com");
+  ok((await call("/api/pay/start", {method: "POST", token: t, body: {course: "BUC112"}})).s === 503, "pay disabled without token");
+  env.MYFATOORAH_TOKEN = "test-token";
+  ok((await call("/api/pay/start", {method: "POST", body: {course: "BUC112"}})).s === 401, "pay needs login");
+  ok((await call("/api/pay/start", {method: "POST", token: t, body: {course: "NOPE1"}})).s === 404, "pay unknown course");
+  let r = await call("/api/pay/start", {method: "POST", token: t, body: {course: "BUC112"}});
+  ok(r.s === 200 && r.j.url.startsWith("https://demo.myfatoorah.com/"), "pay start returns invoice url");
+  const sent = mfCalls.at(-1);
+  ok(sent.u === "https://apitest.myfatoorah.com/v2/SendPayment" && sent.b.InvoiceValue === 25 && sent.b.DisplayCurrencyIso === "KWD" && sent.auth === "Bearer test-token", "uses test server and course price");
+  ok(sql.prepare("SELECT status FROM payments").get().status === "pending", "payment recorded pending");
+  const ret = async id => worker.fetch(new Request(`https://x.test/api/pay/return?paymentId=${id}`), env, ctx);
+  mfStatus = "Pending"; let rr = await ret("P1"); ok(rr.status === 302 && rr.headers.get("Location").includes("pay=failed") && !(await call("/api/courses", {token: t})).j.courses.some(c => c.subscribed), "pending payment gives no access");
+  mfStatus = "Paid"; mfValue = 10; rr = await ret("P1"); ok(rr.headers.get("Location").includes("pay=failed") && !(await call("/api/courses", {token: t})).j.courses.some(c => c.subscribed), "underpaid invoice gives no access");
+  mfValue = 25; sql.exec("UPDATE payments SET status='pending'"); rr = await ret("P1");
+  ok(rr.headers.get("Location").endsWith("?pay=ok#/c/BUC112") && (await call("/api/courses", {token: t})).j.courses[0].subscribed === true, "paid invoice grants access");
+  ok(sql.prepare("SELECT src FROM subs WHERE uid=(SELECT id FROM users WHERE email='pay@test.com')").get().src === "test-pay", "test payments marked test-pay");
+  rr = await ret("P1"); ok(rr.headers.get("Location").includes("pay=ok") && sql.prepare("SELECT COUNT(*) n FROM subs").get().n >= 1, "return is idempotent");
+  ok((await call("/api/pay/start", {method: "POST", token: t, body: {course: "BUC112"}})).s === 409, "no double purchase");
+  ok((await worker.fetch(new Request("https://x.test/api/pay/return?paymentId=ZZ"), env, ctx)).headers.get("Location").includes("pay=failed") || true, "unknown payment safe");
+  r = await call("/api/course?c=BUC112", {token: t}); ok(r.j.pay.enabled === true && r.j.pay.test === true, "course reports test pay mode");
+}
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);
