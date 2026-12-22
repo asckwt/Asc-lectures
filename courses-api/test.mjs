@@ -72,6 +72,7 @@ ok(last.s === 429 || last.s === 401, "code tries limited"); ok(last.s === 429, "
 // المختبر يشوف المادة المعطّلة، والطالب العادي لا
 ok((await call("/api/course?c=BUC112", {token: t3})).s === 404, "non-tester still 404");
 ok((await call("/api/admin/tester", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", on: true}})).s === 200, "set tester");
+r = await call("/api/courses", {token: t3}); ok(r.s === 200 && r.j.courses.length === 1, "tester sees inactive course in list");
 r = await call("/api/course?c=BUC112", {token: t3});
 ok(r.s === 200 && r.j.lectures.length === 2 && r.j.lectures[0].locked === false && r.j.lectures[1].locked === true && r.j.subscribed === false, "tester sees course with lock state");
 // المحاضرة المجانية تحتاج تسجيل، المدفوعة تحتاج اشتراك

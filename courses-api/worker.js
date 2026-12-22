@@ -140,7 +140,8 @@ const me = u => ({id: u.id, email: u.email, first: u.first, last: u.last, phone:
 
 // ---------------------------------------------------------------- المواد
 async function courseList(env, o, user, admin) {
-  const rows = (await env.DB.prepare("SELECT * FROM courses WHERE active=1 OR ?1=1 ORDER BY sort,code").bind(admin || (user && user.tester) ? 1 : 0).all()).results;
+  const all = !!(admin || (user && user.tester));
+  const rows = (await env.DB.prepare(all ? "SELECT * FROM courses ORDER BY sort,code" : "SELECT * FROM courses WHERE active=1 ORDER BY sort,code").all()).results;
   const subs = user ? new Set((await env.DB.prepare("SELECT course FROM subs WHERE uid=? AND ends>?").bind(user.id, Date.now()).all()).results.map(r => r.course)) : new Set();
   return reply(o, {courses: rows.map(c => ({...pubCourse(c), subscribed: subs.has(c.code)}))});
 }
