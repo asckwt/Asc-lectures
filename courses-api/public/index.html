@@ -17,6 +17,8 @@ h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;margin:0;line-
 .wrap{max-width:980px;margin:0 auto;padding-block:20px 56px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px}
 .brand{white-space:nowrap;font-family:Alexandria,sans-serif;font-weight:700;color:var(--navy);font-size:18px;text-decoration:none}
+.lhs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.homebtn{display:inline-flex;align-items:center;text-decoration:none;padding:6px 14px;min-height:36px;font-size:14px}
 .who{font-size:14px;color:var(--grey);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,32px)}
 .hero{background:var(--navy);color:#fff;border:0}
@@ -71,7 +73,7 @@ nav.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><a class="brand" href="#/">الطالب الأكاديمي</a><div class="who" id="who"></div></header>
+  <header class="top"><div class="lhs"><a class="brand" href="#/">الطالب الأكاديمي</a><a class="btn alt homebtn" id="homebtn" href="#/" hidden>🏠 الرئيسية</a></div><div class="who" id="who"></div></header>
   <main id="app" aria-live="polite"></main>
 </div>
 <script>
@@ -285,6 +287,7 @@ async function lecture(id){
 function go(h){if(location.hash===h)route();else location.hash=h}
 async function route(){
   const h=location.hash||"#/";
+  document.getElementById("homebtn").hidden=(h==="#/"||h==="#"||h==="");
   if(!me&&store.get()){try{me=(await api("me")).user}catch{store.set("")}}
   renderWho();
   if(h==="#/login"){if(me)return go("#/");return show(authView("signup"))}
