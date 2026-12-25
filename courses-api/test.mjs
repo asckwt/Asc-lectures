@@ -257,4 +257,86 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
   const bad404 = await worker.fetch(new Request("https://x.test/api/nope"), env, ctx);
   ok(bad404.headers.get("X-Frame-Options") === "DENY", "security headers on errors");
 }
+{
+  // ---- الفيديو (توكن Stream موقّع) + المقاطع + المكان + العلامات + الملفات
+  sql.prepare("UPDATE courses SET active=1 WHERE code='BUC112'").run();
+  const A = {admin: ADMIN, method: "POST"};
+  const reg = async email => { const a = await call("/api/auth/start", {method: "POST", body: {email, first: "سالم", last: "الراشد", phone: "55500011", mode: "signup"}}); return (await call("/api/auth/verify", {method: "POST", body: {email, code: a.j.devCode}})).j.token; };
+  const kp = crypto.generateKeyPairSync("rsa", {modulusLength: 2048}), jwk = kp.privateKey.export({format: "jwk"}); jwk.alg = "RS256";
+  const ids = (await call("/api/admin/lectures?course=BUC112", {admin: ADMIN})).j.lectures, L1 = ids.find(x => x.n === 1).id, L2 = ids.find(x => x.n === 2).id;
+  ok((await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 1, title: "المحاضرة الأولى", minutes: 30, free: true, videoRef: "vidABC"}})).s === 200 && (await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 2, title: "المحاضرة الثانية", minutes: 40, videoRef: "vidPAID"}})).s === 200, "set video refs");
+  const stu = await reg("vid@test.com"), stu2 = await reg("vid2@test.com");
+  // بدون إعداد Stream: ما يطلع توكن
+  let g = await call("/api/lecture?id=" + L1, {token: stu}); ok(g.s === 200 && g.j.video.ready === false && g.j.video.has === true && !("src" in g.j.video), "no Stream config -> not ready, no src");
+  env.STREAM_KEY_ID = "k1"; env.STREAM_JWK = Buffer.from(JSON.stringify(jwk)).toString("base64"); env.STREAM_CUSTOMER_CODE = "abcdef1234567890";
+  g = await call("/api/lecture?id=" + L1, {token: stu, ipaddr: "9.9.9.9"});
+  const m = /^https:\/\/customer-abcdef1234567890\.cloudflarestream\.com\/([\w-]+)\.([\w-]+)\.([\w-]+)\/iframe$/.exec(g.j.video.src || "");
+  ok(g.j.video.ready && m && g.j.video.ttl === 3600, "ready with signed iframe src");
+  const dec = x => JSON.parse(Buffer.from(x, "base64url").toString()), hd = m && dec(m[1]), pl = m && dec(m[2]);
+  ok(hd?.alg === "RS256" && hd?.kid === "k1" && pl?.sub === "vidABC" && pl?.kid === "k1" && pl.exp - pl.nbf >= 3600 && pl.exp - pl.nbf <= 3700 && !pl.accessRules, "token header/payload, 1h ttl, no IP rule by default");
+  ok(m && crypto.verify("RSA-SHA256", Buffer.from(m[1] + "." + m[2]), kp.publicKey, Buffer.from(m[3], "base64url")), "token signature verifies with public key");
+  // الأدمن: تقييد بالـIP ومدة أقصر
+  ok((await call("/api/admin/media-settings", {...A, body: {ttl: 5, ipLock: false, fileLimit: 3, stamp: false}})).s === 400, "bad ttl rejected");
+  ok((await call("/api/admin/media-settings", {...A, body: {ttl: 30, ipLock: true, fileLimit: 3, stamp: false}})).s === 200, "media settings saved");
+  g = await call("/api/lecture?id=" + L1, {token: stu, ipaddr: "9.9.9.9"}); const pl2 = dec(g.j.video.src.split("/")[3].split(".")[1]);
+  ok(g.j.video.ttl === 1800 && pl2.accessRules?.[0]?.type === "ip.src" && pl2.accessRules[0].ip[0] === "9.9.9.9" && pl2.accessRules[1].type === "any" && pl2.accessRules[1].action === "block", "IP lock rule + 30 min ttl");
+  await call("/api/admin/media-settings", {...A, body: {ttl: 60, ipLock: false, fileLimit: 3, stamp: false}});
+  // المحاضرة المدفوعة: بدون اشتراك لا توكن
+  ok((await call("/api/lecture?id=" + L2, {token: stu})).s === 403 && (await call("/api/video-token?id=" + L2, {token: stu})).s === 403, "paid lecture video blocked without sub");
+  ok((await call("/api/video-token?id=" + L1)).s === 401, "video-token needs login");
+  r = await call("/api/video-token?id=" + L1, {token: stu}); ok(r.s === 200 && r.j.video.ready && r.j.video.src.includes("/iframe"), "video-token refresh");
+  // مقاطع
+  ok((await call("/api/admin/chapters", {...A, body: {course: "BUC112", n: 1, chapters: [{t: -5, title: "x"}]}})).s === 400 && (await call("/api/admin/chapters", {...A, body: {course: "BUC112", n: 1, chapters: [{t: 60, title: "ثاني"}, {t: 0, title: "أول"}]}})).s === 200, "chapters validated + saved");
+  g = await call("/api/lecture?id=" + L1, {token: stu}); ok(g.j.video.chapters.length === 2 && g.j.video.chapters[0].t === 0 && g.j.video.chapters[1].title === "ثاني", "chapters sorted in lecture response");
+  // مكان التوقف
+  ok((await call("/api/progress", {method: "POST", body: {id: L1, pos: 77.9, dur: 300}})).s === 401, "progress needs login");
+  ok((await call("/api/progress", {method: "POST", token: stu, body: {id: L1, pos: 77.9, dur: 300}})).s === 200, "progress saved");
+  ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.pos === 77, "resume position returned");
+  ok((await call("/api/lecture?id=" + L1, {token: stu2})).j.video.pos === 0, "progress is per student");
+  await call("/api/progress", {method: "POST", token: stu, body: {id: L1, pos: 99999999, dur: -4}}); ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.pos === 86400, "progress clamped");
+  ok((await call("/api/progress", {method: "POST", token: stu, body: {id: L2, pos: 5, dur: 10}})).s === 403, "no progress on locked lecture");
+  // علامات
+  r = await call("/api/mark", {method: "POST", token: stu, body: {id: L1, t: 61.7, note: "  سؤال مهم  "}}); const mid = r.j.id;
+  ok(r.s === 200 && r.j.t === 61 && r.j.note === "سؤال مهم", "mark added");
+  ok((await call("/api/mark", {method: "POST", token: stu, body: {id: L1, t: -1}})).s === 400, "bad mark time");
+  ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.marks.length === 1 && (await call("/api/lecture?id=" + L1, {token: stu2})).j.video.marks.length === 0, "marks are private");
+  await call("/api/mark-delete", {method: "POST", token: stu2, body: {id: mid}}); ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.marks.length === 1, "other student can't delete my mark");
+  for (let i = 0; i < 39; i++) await call("/api/mark", {method: "POST", token: stu, body: {id: L1, t: i, note: "n"}});
+  ok((await call("/api/mark", {method: "POST", token: stu, body: {id: L1, t: 5}})).s === 400, "marks capped at 40");
+  await call("/api/mark-delete", {method: "POST", token: stu, body: {id: mid}}); ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.marks.length === 39, "mark deleted by owner");
+  // الملفات (R2 وهمي)
+  const bucket = new Map();
+  const up = (lec, name, bytes) => worker.fetch(new Request(`https://x.test/api/admin/file-upload?lecture=${lec}&name=${encodeURIComponent(name)}`, {method: "POST", headers: {"X-Admin-Key": ADMIN, "Content-Length": String(bytes.length), "CF-Connecting-IP": "10.9.9.9"}, body: bytes}), env, ctx);
+  ok((await up(L1, "a.pdf", Buffer.from("%PDF-1.4 x"))).status === 503, "upload refused when R2 not bound");
+  env.FILES = {put: async (k, body) => bucket.set(k, Buffer.from(await new Response(body).arrayBuffer())), get: async k => bucket.has(k) ? {body: bucket.get(k), arrayBuffer: async () => bucket.get(k)} : null, delete: async k => bucket.delete(k)};
+  const raw = Buffer.from("%PDF-1.4 fake pdf bytes for test");
+  ok((await up(L1, "evil.exe", raw)).status === 400 && (await up(999, "a.pdf", raw)).status === 400, "bad type / lecture rejected");
+  let ur = await up(L1, "ملخص.pdf", raw), fid = (await ur.json()).id; ok(ur.status === 200 && fid > 0 && bucket.size === 1, "file uploaded to R2");
+  const getF = (id, token) => worker.fetch(new Request("https://x.test/api/file?id=" + id, {headers: {...(token ? {Authorization: "Bearer " + token} : {}), "CF-Connecting-IP": "10.8.8.8"}}), env, ctx);
+  g = await call("/api/lecture?id=" + L1, {token: stu}); ok(g.j.files.length === 1 && g.j.files[0].left === 3 && g.j.filesReady, "file listed with 3 downloads left");
+  ok((await getF(fid)).status === 401, "file needs login");
+  let fr = await getF(fid, stu); ok(fr.status === 200 && Buffer.from(await fr.arrayBuffer()).equals(raw) && /attachment/.test(fr.headers.get("Content-Disposition")) && fr.headers.get("Content-Type") === "application/pdf" && fr.headers.get("Cache-Control") === "no-store", "file delivered as attachment (unstamped by default)");
+  await getF(fid, stu); await getF(fid, stu);
+  fr = await getF(fid, stu); ok(fr.status === 403 && (await fr.json()).code === "limit", "4th download blocked (limit 3)");
+  ok((await call("/api/lecture?id=" + L1, {token: stu})).j.files[0].left === 0 && (await call("/api/lecture?id=" + L1, {token: stu2})).j.files[0].left === 3, "limit is per student");
+  ok((await call("/api/admin/file-reset", {...A, body: {email: "vid@test.com", id: fid}})).s === 200 && (await getF(fid, stu)).status === 200, "admin can reset a student's downloads");
+  // ملف بمحاضرة مدفوعة
+  const fid2 = (await (await up(L2, "paid.pdf", raw)).json()).id;
+  ok((await getF(fid2, stu)).status === 403 && sql.prepare("SELECT COUNT(*) n FROM downloads WHERE file_id=?").get(fid2).n === 0, "paid lecture file blocked and no download counted");
+  ok((await call("/api/admin/files?lecture=" + L1, {admin: ADMIN})).j.files.length === 1, "admin lists files");
+  // ختم PDF (يحتاج pdf-lib)
+  let lib = null; try { lib = await import("pdf-lib"); } catch {}
+  if (lib) {
+    const d = await lib.PDFDocument.create(); d.addPage([300, 300]); const real = Buffer.from(await d.save());
+    const fid3 = (await (await up(L1, "real.pdf", real)).json()).id;
+    ok((await call("/api/admin/media-settings", {...A, body: {ttl: 60, ipLock: false, fileLimit: 3, stamp: true}})).s === 200, "stamp on");
+    fr = await getF(fid3, stu); const out = Buffer.from(await fr.arrayBuffer());
+    ok(fr.status === 200 && out.subarray(0, 4).toString() === "%PDF" && !out.equals(real) && (await lib.PDFDocument.load(out)).getPageCount() === 1, "PDF stamped with student identity");
+    // ملف غير PDF ما ينختم، وملف خربان ما يستهلك مرة تنزيل
+    const fid4 = (await (await up(L1, "bad.pdf", Buffer.from("not a pdf at all"))).json()).id;
+    fr = await getF(fid4, stu); ok(fr.status === 500 && sql.prepare("SELECT n FROM downloads WHERE file_id=? AND uid=(SELECT id FROM users WHERE email='vid@test.com')").get(fid4)?.n === 0, "stamp failure refunds the download");
+    await call("/api/admin/media-settings", {...A, body: {ttl: 60, ipLock: false, fileLimit: 3, stamp: false}});
+  } else console.log("note: pdf-lib not installed here, PDF stamp test skipped");
+  const nBefore = bucket.size; ok((await call("/api/admin/file-delete", {...A, body: {id: fid}})).s === 200 && bucket.size === nBefore - 1 && (await getF(fid, stu)).status === 404, "file deleted from DB and R2");
+}
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);

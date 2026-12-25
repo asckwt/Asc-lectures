@@ -164,18 +164,117 @@ async function courseOne(env, o, user, admin, code) {
   return reply(o, {course: pubCourse(c), pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
     lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, locked: !l.free && !owns(sub, l.part)}))});
 }
-async function lectureOne(env, o, user, admin, id) {
+// ---------------------------------------------------------------- الفيديو والملفات
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uS = s => b64u(new TextEncoder().encode(s));
+let jwkCache = {raw: "", key: null};
+async function streamKey(env) {
+  if (!jwkCache.key || jwkCache.raw !== env.STREAM_JWK) {
+    const t = String(env.STREAM_JWK).trim(), jwk = JSON.parse(t.startsWith("{") ? t : atob(t));
+    jwkCache = {raw: env.STREAM_JWK, key: await crypto.subtle.importKey("jwk", jwk, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["sign"])};
+  }
+  return jwkCache.key;
+}
+// توكن Cloudflare Stream موقّع (RS256) بمفتاح التوقيع، قصير المدة، ويقدر يتقيّد بعنوان الطالب (IP).
+export async function streamToken(env, vid, ttlSec, ip) {
+  const now = Math.floor(Date.now() / 1000), payload = {sub: vid, kid: env.STREAM_KEY_ID, nbf: now - 30, exp: now + ttlSec};
+  if (ip && ip !== "0") payload.accessRules = [{type: "ip.src", action: "allow", ip: [ip]}, {type: "any", action: "block"}];
+  const data = b64uS(JSON.stringify({alg: "RS256", kid: env.STREAM_KEY_ID})) + "." + b64uS(JSON.stringify(payload));
+  return data + "." + b64u(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await streamKey(env), new TextEncoder().encode(data)));
+}
+const streamReady = env => !!(env.STREAM_KEY_ID && env.STREAM_JWK && /^[a-z0-9]{8,40}$/.test(env.STREAM_CUSTOMER_CODE || ""));
+const mediaCfg = async env => {
+  const m = Object.fromEntries((await env.DB.prepare("SELECT k,v FROM settings WHERE k IN ('video_ttl','video_iplock','file_limit','file_stamp')").all()).results.map(r => [r.k, r.v]));
+  const n = (v, d, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : d; };
+  return {ttl: n(m.video_ttl, 60, 10, 240), ipLock: m.video_iplock === "1", fileLimit: n(m.file_limit, 3, 1, 50), stamp: m.file_stamp === "1"};
+};
+const chaptersOf = l => { try { const a = JSON.parse(l.chapters || "[]"); return Array.isArray(a) ? a.filter(x => x && Number.isInteger(x.t) && x.t >= 0 && typeof x.title === "string").slice(0, 40).map(x => ({t: x.t, title: x.title})) : []; } catch { return []; } };
+const MIME = {pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg"};
+
+async function lectureGate(env, o, user, admin, id) {
   const l = await env.DB.prepare("SELECT * FROM lectures WHERE id=?").bind(id).first();
-  if (!l) return fail(o, "المحاضرة مو موجودة.", 404);
+  if (!l) return {err: fail(o, "المحاضرة مو موجودة.", 404)};
   const c = await visible(env, user, admin, l.course);
-  if (!c) return fail(o, "المحاضرة مو موجودة.", 404);
+  if (!c) return {err: fail(o, "المحاضرة مو موجودة.", 404)};
   if (!l.free) {
-    if (!user && !admin) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
-    if (!admin && !owns(await activeSub(env, user.id, l.course), l.part)) return fail(o, `هالمحاضرة للمشتركين بـ${l.part === "final" ? "الفاينل" : "الميدتيرم"}.`, 403, {code: "subscribe", course: l.course});
-  } else if (!user && !admin) return fail(o, "سجّل دخول عشان تشوف المحاضرة المجانية.", 401, {code: "login"});
+    if (!user && !admin) return {err: fail(o, "سجّل دخول أول.", 401, {code: "login"})};
+    if (!admin && !owns(await activeSub(env, user.id, l.course), l.part)) return {err: fail(o, `هالمحاضرة للمشتركين بـ${l.part === "final" ? "الفاينل" : "الميدتيرم"}.`, 403, {code: "subscribe", course: l.course})};
+  } else if (!user && !admin) return {err: fail(o, "سجّل دخول عشان تشوف المحاضرة المجانية.", 401, {code: "login"})};
+  return {l};
+}
+async function videoInfo(env, user, l, ip, cfg) {
+  if (!l.video_ref) return {ready: false, has: false};
+  if (!streamReady(env)) return {ready: false, has: true, why: "setup"};
+  if (!(await bump(env, `vt:${user ? user.id : 0}:${hour()}`, 60))) return {ready: false, has: true, why: "limit"};
+  const token = await streamToken(env, l.video_ref, cfg.ttl * 60, cfg.ipLock ? ip : null);
+  return {ready: true, has: true, src: `https://customer-${env.STREAM_CUSTOMER_CODE}.cloudflarestream.com/${token}/iframe`, ttl: cfg.ttl * 60, ipLock: cfg.ipLock};
+}
+async function lectureOne(env, o, user, admin, id, ip) {
+  const g = await lectureGate(env, o, user, admin, id);
+  if (g.err) return g.err;
+  const l = g.l, cfg = await mediaCfg(env), uid = user ? user.id : 0;
   if (user) await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), user.id).run();
-  // المرحلة 1: بدون فيديو حقيقي. المرحلة 3 تصدر هنا رابط Stream موقّع ومؤقت.
-  return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part}, video: {ready: !!l.video_ref}});
+  const video = await videoInfo(env, user, l, ip, cfg);
+  const files = (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,COALESCE(d.n,0) used FROM files f LEFT JOIN downloads d ON d.file_id=f.id AND d.uid=? WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(uid, l.id).all()).results
+    .map(f => ({id: f.id, name: f.name, kind: f.kind, size: f.size, left: Math.max(0, cfg.fileLimit - f.used)}));
+  const pos = uid ? (await env.DB.prepare("SELECT pos FROM progress WHERE uid=? AND lecture_id=?").bind(uid, l.id).first())?.pos || 0 : 0;
+  const marks = uid ? (await env.DB.prepare("SELECT id,t,note FROM marks WHERE uid=? AND lecture_id=? ORDER BY t,id").bind(uid, l.id).all()).results : [];
+  return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part},
+    video: {...video, chapters: chaptersOf(l), pos, marks}, files, filesReady: !!env.FILES});
+}
+async function videoRefresh(env, o, user, admin, id, ip) {
+  const g = await lectureGate(env, o, user, admin, id);
+  if (g.err) return g.err;
+  return reply(o, {video: await videoInfo(env, user, g.l, ip, await mediaCfg(env))});
+}
+async function lectureProgress(req, env, o, user, admin) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const b = await readBody(req, 2000), g = await lectureGate(env, o, user, admin, parseInt(b.id) || 0);
+  if (g.err) return g.err;
+  if (!(await bump(env, `pg:${user.id}:${hour()}`, 900))) return fail(o, "طلبات وايد، جرّب بعد شوي.", 429);
+  const lim = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+  await env.DB.prepare("INSERT INTO progress(uid,lecture_id,pos,dur,updated) VALUES(?,?,?,?,?) ON CONFLICT(uid,lecture_id) DO UPDATE SET pos=excluded.pos,dur=excluded.dur,updated=excluded.updated").bind(user.id, g.l.id, lim(b.pos, 86400), lim(b.dur, 86400), Date.now()).run();
+  return reply(o, {ok: true});
+}
+async function markAdd(req, env, o, user, admin) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const b = await readBody(req, 2000), g = await lectureGate(env, o, user, admin, parseInt(b.id) || 0);
+  if (g.err) return g.err;
+  const t = Math.floor(Number(b.t)), note = clean(b.note, 60);
+  if (!(t >= 0 && t <= 86400)) return fail(o, "الوقت غلط.");
+  if ((await env.DB.prepare("SELECT COUNT(*) n FROM marks WHERE uid=? AND lecture_id=?").bind(user.id, g.l.id).first()).n >= 40) return fail(o, "وصلت الحد الأقصى للعلامات (40) بهالمحاضرة. احذف علامة قديمة.", 400, {code: "marks"});
+  const r = await env.DB.prepare("INSERT INTO marks(uid,lecture_id,t,note,created) VALUES(?,?,?,?,?)").bind(user.id, g.l.id, t, note, Date.now()).run();
+  return reply(o, {ok: true, id: r.meta.last_row_id, t, note});
+}
+async function markDelete(req, env, o, user) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const b = await readBody(req, 500);
+  await env.DB.prepare("DELETE FROM marks WHERE id=? AND uid=?").bind(parseInt(b.id) || 0, user.id).run();
+  return reply(o, {ok: true});
+}
+// تسليم ملف: يتأكد من الاشتراك، يحجز مرة تنزيل (الحد لكل طالب لكل ملف)، ويختم اسم الطالب على الـPDF إذا الختم مفعّل.
+async function fileGet(env, o, user, admin, id) {
+  if (!env.FILES) return fail(o, "الملفات ما انفعلت للحين.", 503);
+  const f = await env.DB.prepare("SELECT * FROM files WHERE id=?").bind(id).first();
+  if (!f) return fail(o, "الملف مو موجود.", 404);
+  const g = await lectureGate(env, o, user, admin, f.lecture_id);
+  if (g.err) return g.err;
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const cfg = await mediaCfg(env);
+  if (!admin) {
+    const r = await env.DB.prepare("INSERT INTO downloads(uid,file_id,n,last) VALUES(?,?,1,?) ON CONFLICT(uid,file_id) DO UPDATE SET n=n+1,last=excluded.last WHERE n<? RETURNING n").bind(user.id, f.id, Date.now(), cfg.fileLimit).first();
+    if (!r) return fail(o, `خلصت مرات التنزيل (${cfg.fileLimit}) لهالملف. كلّم الدعم لو تحتاج تفتحه من جديد.`, 403, {code: "limit"});
+  }
+  const undo = () => admin ? null : env.DB.prepare("UPDATE downloads SET n=MAX(0,n-1) WHERE uid=? AND file_id=?").bind(user.id, f.id).run();
+  const obj = await env.FILES.get(f.r2_key);
+  if (!obj) { await undo(); return fail(o, "الملف مو موجود.", 404); }
+  let body = obj.body;
+  if (f.kind === "pdf" && cfg.stamp) {
+    try { body = await (await import("./pdfstamp.js")).stampPdf(await obj.arrayBuffer(), `${user.email} | ID ${user.id} | ${new Date().toISOString().slice(0, 10)}`); }
+    catch (e) { console.error("stamp", e && e.stack || e); await undo(); return fail(o, "ما قدرنا نجهّز الملف، جرّب بعد شوي.", 500); }
+  }
+  await ev(env, "file", user.id, `${f.id}`);
+  return new Response(body, {headers: {"Content-Type": MIME[f.kind] || "application/octet-stream", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(f.name + (/\.[a-z0-9]{2,5}$/i.test(f.name) ? "" : "." + f.kind))}`, "X-Robots-Tag": "noindex", ...(o ? cors(o) : {"Cache-Control": "no-store"})}});
 }
 
 
@@ -353,7 +452,7 @@ async function admin(req, env, o, url) {
   }
   if (req.method === "GET" && p === "lectures") {
     const code = String(url.searchParams.get("course") || "").toUpperCase();
-    return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
+    return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,files_note,part,chapters FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
   }
   if (req.method === "GET" && p === "users") {
     const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
@@ -362,6 +461,8 @@ async function admin(req, env, o, url) {
   }
   if (req.method === "GET" && p === "discounts") return reply(o, {discounts: (await env.DB.prepare("SELECT * FROM discounts ORDER BY rowid DESC").all()).results});
   if (req.method === "GET" && p === "settings") return reply(o, {inst: await instCfg(env)});
+  if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), r2: !!env.FILES});
+  if (req.method === "GET" && p === "files") return reply(o, {files: (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,(SELECT COALESCE(SUM(n),0) FROM downloads d WHERE d.file_id=f.id) downloads FROM files f WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(parseInt(url.searchParams.get("lecture")) || 0).all()).results});
   if (req.method === "GET" && p === "orders") {
     const now = Date.now(), who = "u.first||' '||u.last name,u.email,u.phone";
     const overdue = (await env.DB.prepare(`SELECT i.id,i.seq,i.amount_fils,i.due_at,o.id oid,o.total_fils,${who} FROM installments i JOIN orders o ON o.id=i.order_id JOIN users u ON u.id=o.uid WHERE i.status='due' AND o.status='active' AND i.due_at<? ORDER BY i.due_at LIMIT 100`).bind(now).all()).results;
@@ -369,6 +470,16 @@ async function admin(req, env, o, url) {
     return reply(o, {overdue, recent});
   }
   if (req.method !== "POST") return fail(o, "غير موجود.", 404);
+  if (p === "file-upload") { // رفع ملف خام (جسم الطلب = الملف) إلى R2 وربطه بمحاضرة
+    if (!env.FILES) return fail(o, "R2 ما انفعل للحين. فعّله من لوحة Cloudflare وربطه بالاسم FILES.", 503);
+    const lid = parseInt(url.searchParams.get("lecture")) || 0, name = clean(url.searchParams.get("name"), 80), ext = (name.match(/\.([a-z0-9]{2,5})$/i) || [])[1]?.toLowerCase(), len = parseInt(req.headers.get("Content-Length") || "0");
+    if (!(await env.DB.prepare("SELECT 1 x FROM lectures WHERE id=?").bind(lid).first()) || !name || !ext || !MIME[ext]) return fail(o, "المحاضرة أو اسم/نوع الملف غلط (pdf, docx, pptx, xlsx, zip, png, jpg).");
+    if (!(len > 0 && len <= 90 * 1048576)) return fail(o, "حجم الملف لازم يكون أقل من 90 ميغا.", 413);
+    const key = `l${lid}/${rnd()}.${ext}`;
+    await env.FILES.put(key, req.body, {httpMetadata: {contentType: MIME[ext]}});
+    const r = await env.DB.prepare("INSERT INTO files(lecture_id,name,r2_key,size,kind,sort,created) VALUES(?,?,?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM files WHERE lecture_id=?),?)").bind(lid, name, key, len, ext, lid, Date.now()).run();
+    return reply(o, {ok: true, id: r.meta.last_row_id});
+  }
   const b = await readBody(req, 20000);
   if (p === "course") {
     const code = clean(b.code, 12).toUpperCase();
@@ -390,6 +501,35 @@ async function admin(req, env, o, url) {
   }
   if (p === "lecture-delete") {
     await env.DB.prepare("DELETE FROM lectures WHERE course=? AND n=?").bind(clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "chapters") { // مقاطع المحاضرة: [{t: ثواني, title}]
+    const arr = Array.isArray(b.chapters) ? b.chapters : [];
+    const ch = arr.slice(0, 40).map(x => ({t: Math.floor(Number(x && x.t)), title: clean(x && x.title, 60)}));
+    if (ch.some(x => !(x.t >= 0 && x.t <= 43200) || !x.title)) return fail(o, "المقاطع: الوقت بالثواني (0-43200) والعنوان مطلوب.");
+    ch.sort((a, c) => a.t - c.t);
+    const r = await env.DB.prepare("UPDATE lectures SET chapters=? WHERE course=? AND n=?").bind(JSON.stringify(ch), clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
+    return r.meta.changes ? reply(o, {ok: true}) : fail(o, "المحاضرة مو موجودة.", 404);
+  }
+  if (p === "file-delete") {
+    const f = await env.DB.prepare("SELECT * FROM files WHERE id=?").bind(parseInt(b.id) || 0).first();
+    if (!f) return fail(o, "الملف مو موجود.", 404);
+    if (env.FILES) await env.FILES.delete(f.r2_key);
+    await env.DB.prepare("DELETE FROM downloads WHERE file_id=?").bind(f.id).run();
+    await env.DB.prepare("DELETE FROM files WHERE id=?").bind(f.id).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "file-reset") { // يرجّع للطالب مرات التنزيل لملف
+    const u = await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(normEmail(b.email) || "").first();
+    if (!u) return fail(o, "ما لقينا الطالب بهالإيميل.", 404);
+    await env.DB.prepare("DELETE FROM downloads WHERE uid=? AND file_id=?").bind(u.id, parseInt(b.id) || 0).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "media-settings") {
+    const n = (v, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : null; };
+    const vals = {video_ttl: n(b.ttl, 10, 240), video_iplock: b.ipLock ? "1" : "0", file_limit: n(b.fileLimit, 1, 50), file_stamp: b.stamp ? "1" : "0"};
+    if (Object.values(vals).some(v => v === null)) return fail(o, "القيم غلط (مدة رابط الفيديو 10-240 دقيقة، حد التنزيل 1-50).");
+    for (const [k, v] of Object.entries(vals)) await env.DB.prepare("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(v)).run();
     return reply(o, {ok: true});
   }
   if (p === "discount") {
@@ -448,7 +588,7 @@ async function admin(req, env, o, url) {
 
 // ترويسات الأمان على كل رد (صفحات و API)
 const SEC = {
-  "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline' https://embed.cloudflarestream.com; frame-src https://*.cloudflarestream.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -495,7 +635,12 @@ async function handle(req, env, ctx) {
       if (req.method === "GET" && p === "me") return user ? reply(o, {user: me(user)}) : fail(o, "سجّل دخول.", 401, {code: "login"});
       if (req.method === "GET" && p === "courses") return await courseList(env, o, user, isAdm);
       if (req.method === "GET" && p === "course") return await courseOne(env, o, user, isAdm, String(url.searchParams.get("c") || "").toUpperCase());
-      if (req.method === "GET" && p === "lecture") return await lectureOne(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0);
+      if (req.method === "GET" && p === "lecture") return await lectureOne(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip);
+      if (req.method === "GET" && p === "video-token") return await videoRefresh(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip);
+      if (req.method === "POST" && p === "progress") return await lectureProgress(req, env, o, user, isAdm);
+      if (req.method === "POST" && p === "mark") return await markAdd(req, env, o, user, isAdm);
+      if (req.method === "POST" && p === "mark-delete") return await markDelete(req, env, o, user);
+      if (req.method === "GET" && p === "file") return await fileGet(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0);
       return fail(o, "غير موجود.", 404);
     } catch (e) {
       if (e.message === "big") return fail(o, "الطلب كبير.", 413);
