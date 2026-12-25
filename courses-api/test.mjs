@@ -380,5 +380,29 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     ok((await call("/api/admin/media-settings", {admin: ADMIN})).j.bigUpload === true, "media-settings reports big upload ready");
     globalThis.fetch = keepFetch; delete env.STREAM_API_TOKEN; delete env.CF_ACCOUNT_ID;
   }
+  // عناوين الملفات وفيديوهات متعددة بعناوين
+  {
+    const lec = (await call("/api/admin/lectures?course=" + "BUC112", {admin: ADMIN})).j.lectures.find(x => x.n === 1);
+    const free = lec;
+    const add = await call("/api/admin/lecture-video-add", {...A, body: {lecture: lec.id, title: "الجزء الثاني: الأمثلة", videoRef: "extraVid0000000000000000000000001"}});
+    ok(add.s === 200 && add.j.id > 0, "extra video added with its own title");
+    ok((await call("/api/admin/lecture-video-add", {...A, body: {lecture: lec.id, title: "", videoRef: "x"}})).s === 400, "extra video needs a title");
+    ok((await call("/api/admin/video-title", {...A, body: {course: "BUC112", n: lec.n, title: "الجزء الأول: المقدمة"}})).s === 200, "main video title saved");
+    const lst = (await call("/api/admin/lecture-videos?lecture=" + lec.id, {admin: ADMIN})).j.videos;
+    ok(lst.length === 1 && lst[0].title === "الجزء الثاني: الأمثلة", "lecture-videos lists extras");
+    ok((await call("/api/admin/lecture-video-update", {...A, body: {id: add.j.id, title: "الجزء 2"}})).s === 200 && (await call("/api/admin/lecture-videos?lecture=" + lec.id, {admin: ADMIN})).j.videos[0].title === "الجزء 2", "extra video renamed");
+    const nov = await call("/api/lecture?id=" + lec.id + "&v=99999", {admin: ADMIN});
+    ok(nov.s === 404, "unknown extra video id is 404");
+    const main = await call("/api/lecture?id=" + lec.id, {admin: ADMIN}), ex = await call("/api/lecture?id=" + lec.id + "&v=" + add.j.id, {admin: ADMIN});
+    ok(main.j.videos.length === 2 && main.j.videos[0].id === 0 && main.j.videos[0].title === "الجزء الأول: المقدمة" && main.j.videos[1].title === "الجزء 2", "student sees video list with titles");
+    ok(ex.s === 200 && ex.j.extra === true && ex.j.cur === add.j.id && ex.j.video.chapters.length === 0 && ex.j.video.pos === 0 && ex.j.video.marks.length === 0, "extra video: no chapters/progress/marks");
+    ok(ex.j.video.ready ? ex.j.video.src.includes("/iframe") : true, "extra video src is an iframe link");
+    ok((await call("/api/video-token?id=" + lec.id + "&v=" + add.j.id, {admin: ADMIN})).s === 200, "token refresh for extra video");
+    // عنوان الملف
+    const fid = (await call("/api/admin/files?lecture=" + lec.id, {admin: ADMIN})).j.files[0]?.id;
+    if (fid) { ok((await call("/api/admin/file-rename", {...A, body: {id: fid, name: "ملخص الفصل الأول"}})).s === 200 && (await call("/api/admin/files?lecture=" + lec.id, {admin: ADMIN})).j.files[0].name === "ملخص الفصل الأول", "file renamed with custom title"); }
+    ok((await call("/api/admin/file-rename", {...A, body: {id: 999999, name: "x"}})).s === 404, "rename unknown file is 404");
+    ok((await call("/api/admin/lecture-video-delete", {...A, body: {id: add.j.id}})).s === 200 && (await call("/api/admin/lecture-videos?lecture=" + lec.id, {admin: ADMIN})).j.videos.length === 0, "extra video deleted");
+  }
 }
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);

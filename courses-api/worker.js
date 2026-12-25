@@ -217,30 +217,40 @@ async function lectureGate(env, o, user, admin, id) {
   } else if (!user && !admin) return {err: fail(o, "سجّل دخول عشان تشوف المحاضرة المجانية.", 401, {code: "login"})};
   return {l};
 }
-async function videoInfo(env, user, l, ip, cfg) {
-  if (!l.video_ref) return {ready: false, has: false};
+async function videoInfo(env, user, l, ip, cfg, ref = l.video_ref) {
+  if (!ref) return {ready: false, has: false};
   if (!streamReady(env)) return {ready: false, has: true, why: "setup"};
   if (!(await bump(env, `vt:${user ? user.id : 0}:${hour()}`, 60))) return {ready: false, has: true, why: "limit"};
-  const token = await streamToken(env, l.video_ref, cfg.ttl * 60, cfg.ipLock ? ip : null);
+  const token = await streamToken(env, ref, cfg.ttl * 60, cfg.ipLock ? ip : null);
   return {ready: true, has: true, src: `https://customer-${env.STREAM_CUSTOMER_CODE}.cloudflarestream.com/${token}/iframe`, ttl: cfg.ttl * 60, ipLock: cfg.ipLock};
 }
-async function lectureOne(env, o, user, admin, id, ip) {
+async function extraVideo(env, l, vid) { // فيديو إضافي تابع للمحاضرة (vid=0 يعني الرئيسي)
+  if (!(vid > 0)) return {ref: l.video_ref, extra: false};
+  const x = await env.DB.prepare("SELECT video_ref FROM lecture_videos WHERE id=? AND lecture_id=?").bind(vid, l.id).first();
+  return x ? {ref: x.video_ref, extra: true} : null;
+}
+async function lectureOne(env, o, user, admin, id, ip, vid = 0) {
   const g = await lectureGate(env, o, user, admin, id);
   if (g.err) return g.err;
   const l = g.l, cfg = await mediaCfg(env), uid = user ? user.id : 0;
   if (user) await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), user.id).run();
-  const video = await videoInfo(env, user, l, ip, cfg);
+  const ev = await extraVideo(env, l, vid);
+  if (!ev) return fail(o, "الفيديو مو موجود.", 404);
+  const video = await videoInfo(env, user, l, ip, cfg, ev.ref);
+  const vlist = !l.video_ref ? [] : [{id: 0, title: l.video_title || l.title}, ...(await env.DB.prepare("SELECT id,title FROM lecture_videos WHERE lecture_id=? ORDER BY sort,id").bind(l.id).all()).results.map(x => ({id: x.id, title: x.title}))];
   const files = (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,COALESCE(d.n,0) used FROM files f LEFT JOIN downloads d ON d.file_id=f.id AND d.uid=? WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(uid, l.id).all()).results
     .map(f => ({id: f.id, name: f.name, kind: f.kind, size: f.size, left: Math.max(0, cfg.fileLimit - f.used)}));
-  const pos = uid ? (await env.DB.prepare("SELECT pos FROM progress WHERE uid=? AND lecture_id=?").bind(uid, l.id).first())?.pos || 0 : 0;
-  const marks = uid ? (await env.DB.prepare("SELECT id,t,note FROM marks WHERE uid=? AND lecture_id=? ORDER BY t,id").bind(uid, l.id).all()).results : [];
+  const pos = uid && !ev.extra ? (await env.DB.prepare("SELECT pos FROM progress WHERE uid=? AND lecture_id=?").bind(uid, l.id).first())?.pos || 0 : 0;
+  const marks = uid && !ev.extra ? (await env.DB.prepare("SELECT id,t,note FROM marks WHERE uid=? AND lecture_id=? ORDER BY t,id").bind(uid, l.id).all()).results : [];
   return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part},
-    video: {...video, chapters: chaptersOf(l), pos, marks}, files, filesReady: !!env.FILES});
+    video: {...video, chapters: ev.extra ? [] : chaptersOf(l), pos, marks}, videos: vlist, cur: ev.extra ? vid : 0, extra: ev.extra, files, filesReady: !!env.FILES});
 }
-async function videoRefresh(env, o, user, admin, id, ip) {
+async function videoRefresh(env, o, user, admin, id, ip, vid = 0) {
   const g = await lectureGate(env, o, user, admin, id);
   if (g.err) return g.err;
-  return reply(o, {video: await videoInfo(env, user, g.l, ip, await mediaCfg(env))});
+  const ev = await extraVideo(env, g.l, vid);
+  if (!ev) return fail(o, "الفيديو مو موجود.", 404);
+  return reply(o, {video: await videoInfo(env, user, g.l, ip, await mediaCfg(env), ev.ref)});
 }
 async function lectureProgress(req, env, o, user, admin) {
   if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
@@ -467,7 +477,7 @@ async function admin(req, env, o, url) {
   }
   if (req.method === "GET" && p === "lectures") {
     const code = String(url.searchParams.get("course") || "").toUpperCase();
-    return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,files_note,part,chapters FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
+    return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,video_title,files_note,part,chapters FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
   }
   if (req.method === "GET" && p === "users") {
     const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
@@ -477,6 +487,7 @@ async function admin(req, env, o, url) {
   if (req.method === "GET" && p === "discounts") return reply(o, {discounts: (await env.DB.prepare("SELECT * FROM discounts ORDER BY rowid DESC").all()).results});
   if (req.method === "GET" && p === "settings") return reply(o, {inst: await instCfg(env)});
   if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), binding: hasBinding(env), bigUpload: !!(env.STREAM_API_TOKEN && env.CF_ACCOUNT_ID), r2: !!env.FILES});
+  if (req.method === "GET" && p === "lecture-videos") return reply(o, {videos: (await env.DB.prepare("SELECT id,title,video_ref FROM lecture_videos WHERE lecture_id=? ORDER BY sort,id").bind(parseInt(url.searchParams.get("lecture")) || 0).all()).results});
   if (req.method === "GET" && p === "files") return reply(o, {files: (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,(SELECT COALESCE(SUM(n),0) FROM downloads d WHERE d.file_id=f.id) downloads FROM files f WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(parseInt(url.searchParams.get("lecture")) || 0).all()).results});
   if (req.method === "GET" && p === "orders") {
     const now = Date.now(), who = "u.first||' '||u.last name,u.email,u.phone";
@@ -487,7 +498,7 @@ async function admin(req, env, o, url) {
   if (req.method !== "POST") return fail(o, "غير موجود.", 404);
   if (p === "file-upload") { // رفع ملف خام (جسم الطلب = الملف) إلى R2 وربطه بمحاضرة
     if (!env.FILES) return fail(o, "R2 ما انفعل للحين. فعّله من لوحة Cloudflare وربطه بالاسم FILES.", 503);
-    const lid = parseInt(url.searchParams.get("lecture")) || 0, name = clean(url.searchParams.get("name"), 80), ext = (name.match(/\.([a-z0-9]{2,5})$/i) || [])[1]?.toLowerCase(), len = parseInt(req.headers.get("Content-Length") || "0");
+    const lid = parseInt(url.searchParams.get("lecture")) || 0, fname = clean(url.searchParams.get("name"), 80), name = clean(url.searchParams.get("title"), 80) || fname, ext = (fname.match(/\.([a-z0-9]{2,5})$/i) || [])[1]?.toLowerCase(), len = parseInt(req.headers.get("Content-Length") || "0");
     if (!(await env.DB.prepare("SELECT 1 x FROM lectures WHERE id=?").bind(lid).first()) || !name || !ext || !MIME[ext]) return fail(o, "المحاضرة أو اسم/نوع الملف غلط (pdf, docx, pptx, xlsx, zip, png, jpg).");
     if (!(len > 0 && len <= 90 * 1048576)) return fail(o, "حجم الملف لازم يكون أقل من 90 ميغا.", 413);
     const key = `l${lid}/${rnd()}.${ext}`;
@@ -530,8 +541,37 @@ async function admin(req, env, o, url) {
     if (!r.ok || !loc) { console.error("tus start status", r.status); return fail(o, r.status === 401 || r.status === 403 ? "توكن Stream ما عنده صلاحية (لازم Stream: Edit)." : "ما قدرت أجهّز الرفع. تأكد إن رصيد التخزين يكفي مدة الفيديو.", 502); }
     return reply(o, {ok: true, uploadURL: loc, uid: uid || ""});
   }
+  if (p === "video-title") { // عنوان الفيديو الرئيسي
+    const r = await env.DB.prepare("UPDATE lectures SET video_title=? WHERE course=? AND n=?").bind(clean(b.title, 100), clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
+    return r.meta.changes ? reply(o, {ok: true}) : fail(o, "المحاضرة مو موجودة.", 404);
+  }
+  if (p === "lecture-video-add" || p === "lecture-video-update") { // فيديو إضافي بعنوانه
+    const title = clean(b.title, 100), ref = clean(b.videoRef, 120), lid = parseInt(b.lecture) || 0;
+    if (!title) return fail(o, "اكتب عنوان الفيديو.");
+    if (p === "lecture-video-add") {
+      if (!ref) return fail(o, "حط Video UID.");
+      if (!(await env.DB.prepare("SELECT 1 x FROM lectures WHERE id=?").bind(lid).first())) return fail(o, "المحاضرة مو موجودة.", 404);
+      if ((await env.DB.prepare("SELECT COUNT(*) n FROM lecture_videos WHERE lecture_id=?").bind(lid).first()).n >= 20) return fail(o, "الحد الأقصى 20 فيديو إضافي للمحاضرة.");
+      const r = await env.DB.prepare("INSERT INTO lecture_videos(lecture_id,title,video_ref,sort,created) VALUES(?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM lecture_videos WHERE lecture_id=?),?)").bind(lid, title, ref, lid, Date.now()).run();
+      return reply(o, {ok: true, id: r.meta.last_row_id, stream: await streamLock(env, ref)});
+    }
+    const id = parseInt(b.id) || 0;
+    const r = await env.DB.prepare("UPDATE lecture_videos SET title=?,video_ref=COALESCE(NULLIF(?,''),video_ref) WHERE id=?").bind(title, ref, id).run();
+    return r.meta.changes ? reply(o, {ok: true, stream: ref ? await streamLock(env, ref) : undefined}) : fail(o, "الفيديو مو موجود.", 404);
+  }
+  if (p === "lecture-video-delete") {
+    await env.DB.prepare("DELETE FROM lecture_videos WHERE id=?").bind(parseInt(b.id) || 0).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "file-rename") {
+    const name = clean(b.name, 80);
+    if (!name) return fail(o, "اكتب عنوان الملف.");
+    const r = await env.DB.prepare("UPDATE files SET name=? WHERE id=?").bind(name, parseInt(b.id) || 0).run();
+    return r.meta.changes ? reply(o, {ok: true}) : fail(o, "الملف مو موجود.", 404);
+  }
   if (p === "lecture-delete") {
     await env.DB.prepare("DELETE FROM lectures WHERE course=? AND n=?").bind(clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
+    await env.DB.prepare("DELETE FROM lecture_videos WHERE lecture_id NOT IN (SELECT id FROM lectures)").run();
     return reply(o, {ok: true});
   }
   if (p === "chapters") { // مقاطع المحاضرة: [{t: ثواني, title}]
@@ -666,8 +706,8 @@ async function handle(req, env, ctx) {
       if (req.method === "GET" && p === "me") return user ? reply(o, {user: me(user)}) : fail(o, "سجّل دخول.", 401, {code: "login"});
       if (req.method === "GET" && p === "courses") return await courseList(env, o, user, isAdm);
       if (req.method === "GET" && p === "course") return await courseOne(env, o, user, isAdm, String(url.searchParams.get("c") || "").toUpperCase());
-      if (req.method === "GET" && p === "lecture") return await lectureOne(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip);
-      if (req.method === "GET" && p === "video-token") return await videoRefresh(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip);
+      if (req.method === "GET" && p === "lecture") return await lectureOne(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip, parseInt(url.searchParams.get("v")) || 0);
+      if (req.method === "GET" && p === "video-token") return await videoRefresh(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip, parseInt(url.searchParams.get("v")) || 0);
       if (req.method === "POST" && p === "progress") return await lectureProgress(req, env, o, user, isAdm);
       if (req.method === "POST" && p === "mark") return await markAdd(req, env, o, user, isAdm);
       if (req.method === "POST" && p === "mark-delete") return await markDelete(req, env, o, user);

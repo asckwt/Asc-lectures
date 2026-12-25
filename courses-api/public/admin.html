@@ -153,15 +153,18 @@ async function tusUpload(file,url,onProgress){
   }
 }
 function mediaPanel(l,code,m,reload){
-  const vid=$("input",{class:"ltr",value:l.video_ref||"",placeholder:"Video UID من Cloudflare Stream",dir:"ltr"});
+  const vid=$("input",{class:"ltr",value:l.video_ref||"",placeholder:"Video UID من Cloudflare Stream",dir:"ltr"}),vt0=$("input",{value:l.video_title||"",placeholder:"عنوان الفيديو الرئيسي (مثال: الجزء الأول: المقدمة)",maxlength:100});
+  const xlist=$("div"),xt=$("input",{placeholder:"مثال: الجزء الثاني: الأمثلة",maxlength:100}),xu=$("input",{class:"ltr",dir:"ltr",placeholder:"Video UID"});
+  const loadX=async()=>{const r=await A("lecture-videos?lecture="+l.id);xlist.replaceChildren(...(r.videos.length?r.videos.map(v=>{const t=$("input",{value:v.title,"aria-label":"عنوان الفيديو",maxlength:100}),u=$("input",{class:"ltr",dir:"ltr",value:v.video_ref,"aria-label":"Video UID"});return $("div",{class:"item",style:"flex-wrap:wrap;gap:8px"},$("div",{class:"t",style:"flex:1 1 220px"},t,u),$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("lecture-video-update",{id:v.id,title:t.value,videoRef:u.value}))},"حفظ"),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف هالفيديو من المحاضرة؟"))run(pm,()=>A("lecture-video-delete",{id:v.id}),loadX)}},"حذف"))}):[$("p",{class:"hint"},"ما فيه فيديوهات إضافية.")]))};loadX().catch(()=>{});
   let chs=[];try{chs=JSON.parse(l.chapters||"[]")}catch{}
   const ch=$("textarea",{rows:5,class:"ltr",dir:"ltr",placeholder:"0:00 المقدمة\n12:30 المثال الأول\n1:05:00 الخلاصة"},chs.map(c=>fmtT(c.t)+" "+c.title).join("\n"));
-  const files=$("div"),pm=msg(),fin=$("input",{type:"file",accept:".pdf,.docx,.pptx,.xlsx,.zip,.png,.jpg,.jpeg"});
-  const loadFiles=async()=>{const r=await A("files?lecture="+l.id);files.replaceChildren(...(r.files.length?r.files.map(f=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},f.name),$("small",{},f.kind+" · "+Math.max(1,Math.round(f.size/1024))+" KB · تنزيلات: "+f.downloads)),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف الملف "+f.name+"؟"))run(pm,()=>A("file-delete",{id:f.id}),loadFiles)}},"حذف"))):[$("p",{class:"hint"},"ما فيه ملفات.")]))};
+  const files=$("div"),pm=msg(),ftitle=$("input",{placeholder:"عنوان الملف (مثال: ملخص الفصل الأول)",maxlength:80}),fin=$("input",{type:"file",accept:".pdf,.docx,.pptx,.xlsx,.zip,.png,.jpg,.jpeg"});
+  const loadFiles=async()=>{const r=await A("files?lecture="+l.id);files.replaceChildren(...(r.files.length?r.files.map(f=>{const nm=$("input",{value:f.name,"aria-label":"عنوان الملف",maxlength:80});return $("div",{class:"item",style:"flex-wrap:wrap;gap:8px"},$("div",{class:"t",style:"flex:1 1 220px"},nm,$("small",{},f.kind+" · "+Math.max(1,Math.round(f.size/1024))+" KB · تنزيلات: "+f.downloads)),$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("file-rename",{id:f.id,name:nm.value}),async()=>{await loadFiles();await loadRs()})},"حفظ العنوان"),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف الملف "+f.name+"؟"))run(pm,()=>A("file-delete",{id:f.id}),loadFiles)}},"حذف"))}):[$("p",{class:"hint"},"ما فيه ملفات.")]))};
   const em=$("input",{class:"ltr",dir:"ltr",type:"email",placeholder:"إيميل الطالب"});
   const upload=async()=>{const f=fin.files[0];if(!f)return say(pm,"اختر ملف أول.",false);
-    try{say(pm,"جاري الرفع…");const r=await fetch("/api/admin/file-upload?lecture="+l.id+"&name="+encodeURIComponent(f.name),{method:"POST",headers:{"X-Admin-Key":KEY.get()},body:f});const j=await r.json().catch(()=>({error:"صار خطأ"}));if(!r.ok)throw new Error(j.error);say(pm,"انرفع الملف.");fin.value="";await loadFiles()}catch(e){say(pm,e.message,false)}};
+    try{say(pm,"جاري الرفع…");const r=await fetch("/api/admin/file-upload?lecture="+l.id+"&name="+encodeURIComponent(f.name)+"&title="+encodeURIComponent(ftitle.value.trim()),{method:"POST",headers:{"X-Admin-Key":KEY.get()},body:f});const j=await r.json().catch(()=>({error:"صار خطأ"}));if(!r.ok)throw new Error(j.error);say(pm,"انرفع الملف.");fin.value="";ftitle.value="";await loadFiles()}catch(e){say(pm,e.message,false)}};
   const vfile=$("input",{type:"file",accept:"video/*,.mp4,.mov,.mkv,.avi,.webm"}),vmin=$("input",{type:"number",class:"ltr",min:1,max:360,value:180,style:"width:90px"}),vprog=$("p",{class:"hint",role:"status"});
+  const vtu=$("input",{placeholder:"مثال: الجزء الأول: المقدمة",maxlength:100});
   let busy=false;
   const uploadVideo=async()=>{
     const f=vfile.files[0];if(!f)return say(pm,"اختر ملف الفيديو أول.",false);if(busy)return;busy=true;
@@ -169,8 +172,10 @@ function mediaPanel(l,code,m,reload){
       say(pm,"جاري التجهيز…");const st=await A("video-upload-start",{size:f.size,maxMinutes:vmin.value,name:l.title||f.name});
       say(pm,"جاري الرفع…");const t0=Date.now();
       await tusUpload(f,st.uploadURL,p=>{const mb=Math.round(p*f.size/1048576),tot=Math.round(f.size/1048576),sp=mb/Math.max(1,(Date.now()-t0)/1000);vprog.textContent=`${Math.round(p*100)}% (${mb} من ${tot} ميجا) · ${sp.toFixed(1)} ميجا/ثانية`});
-      vprog.textContent="انرفع. جاري الحفظ…";vid.value=st.uid;
-      const r=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:st.uid,filesNote:l.files_note||""});l.video_ref=st.uid;
+      vprog.textContent="انرفع. جاري الحفظ…";let r;
+      if(!l.video_ref){vid.value=st.uid;r=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:st.uid,filesNote:l.files_note||""});l.video_ref=st.uid;if(vtu.value.trim()){await A("video-title",{course:code,n:l.n,title:vtu.value});l.video_title=vtu.value;vt0.value=vtu.value}}
+      else{r=await A("lecture-video-add",{lecture:l.id,title:vtu.value.trim()||("فيديو "+f.name),videoRef:st.uid});await loadX()}
+      vtu.value="";
       say(pm,"انرفع الفيديو وانحفظ. Cloudflare تجهّزه الحين (ممكن ياخذ دقايق قبل ما يشتغل بالمشغل)."+(r.stream==="ok"?"":" ملاحظة: قفل الفيديو التلقائي ما تأكد."));vprog.textContent="";vfile.value="";
     }catch(e){if(e.message!=="auth")say(pm,e.message,false)}finally{busy=false}
   };
@@ -178,15 +183,18 @@ function mediaPanel(l,code,m,reload){
   const rsel=$("select",{id:"rsel"});
   const loadRs=async()=>{const r=await A("files?lecture="+l.id);rsel.replaceChildren(...r.files.map(f=>$("option",{value:f.id},f.name)))};loadRs().catch(()=>{});
   return $("div",{class:"card",style:"margin:6px 0 14px;background:var(--mist)"},
-    $("h3",{},"الفيديو"),$("label",{},"Video UID (Cloudflare Stream)"),vid,
+    $("h3",{},"الفيديو الرئيسي"),$("label",{},"عنوان الفيديو"),vt0,$("label",{},"Video UID (Cloudflare Stream)"),vid,
     $("h3",{style:"margin-top:16px"},"رفع فيديو من جهازك (يدعم الملفات الكبيرة)"),
     $("p",{class:"hint"},"اترك هالصفحة مفتوحة لين يخلص. لو انقطع النت يكمل لحاله. حط مدة أطول من الفيديو بشوي، لأن الرصيد ينحجز بالدقايق."),
-    vfile,$("div",{class:"row",style:"margin-top:8px;align-items:center"},$("label",{style:"margin:0"},"أقصى مدة (دقيقة)"),vmin,$("button",{class:"btn sm",onclick:uploadVideo},"ارفع الفيديو")),vprog,
-    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,()=>A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:vid.value,filesNote:l.files_note||""}),x=>{l.video_ref=vid.value;if(vid.value)say(pm,x.stream==="ok"?"تم الحفظ. الفيديو صار خاص (يحتاج توكن) ومقيّد بمواقعك.":x.stream==="no-binding"?"تم الحفظ، لكن ما أقدر أقفل الفيديو تلقائياً (ربط Stream غير مفعّل). فعّل Require signed URLs يدوياً.":"تم الحفظ، لكن قفل الفيديو فشل. تأكد إن الـUID صحيح وفعّل Require signed URLs يدوياً.",x.stream==="ok")})},"حفظ الفيديو")),
+    $("label",{},"عنوان الفيديو اللي بترفعه"),vtu,vfile,$("div",{class:"row",style:"margin-top:8px;align-items:center"},$("label",{style:"margin:0"},"أقصى مدة (دقيقة)"),vmin,$("button",{class:"btn sm",onclick:uploadVideo},"ارفع الفيديو")),vprog,
+    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,async()=>{const x=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:vid.value,filesNote:l.files_note||""});await A("video-title",{course:code,n:l.n,title:vt0.value});l.video_title=vt0.value;return x},x=>{l.video_ref=vid.value;if(vid.value)say(pm,x.stream==="ok"?"تم الحفظ. الفيديو صار خاص (يحتاج توكن) ومقيّد بمواقعك.":x.stream==="no-binding"?"تم الحفظ، لكن ما أقدر أقفل الفيديو تلقائياً (ربط Stream غير مفعّل). فعّل Require signed URLs يدوياً.":"تم الحفظ، لكن قفل الفيديو فشل. تأكد إن الـUID صحيح وفعّل Require signed URLs يدوياً.",x.stream==="ok")})},"حفظ الفيديو")),
+    $("h3",{style:"margin-top:16px"},"فيديوهات إضافية لنفس المحاضرة"),$("p",{class:"hint"},"كل فيديو له عنوانه ويطلع للطالب في قايمة تحت المشغّل. المقاطع والعلامات وتكملة المكان للفيديو الرئيسي بس."),xlist,
+    $("div",{class:"grid"},$("div",{},$("label",{},"عنوان الفيديو الجديد"),xt),$("div",{},$("label",{},"Video UID"),xu)),
+    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,()=>A("lecture-video-add",{lecture:l.id,title:xt.value,videoRef:xu.value}),async()=>{xt.value="";xu.value="";await loadX()})},"أضف الفيديو")),
     $("h3",{style:"margin-top:16px"},"مقاطع المحاضرة"),$("p",{class:"hint"},"كل سطر: الوقت ثم العنوان. مثال: 12:30 المثال الأول"),ch,
     $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>{const rows=ch.value.split("\n").filter(x=>x.trim());const parsed=rows.map(parseT);if(parsed.some(x=>!x))return say(pm,"فيه سطر غلط. الصيغة: 12:30 العنوان",false);run(pm,()=>A("chapters",{course:code,n:l.n,chapters:parsed}),()=>{l.chapters=JSON.stringify(parsed)})}},"حفظ المقاطع")),
     $("h3",{style:"margin-top:16px"},"الملفات"),files,
-    $("div",{class:"row",style:"margin-top:8px"},fin,$("button",{class:"btn sm",onclick:upload},"رفع")),
+    $("label",{style:"margin-top:8px"},"عنوان الملف"),ftitle,$("div",{class:"row",style:"margin-top:8px"},fin,$("button",{class:"btn sm",onclick:upload},"رفع")),
     $("h3",{style:"margin-top:16px"},"إرجاع مرات التنزيل لطالب"),
     $("div",{class:"row"},rsel,em,$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("file-reset",{email:em.value,id:rsel.value}))},"إرجاع")),pm);
 }

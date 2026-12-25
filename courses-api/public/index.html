@@ -317,14 +317,16 @@ const loadSdk=()=>window.Stream?Promise.resolve():(sdkP||(sdkP=new Promise((ok,n
 const RATES=[0.75,1,1.25,1.5,1.75,2];
 const IC={play:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',fs:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
 
-async function lecture(id){
+async function lecture(id,vid){
   show($("p",{class:"hint"},"لحظة…"));
-  let r;try{r=await api("lecture?id="+id)}catch(e){
+  let r;try{r=await api("lecture?id="+id+(vid?"&v="+vid:""))}catch(e){
     if(e.code==="login"){sessionStorage.setItem("asc_back",location.hash);return go("#/login")}
     return show($("div",{class:"card"},e.message,e.code==="subscribe"?$("p",{},$("a",{href:"#/c/"+(e.course||"")},"ارجع لصفحة المادة")):null))}
   const l=r.lecture,v=r.video,wmText=me?(me.first+" "+me.last+" · "+me.email):"";
   const cleanups=[];let player=null;
   const head=[$("p",{},$("a",{href:"#/c/"+l.course},"← "+l.course)),$("h1",{style:"margin:8px 0 14px"},"المحاضرة "+l.n+": "+l.title)];
+  const vl=r.videos||[],vcur=vl.find(x=>x.id===r.cur);
+  if(vl.length>1&&vcur)head.push($("h2",{style:"margin:0 0 10px;font-size:1.05rem"},vcur.title));
   let stageEl;
   if(!v.ready){
     stageEl=$("div",{class:"video"},$("div",{},!v.has?"الفيديو ما انرفع للحين.":v.why==="limit"?"طلبت الفيديو مرات وايد. جرّب بعد شوي.":"الفيديو قيد التجهيز، يفتح قريب."),$("span",{class:"wm"},wmText));
@@ -356,6 +358,7 @@ async function lecture(id){
     const noteIn=$("input",{type:"text",maxlength:60,placeholder:"اكتب ملاحظة (اختياري)",style:"flex:1;min-width:160px"});
     const okMark=$("button",{class:"btn sm",onclick:async()=>{okMark.disabled=true;try{const j=await api("mark",{body:{id:l.id,t:Math.floor(st.t),note:noteIn.value}});marks.push({id:j.id,t:j.t,note:j.note});marks.sort((a,b)=>a.t-b.t);renderMarks();noteIn.value="";markForm.hidden=true}catch(e){alert(e.message)}okMark.disabled=false}},"احفظ العلامة");
     markForm.append(noteIn,okMark,$("button",{class:"btn alt sm",onclick:()=>{markForm.hidden=true}},"إلغاء"));
+    if(r.extra)bMark.style.display="none";
     bMark.onclick=e=>{e.stopPropagation();markForm.hidden=!markForm.hidden;if(!markForm.hidden)noteIn.focus()};
     renderMarks();renderChap();
     // التحكم
@@ -366,7 +369,7 @@ async function lecture(id){
       if(v.chapters.length){const ci=v.chapters.reduce((a,c,i)=>st.t>=c.t?i:a,-1);if(ci!==st.ch){st.ch=ci;renderChap()}}
     };
     const toggle=()=>{if(!player)return;if(resume&&resume.isConnected)resume.remove();(st.playing?player.pause():player.play())};
-    const save=()=>{if(st.dur&&st.t>=0)api("progress",{body:{id:l.id,pos:st.t,dur:st.dur}}).catch(()=>{})};
+    const save=()=>{if(!r.extra&&st.dur&&st.t>=0)api("progress",{body:{id:l.id,pos:st.t,dur:st.dur}}).catch(()=>{})};
     click.onclick=toggle;bPlay.onclick=e=>{e.stopPropagation();toggle()};
     bBack.onclick=e=>{e.stopPropagation();seekTo(Math.max(0,st.t-10))};
     bFwd.onclick=e=>{e.stopPropagation();seekTo(Math.min(st.dur||1e9,st.t+10))};
@@ -412,7 +415,7 @@ async function lecture(id){
       }).catch(()=>{wrap.append($("div",{class:"vmsg"},$("div",{},$("p",{},"المشغّل ما انحمّل. تأكد من النت وحدّث الصفحة."),$("button",{class:"btn yellow",onclick:()=>location.reload()},"حدّث الصفحة"))))});
       // تجديد الرابط قبل ما ينتهي ويكمل من نفس المكان
       clearTimeout(refreshT);refreshT=setTimeout(async()=>{
-        try{const j=await api("video-token?id="+l.id);if(j.video.ready){v.src=j.video.src;const was=st.playing,at=st.t;mount(at,was)}}catch{}
+        try{const j=await api("video-token?id="+l.id+(r.extra?"&v="+r.cur:""));if(j.video.ready){v.src=j.video.src;const was=st.playing,at=st.t;mount(at,was)}}catch{}
       },Math.max(60,(v.ttl||3600)-300)*1000);
     }
     st.mount=mount;
@@ -423,7 +426,7 @@ async function lecture(id){
     wrap._extras={chapBox,marksBox,markForm};
   }
   const secs=[];
-  if(stageEl._extras){
+  if(stageEl._extras&&!r.extra){
     const {chapBox,marksBox,markForm}=stageEl._extras;
     secs.push($("div",{class:"card sec"},$("h2",{},"علاماتي"),marksBox,$("p",{class:"hint",style:"margin:0"},"اضغط 🔖 علامة داخل الفيديو عشان تحفظ نقطة ترجع لها."),markForm));
     if(v.chapters.length)secs.push($("div",{class:"card sec"},$("h2",{},"مقاطع المحاضرة"),chapBox));
@@ -447,6 +450,7 @@ async function lecture(id){
     });
     secs.push($("div",{class:"card sec"},$("h2",{},"ملفات المحاضرة"),...rows,r.files.length&&!r.filesReady?$("p",{class:"hint"},"التنزيل يفتح قريب."):null,!r.files.length?$("p",{class:"hint",style:"margin:0"},l.filesNote):null,r.files.length?$("p",{class:"hint",style:"margin:10px 0 0"},"كل ملف عليه اسم حسابك، وله عدد محدود من مرات التنزيل."):null));
   }
+  if(vl.length>1)secs.unshift($("div",{class:"card sec"},$("h2",{},"فيديوهات المحاضرة"),...vl.map((x,i)=>$("button",{class:"btn sm "+(x.id===r.cur?"":"alt"),style:"display:block;width:100%;text-align:right;margin:6px 0","aria-current":x.id===r.cur?"true":null,onclick:()=>go("#/l/"+l.id+(x.id?"/v"+x.id:""))},(i+1)+". "+x.title))));
   show(...head,stageEl,...secs);
   teardown=()=>cleanups.forEach(f=>f());
 }
@@ -463,7 +467,7 @@ async function route(){
   if(!me)return go("#/login");
   let m;
   if((m=h.match(/^#\/c\/([A-Za-z0-9]{3,12})$/)))return course(m[1].toUpperCase());
-  if((m=h.match(/^#\/l\/(\d+)$/)))return lecture(m[1]);
+  if((m=h.match(/^#\/l\/(\d+)(?:\/v(\d+))?$/)))return lecture(m[1],m[2]);
   if(h==="#/cart")return cart();
   if(h==="#/my")return mine();
   return home();
