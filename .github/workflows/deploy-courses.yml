@@ -1,0 +1,42 @@
+# يرفع Worker اشتراكات المواد (courses-api/) على Cloudflare.
+# قاعدة البيانات (D1 باسم asc-courses) منشأة ومربوطة في courses-api/wrangler.toml، والجداول تتطبق يدوياً من schema.sql قبل الدمج.
+# الأسرار المطلوبة: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID
+# مرحلة التجربة: الفرع courses-phase1 يرفع نسخة تجريبية مخفية (المواد معطّلة ولا فيه أي رابط لها من الموقع). نشيل هالفرع من هنا عقب الدمج.
+name: Deploy courses
+on:
+  push:
+    branches: [main, courses-phase1]
+    paths: [courses-api/**, .github/workflows/deploy-courses.yml]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --no-warnings courses-api/test.mjs
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - if: env.READY != 'true'
+        run: echo "::notice::توكن Cloudflare مو محطوط للحين، فما انرفعت الاشتراكات."
+      - if: env.READY == 'true'
+        uses: actions/checkout@v4
+      # نسخة التجربة (فرع courses-phase1): الكود يرجع بالرد بدل الإيميل. ما يصير هذا على main أبداً.
+      - if: env.READY == 'true' && github.ref != 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: courses-api
+          command: deploy --var MAIL_MODE:test
+      - if: env.READY == 'true' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: courses-api

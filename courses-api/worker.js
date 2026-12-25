@@ -1,0 +1,491 @@
+// اشتراكات المواد: حسابات (إيميل + كود)، مواد ومحاضرات، أول محاضرة مجانية، واشتراك لكل مادة.
+// Worker على Cloudflare + قاعدة D1 (asc-courses). يقدّم الصفحات من مجلد public/ ويجاوب /api/*.
+// المرحلة 1: كل المواد مخفية (active=0) لين تتفعّل من لوحة الإدارة، والمختبرون (tester) بس يشوفونها.
+// الإيميل: لو RESEND_API_KEY موجود يرسل، وإلا لو MAIL_MODE=test يرجّع الكود بالرد (للتجربة بس)، وإلا يفشل بأمان.
+
+const ORIGINS = ["https://www.asckwt.com", "https://asckwt.com"];
+const CODE_MIN = 10, CODE_TRIES = 5, MAX_SESSIONS = 2, SESSION_DAYS = 60;
+const START_EMAIL_HOUR = 5, START_IP_HOUR = 20, ADMIN_FAILS_HOUR = 10;
+
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
+const ascii = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f\u007f‎‏‪-‮]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const sixDigits = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+
+export const normPhone = s => {
+  let d = ascii(s).replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("965") && d.length === 11) d = d.slice(3);
+  return /^[569]\d{7}$/.test(d) ? d : null;
+};
+export const normEmail = s => {
+  const e = clean(s, 120).toLowerCase();
+  return /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null;
+};
+const NAME_OK = w => w.length >= 2 && /^[A-Za-z؀-ۿ'’-]+$/.test(w);
+const cleanName = s => { const n = clean(s, 30); return n && n.split(" ").every(NAME_OK) ? n : null; };
+
+const cors = o => ({"Access-Control-Allow-Origin": o, "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin", "Cache-Control": "no-store"});
+const reply = (o, data, status = 200) => new Response(JSON.stringify(data), {status, headers: {"Content-Type": "application/json; charset=utf-8", "X-Robots-Tag": "noindex", ...(o ? cors(o) : {"Cache-Control": "no-store"})}});
+const fail = (o, error, status = 400, extra = {}) => reply(o, {error, ...extra}, status);
+
+async function bump(env, key, limit) {
+  const now = Date.now();
+  const r = await env.DB.prepare("INSERT INTO counters(k,n,ts) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n").bind(key, now).first();
+  if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM counters WHERE ts<?").bind(now - 3 * 86400000).run();
+  return r.n <= limit;
+}
+const hour = () => Math.floor(Date.now() / 3600000);
+const ev = (env, type, uid, info) => env.DB.prepare("INSERT INTO events(ts,type,uid,info) VALUES(?,?,?,?)").bind(Date.now(), type, uid ?? null, clean(info, 300)).run();
+
+async function readBody(req, max = 8000) {
+  const t = await req.text();
+  if (t.length > max) throw new Error("big");
+  try { const b = JSON.parse(t || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch { throw new Error("json"); }
+}
+
+async function authUser(req, env) {
+  const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!/^[0-9a-f]{48}$/.test(t)) return null;
+  const th = await sha(t), now = Date.now();
+  const s = await env.DB.prepare("SELECT s.last_seen sl,u.* FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=? AND s.created>?").bind(th, now - SESSION_DAYS * 86400000).first();
+  if (!s || s.banned) return null;
+  if (now - s.sl > 600000) await env.DB.prepare("UPDATE sessions SET last_seen=? WHERE th=?").bind(now, th).run();
+  return s;
+}
+async function adminOk(req, env, ip) {
+  const k = req.headers.get("X-Admin-Key") || "";
+  if (!k) return false;
+  const key = `adminfail:${(await sha(ip)).slice(0, 12)}:${hour()}`;
+  const fails = (await env.DB.prepare("SELECT n FROM counters WHERE k=?").bind(key).first())?.n || 0;
+  if (fails > ADMIN_FAILS_HOUR) return false;
+  const h = (await env.DB.prepare("SELECT v FROM settings WHERE k='admin_hash'").first())?.v;
+  if (h && (await sha(k)) === h) return true;
+  await bump(env, key, ADMIN_FAILS_HOUR);
+  return false;
+}
+
+const money = fils => (fils / 1000).toFixed(3).replace(/\.?0+$/, "");
+// أجزاء المادة: mid = الميدتيرم، final = الفاينل، full = الاثنين (سعر الكورس الكامل price_fils، وإذا ما انحدد = مجموع الجزأين)
+const SCOPES = ["mid", "final", "full"], DAY = 86400000;
+const scopePrice = (c, s) => s === "mid" ? c.price_mid_fils : s === "final" ? c.price_final_fils : (c.price_fils || c.price_mid_fils + c.price_final_fils);
+const endOf = c => Date.parse((c?.access_until || "") + "T23:59:59+03:00");
+const pubCourse = c => { const prices = {mid: scopePrice(c, "mid"), final: scopePrice(c, "final"), full: scopePrice(c, "full")};
+  return {code: c.code, title: c.title, spec: c.spec, price: money(prices.full || prices.mid || prices.final), priceFils: c.price_fils, priceMidFils: c.price_mid_fils, priceFinalFils: c.price_final_fils, prices, active: !!c.active, sort: c.sort, finalAt: c.final_at, accessUntil: c.access_until, blurb: c.blurb}; };
+const owns = (sub, part) => !!sub && !!(part === "final" ? sub.p_final : sub.p_mid);
+const instCfg = async env => {
+  const m = Object.fromEntries((await env.DB.prepare("SELECT k,v FROM settings WHERE k IN ('inst_on','inst_count','inst_gap','inst_min')").all()).results.map(r => [r.k, r.v]));
+  const n = (v, d, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : d; };
+  return {on: (m.inst_on ?? "1") === "1", count: n(m.inst_count, 3, 2, 6), gap: n(m.inst_gap, 30, 7, 90), min: n(m.inst_min, 2, 1, 5)};
+};
+async function visible(env, user, admin, code) {
+  const c = await env.DB.prepare("SELECT * FROM courses WHERE code=?").bind(code).first();
+  if (!c) return null;
+  return c.active || admin || (user && user.tester) ? c : null;
+}
+const activeSub = (env, uid, course) => env.DB.prepare("SELECT * FROM subs WHERE uid=? AND course=? AND ends>?").bind(uid, course, Date.now()).first();
+
+async function sendMail(env, to, code) {
+  if (env.RESEND_API_KEY) {
+    const r = await fetch("https://api.resend.com/emails", {method: "POST", headers: {"Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json"},
+      body: JSON.stringify({from: env.MAIL_FROM || "الطالب الأكاديمي <noreply@asckwt.com>", to: [to], subject: `كود دخولك: ${code}`,
+        html: `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:18px;line-height:1.7"><p>كود دخولك لموقع الطالب الأكاديمي:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;direction:ltr">${code}</p><p>الكود صالح ${CODE_MIN} دقايق. إذا ما طلبته، تجاهل هالرسالة.</p></div>`})});
+    if (!r.ok) throw new Error("mail");
+    return null;
+  }
+  if (env.MAIL_MODE === "test") return code;
+  throw new Error("nomail");
+}
+
+// ---------------------------------------------------------------- الدخول
+async function authStart(req, env, o, ip) {
+  const b = await readBody(req), email = normEmail(b.email), mode = b.mode === "login" ? "login" : "signup";
+  if (!email) return fail(o, "اكتب الإيميل صح.");
+  let pending = "";
+  const ex = await env.DB.prepare("SELECT id,banned FROM users WHERE email=?").bind(email).first();
+  if (mode === "login") {
+    if (!ex || ex.banned) return fail(o, "ما لقينا حساب بهالإيميل. سجّل حساب جديد.", 404, {code: "nouser"});
+  } else {
+    const first = cleanName(b.first), last = cleanName(b.last), phone = normPhone(b.phone);
+    if (!first) return fail(o, "اكتب الاسم الأول صح.");
+    if (!last) return fail(o, "اكتب اسم العائلة صح.");
+    if (!phone) return fail(o, "الرقم لازم يكون كويتي، 8 أرقام بدون +965.", 400, {code: "phone"});
+    if (ex) return fail(o, "هالإيميل مسجّل عندنا. سجّل دخول بدل التسجيل.", 409, {code: "exists"});
+    pending = JSON.stringify({first, last, phone});
+  }
+  if (!(await bump(env, `st-e:${(await sha(email)).slice(0, 14)}:${hour()}`, START_EMAIL_HOUR)) || !(await bump(env, `st-ip:${(await sha(ip)).slice(0, 12)}:${hour()}`, START_IP_HOUR))) return fail(o, "طلبات كود وايد، جرّب بعد شوي.", 429);
+  const code = sixDigits(), now = Date.now();
+  let dev;
+  try { dev = await sendMail(env, email, code); } catch (e) { return fail(o, e.message === "nomail" ? "الإرسال بالإيميل مو مفعّل للحين." : "ما قدرنا نرسل الكود، جرّب بعد شوي.", 503); }
+  await env.DB.prepare("INSERT INTO codes(email,h,exp,tries,ts,pending) VALUES(?,?,?,0,?,?) ON CONFLICT(email) DO UPDATE SET h=excluded.h,exp=excluded.exp,tries=0,ts=excluded.ts,pending=excluded.pending").bind(email, await sha(email + ":" + code), now + CODE_MIN * 60000, now, pending).run();
+  return reply(o, {ok: true, ...(dev ? {devCode: dev} : {})});
+}
+
+async function authVerify(req, env, o, ip) {
+  const b = await readBody(req), email = normEmail(b.email), code = ascii(String(b.code || "")).replace(/\D/g, "");
+  if (!email || code.length !== 6) return fail(o, "اكتب الكود (6 أرقام).");
+  const row = await env.DB.prepare("SELECT * FROM codes WHERE email=?").bind(email).first(), now = Date.now();
+  if (!row || row.exp < now) return fail(o, "الكود انتهى. اطلب كود جديد.", 410, {code: "expired"});
+  if (row.tries >= CODE_TRIES) return fail(o, "محاولات وايد. اطلب كود جديد.", 429, {code: "tries"});
+  if ((await sha(email + ":" + code)) !== row.h) {
+    await env.DB.prepare("UPDATE codes SET tries=tries+1 WHERE email=?").bind(email).run();
+    return fail(o, "الكود غلط.", 401, {code: "wrong"});
+  }
+  await env.DB.prepare("DELETE FROM codes WHERE email=?").bind(email).run();
+  let u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
+  if (!u) {
+    if (!row.pending) return fail(o, "ما لقينا حساب بهالإيميل.", 404);
+    const p = JSON.parse(row.pending);
+    const r = await env.DB.prepare("INSERT INTO users(email,first,last,phone,created,last_seen) VALUES(?,?,?,?,?,?)").bind(email, p.first, p.last, p.phone, now, now).run();
+    u = {id: r.meta.last_row_id, email, first: p.first, last: p.last, phone: p.phone, tester: 0, banned: 0};
+  }
+  if (u.banned) return fail(o, "هالحساب موقوف.", 403);
+  const t = rnd();
+  await env.DB.prepare("INSERT INTO sessions(th,uid,created,last_seen,ua) VALUES(?,?,?,?,?)").bind(await sha(t), u.id, now, now, clean(req.headers.get("User-Agent"), 120)).run();
+  // الحساب الواحد على جهازين بس: نقفل الأقدم
+  await env.DB.prepare("DELETE FROM sessions WHERE uid=? AND th NOT IN (SELECT th FROM sessions WHERE uid=? ORDER BY created DESC LIMIT ?)").bind(u.id, u.id, MAX_SESSIONS).run();
+  return reply(o, {token: t, user: me(u)});
+}
+const me = u => ({id: u.id, email: u.email, first: u.first, last: u.last, phone: u.phone, tester: !!u.tester});
+
+// ---------------------------------------------------------------- المواد
+async function courseList(env, o, user, admin) {
+  const all = !!(admin || (user && user.tester));
+  const rows = (await env.DB.prepare(all ? "SELECT * FROM courses ORDER BY sort,code" : "SELECT * FROM courses WHERE active=1 ORDER BY sort,code").all()).results;
+  const subs = new Map(user ? (await env.DB.prepare("SELECT course,p_mid,p_final FROM subs WHERE uid=? AND ends>?").bind(user.id, Date.now()).all()).results.map(r => [r.course, r]) : []);
+  return reply(o, {courses: rows.map(c => ({...pubCourse(c), subscribed: subs.has(c.code) && (owns(subs.get(c.code), "mid") || owns(subs.get(c.code), "final")), owned: {mid: owns(subs.get(c.code), "mid"), final: owns(subs.get(c.code), "final")}}))});
+}
+async function courseOne(env, o, user, admin, code) {
+  const c = await visible(env, user, admin, code);
+  if (!c) return fail(o, "المادة مو موجودة.", 404);
+  const lec = (await env.DB.prepare("SELECT id,n,title,minutes,free,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
+  const sub = user ? await activeSub(env, user.id, code) : null, owned = {mid: owns(sub, "mid"), final: owns(sub, "final")};
+  return reply(o, {course: pubCourse(c), pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
+    lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, locked: !l.free && !owns(sub, l.part)}))});
+}
+async function lectureOne(env, o, user, admin, id) {
+  const l = await env.DB.prepare("SELECT * FROM lectures WHERE id=?").bind(id).first();
+  if (!l) return fail(o, "المحاضرة مو موجودة.", 404);
+  const c = await visible(env, user, admin, l.course);
+  if (!c) return fail(o, "المحاضرة مو موجودة.", 404);
+  if (!l.free) {
+    if (!user && !admin) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
+    if (!admin && !owns(await activeSub(env, user.id, l.course), l.part)) return fail(o, `هالمحاضرة للمشتركين بـ${l.part === "final" ? "الفاينل" : "الميدتيرم"}.`, 403, {code: "subscribe", course: l.course});
+  } else if (!user && !admin) return fail(o, "سجّل دخول عشان تشوف المحاضرة المجانية.", 401, {code: "login"});
+  if (user) await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), user.id).run();
+  // المرحلة 1: بدون فيديو حقيقي. المرحلة 3 تصدر هنا رابط Stream موقّع ومؤقت.
+  return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part}, video: {ready: !!l.video_ref}});
+}
+
+
+// ---------------------------------------------------------------- الدفع (MyFatoorah)
+// MYFATOORAH_TOKEN سر يحطه صاحب الموقع بنفسه. MYFATOORAH_API_URL ما نحطه = سيرفر التجربة (apitest) ولا أحد يدفع فلوس حقيقية.
+// للتشغيل الحقيقي: MYFATOORAH_API_URL=https://api.myfatoorah.com + مفتاح حقيقي. الاشتراك يتفعّل فقط بعد ما نسأل ماي فاتورة مباشرة ونتأكد إن الفاتورة Paid وبنفس المبلغ.
+const payApi = env => String(env.MYFATOORAH_API_URL || "https://apitest.myfatoorah.com").replace(/\/$/, "");
+const payTest = env => /apitest|apidemo|demo\./.test(payApi(env));
+const payInfo = env => ({enabled: !!env.MYFATOORAH_TOKEN, test: payTest(env)});
+async function mf(env, path, body) {
+  const r = await fetch(payApi(env) + path, {method: "POST", headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.IsSuccess === false || !j.Data) { console.error("mf", path, r.status, JSON.stringify(j).slice(0, 300)); throw new Error("pay"); }
+  return j.Data;
+}
+// ---- التسعير والخصم والدفعات
+const planOf = (total, n, gap, now) => { const base = Math.floor(total / n); return [...Array(n)].map((_, i) => ({seq: i + 1, amount: i === 0 ? total - base * (n - 1) : base, dueAt: now + i * gap * DAY})); };
+async function findDiscount(env, user, raw, items) {
+  const code = clean(raw, 30).toUpperCase().replace(/\s/g, "");
+  if (!code) return {};
+  if (!(await bump(env, `code:${user.id}:${hour()}`, 30))) return {err: "محاولات وايد، جرّب بعد شوي.", status: 429};
+  const d = await env.DB.prepare("SELECT * FROM discounts WHERE code=?").bind(code).first(), bad = err => ({err, status: 400, code: "discount"});
+  if (!d || !d.active) return bad("كود الخصم غير صحيح.");
+  if (d.expires && Date.parse(d.expires + "T23:59:59+03:00") < Date.now()) return bad("كود الخصم انتهى.");
+  if (d.max_uses > 0 && d.used >= d.max_uses) return bad("كود الخصم انتهت استخداماته.");
+  if (await env.DB.prepare("SELECT 1 x FROM orders WHERE uid=? AND discount_code=? AND status IN ('active','done')").bind(user.id, code).first()) return bad("استخدمت هالكود من قبل.");
+  const base = items.filter(i => (!d.course || d.course === i.course) && (!d.scope || d.scope === i.scope)).reduce((a, i) => a + i.price, 0);
+  if (!base) return bad("الكود ما ينطبق على اللي اخترته.");
+  return {code, amount: d.kind === "percent" ? Math.round(base * Math.min(100, d.value) / 100) : Math.min(d.value, base)};
+}
+// يحسب السعر النهائي من قاعدة البيانات فقط: العميل يرسل الاختيار والكود وعدد الدفعات، والمبالغ كلها من عندنا.
+async function buildQuote(env, user, b) {
+  const raw = Array.isArray(b.items) ? b.items.slice(0, 12) : [], now = Date.now(), items = [], seen = new Set();
+  if (!raw.length) return {err: "اختار مادة أول."};
+  for (const it of raw) {
+    const code = String(it?.course || "").toUpperCase(), scope = String(it?.scope || "");
+    if (!SCOPES.includes(scope)) return {err: "اختيارك غلط."};
+    if (seen.has(code)) return {err: "اختار الجزء مرة وحدة لكل مادة."};
+    seen.add(code);
+    const c = await visible(env, user, false, code);
+    if (!c) return {err: "المادة غير متاحة.", status: 404};
+    const sub = await activeSub(env, user.id, code);
+    if ((scope === "mid" && owns(sub, "mid")) || (scope === "final" && owns(sub, "final")) || (scope === "full" && (owns(sub, "mid") || owns(sub, "final"))))
+      return {err: scope === "full" ? `أنت مشترك بجزء من ${code}. اختار الجزء الباقي بس.` : `أنت مشترك بهالجزء من ${code}.`, status: 409};
+    const price = scopePrice(c, scope), ends = endOf(c);
+    if (!(price > 0) || !(ends > now)) return {err: `سعر ${code} أو مدتها ما انحددت للحين.`, status: 409};
+    items.push({course: code, title: c.title, scope, price, ends});
+  }
+  const subtotal = items.reduce((a, i) => a + i.price, 0), dc = await findDiscount(env, user, b.code, items);
+  if (dc.err) return dc;
+  const discount = dc.amount || 0, total = subtotal - discount, cfg = await instCfg(env), minEnd = Math.min(...items.map(i => i.ends));
+  const courses = new Set(items.map(i => i.course)).size, offer = {allowed: false, count: cfg.count, gap: cfg.gap, plan: []};
+  offer.allowed = cfg.on && courses >= cfg.min && total > 0 && now + (cfg.count - 1) * cfg.gap * DAY < minEnd;
+  if (offer.allowed) offer.plan = planOf(total, cfg.count, cfg.gap, now);
+  const n = parseInt(b.installments) || 1;
+  if (n !== 1 && !(offer.allowed && n === cfg.count)) return {err: "التقسيط غير متاح لهالاختيار.", status: 400, code: "noinst"};
+  return {items, subtotal, discount, code: dc.code || "", total, n, plan: n === 1 ? (total > 0 ? planOf(total, 1, 0, now) : []) : offer.plan, offer};
+}
+const quoteOut = q => ({items: q.items.map(i => ({course: i.course, title: i.title, scope: i.scope, price: i.price})), subtotal: q.subtotal, discount: q.discount, code: q.code, total: q.total, n: q.n, plan: q.plan, offer: q.offer});
+async function payQuote(req, env, o, user) {
+  if (!user) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
+  if (!(await bump(env, `quote:${user.id}:${hour()}`, 120))) return fail(o, "طلبات وايد، جرّب بعد شوي.", 429);
+  const q = await buildQuote(env, user, await readBody(req));
+  return q.err ? fail(o, q.err, q.status || 400, q.code ? {code: q.code} : {}) : reply(o, quoteOut(q));
+}
+
+async function invoice(env, user, order, inst, label, origin) {
+  const d = await mf(env, "/v2/SendPayment", {NotificationOption: "LNK", InvoiceValue: inst.amount_fils / 1000, DisplayCurrencyIso: "KWD", CustomerName: `${user.first} ${user.last}`, CustomerEmail: user.email, MobileCountryCode: "+965", CustomerMobile: user.phone,
+    CustomerReference: `${user.id}-o${order.id}-i${inst.seq}`, UserDefinedField: `${user.id}:${order.id}:${inst.id}`, Language: "ar", CallBackUrl: origin + "/api/pay/return", ErrorUrl: origin + "/api/pay/return"});
+  await env.DB.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,test,created,inst_id) VALUES(?,?,?,?,?,?,?)").bind(user.id, clean(label, 60), inst.amount_fils, String(d.InvoiceId), payTest(env) ? 1 : 0, Date.now(), inst.id).run();
+  return d.InvoiceURL;
+}
+async function payStart(req, env, o, user, ip, origin) {
+  if (!user) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
+  if (!env.MYFATOORAH_TOKEN) return fail(o, "الدفع مو مفعّل للحين.", 503);
+  const b = await readBody(req);
+  if (!(await bump(env, `pay:${user.id}:${hour()}`, 10))) return fail(o, "محاولات دفع وايد، جرّب بعد شوي.", 429);
+  const q = await buildQuote(env, user, b);
+  if (q.err) return fail(o, q.err, q.status || 400, q.code ? {code: q.code} : {});
+  const now = Date.now(), r = await env.DB.prepare("INSERT INTO orders(uid,subtotal_fils,discount_fils,discount_code,total_fils,n_inst,status,test,created) VALUES(?,?,?,?,?,?,'pending',?,?)").bind(user.id, q.subtotal, q.discount, q.code, q.total, q.n, payTest(env) ? 1 : 0, now).run();
+  const oid = r.meta.last_row_id;
+  for (const i of q.items) await env.DB.prepare("INSERT INTO order_items(order_id,course,scope,price_fils) VALUES(?,?,?,?)").bind(oid, i.course, i.scope, i.price).run();
+  const back = q.items.length === 1 && q.n === 1 ? `#/c/${q.items[0].course}` : "#/my";
+  if (q.total === 0) { // خصم 100%: ما فيه شي ندفعه
+    await env.DB.prepare("UPDATE orders SET status='active' WHERE id=?").bind(oid).run();
+    await activateOrder(env, oid, user.id, "code", q.code);
+    await env.DB.prepare("UPDATE orders SET status='done' WHERE id=?").bind(oid).run();
+    return reply(o, {free: true, url: `${origin}/?pay=ok${back}`});
+  }
+  for (const p of q.plan) await env.DB.prepare("INSERT INTO installments(order_id,seq,amount_fils,due_at) VALUES(?,?,?,?)").bind(oid, p.seq, p.amount, p.dueAt).run();
+  const inst = await env.DB.prepare("SELECT * FROM installments WHERE order_id=? AND seq=1").bind(oid).first();
+  try { return reply(o, {url: await invoice(env, user, {id: oid}, inst, q.items.map(i => i.course).join("+"), origin)}); }
+  catch { return fail(o, "ما قدرنا نفتح صفحة الدفع، جرّب بعد شوي.", 502); }
+}
+// دفع دفعة لاحقة من صفحة "موادي"
+async function payNext(req, env, o, user, origin) {
+  if (!user) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
+  if (!env.MYFATOORAH_TOKEN) return fail(o, "الدفع مو مفعّل للحين.", 503);
+  const id = parseInt((await readBody(req)).inst) || 0;
+  const i = await env.DB.prepare("SELECT i.*,o.uid,o.status ostatus FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.id=?").bind(id).first();
+  if (!i || i.uid !== user.id) return fail(o, "الدفعة مو موجودة.", 404);
+  if (i.status === "paid") return fail(o, "هالدفعة مدفوعة.", 409);
+  if (i.ostatus !== "active") return fail(o, "هالطلب مو فعّال.", 409);
+  if (await env.DB.prepare("SELECT 1 x FROM installments WHERE order_id=? AND seq<? AND status<>'paid'").bind(i.order_id, i.seq).first()) return fail(o, "ادفع الدفعة اللي قبلها أول.", 409);
+  if (!(await bump(env, `pay:${user.id}:${hour()}`, 10))) return fail(o, "محاولات دفع وايد، جرّب بعد شوي.", 429);
+  const items = (await env.DB.prepare("SELECT course FROM order_items WHERE order_id=?").bind(i.order_id).all()).results.map(x => x.course);
+  try { return reply(o, {url: await invoice(env, user, {id: i.order_id}, i, items.join("+"), origin)}); } catch { return fail(o, "ما قدرنا نفتح صفحة الدفع، جرّب بعد شوي.", 502); }
+}
+// يفتح الأجزاء المدفوعة. الجزء الجديد يضاف للقديم، والاشتراك المنتهي يبدأ من جديد.
+async function activateOrder(env, orderId, uid, src, ref) {
+  const items = (await env.DB.prepare("SELECT * FROM order_items WHERE order_id=?").bind(orderId).all()).results, now = Date.now();
+  for (const it of items) {
+    const ends = endOf(await env.DB.prepare("SELECT access_until FROM courses WHERE code=?").bind(it.course).first());
+    if (!(ends > now)) { await ev(env, "pay-no-end", uid, `${it.course} دفع مؤكد بدون تاريخ انتهاء، طلب ${orderId}`); continue; }
+    await env.DB.prepare("INSERT INTO subs(uid,course,starts,ends,src,ref,created,p_mid,p_final) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(uid,course) DO UPDATE SET ends=MAX(subs.ends,excluded.ends),src=excluded.src,ref=excluded.ref,p_mid=CASE WHEN subs.ends>? THEN MAX(subs.p_mid,excluded.p_mid) ELSE excluded.p_mid END,p_final=CASE WHEN subs.ends>? THEN MAX(subs.p_final,excluded.p_final) ELSE excluded.p_final END")
+      .bind(uid, it.course, now, ends, src, clean(ref, 80), now, it.scope === "final" ? 0 : 1, it.scope === "mid" ? 0 : 1, now, now).run();
+  }
+  const o = await env.DB.prepare("SELECT discount_code FROM orders WHERE id=?").bind(orderId).first();
+  if (o?.discount_code) await env.DB.prepare("UPDATE discounts SET used=used+1 WHERE code=?").bind(o.discount_code).run();
+}
+// المتصفح يرجع هنا من ماي فاتورة. ما نثق بأي شي بالرابط إلا رقم العملية، ونتحقق منها من ماي فاتورة مباشرة.
+async function payReturn(env, url) {
+  const pid = clean(url.searchParams.get("paymentId") || url.searchParams.get("Id"), 60);
+  const go = (to, ok) => new Response(null, {status: 302, headers: {"Location": `${url.origin}/?pay=${ok ? "ok" : "failed"}${to || ""}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  if (!pid || !env.MYFATOORAH_TOKEN) return go("", false);
+  let d;
+  try { d = await mf(env, "/v2/GetPaymentStatus", {Key: pid, KeyType: "PaymentId"}); } catch { return go("", false); }
+  const p = await env.DB.prepare("SELECT * FROM payments WHERE invoice_id=?").bind(String(d.InvoiceId)).first();
+  if (!p || !p.inst_id) return go("", false);
+  const inst = await env.DB.prepare("SELECT * FROM installments WHERE id=?").bind(p.inst_id).first();
+  const order = inst && await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(inst.order_id).first();
+  if (!order) return go("", false);
+  const its = (await env.DB.prepare("SELECT course FROM order_items WHERE order_id=?").bind(order.id).all()).results;
+  const to = its.length === 1 && order.n_inst === 1 ? `#/c/${its[0].course}` : "#/my";
+  if (inst.status === "paid") return go(to, true);
+  const paid = d.InvoiceStatus === "Paid" && Number(d.InvoiceValue) + 0.0005 >= p.amount_fils / 1000;
+  if (!paid) {
+    if (d.InvoiceStatus === "Paid") await ev(env, "pay-underpaid", p.uid, `${p.course} مدفوع ${d.InvoiceValue} والمطلوب ${p.amount_fils / 1000}، payment ${pid}`);
+    const st = d.InvoiceStatus === "Paid" ? "underpaid" : clean(d.InvoiceStatus || "failed", 20).toLowerCase();
+    if (st !== "pending") await env.DB.prepare("UPDATE payments SET status=?,payment_id=? WHERE id=?").bind(st, pid, p.id).run();
+    return go(to, false);
+  }
+  const now = Date.now();
+  await env.DB.prepare("UPDATE installments SET status='paid',paid_at=?,payment_id=? WHERE id=? AND status='due'").bind(now, pid, inst.id).run();
+  await env.DB.prepare("UPDATE payments SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(pid, now, p.id).run();
+  // الدفعة الأولى تفتح المواد (مرة وحدة بس، حتى لو الرجعة انعادت)
+  if (inst.seq === 1 && (await env.DB.prepare("UPDATE orders SET status='active' WHERE id=? AND status='pending'").bind(order.id).run()).meta.changes) {
+    await activateOrder(env, order.id, order.uid, order.test ? "test-pay" : "myfatoorah", pid);
+    await ev(env, "paid", p.uid, `${p.course} ${order.total_fils / 1000} KWD${order.discount_code ? " كود " + order.discount_code : ""}${order.test ? " (تجربة)" : ""}`);
+  }
+  if (!(await env.DB.prepare("SELECT 1 x FROM installments WHERE order_id=? AND status<>'paid'").bind(order.id).first())) await env.DB.prepare("UPDATE orders SET status='done' WHERE id=? AND status='active'").bind(order.id).run();
+  return go(to, true);
+}
+// موادي: الاشتراكات والدفعات (والمتأخرة)
+async function myStuff(env, o, user) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const now = Date.now();
+  const subs = (await env.DB.prepare("SELECT s.course,s.ends,s.p_mid,s.p_final,c.title FROM subs s JOIN courses c ON c.code=s.course WHERE s.uid=? AND s.ends>? ORDER BY s.course").bind(user.id, now).all()).results;
+  const orders = (await env.DB.prepare("SELECT * FROM orders WHERE uid=? AND status IN ('active','done') ORDER BY id DESC LIMIT 20").bind(user.id).all()).results;
+  const out = [];
+  for (const r of orders) {
+    const items = (await env.DB.prepare("SELECT course,scope,price_fils FROM order_items WHERE order_id=?").bind(r.id).all()).results;
+    const inst = (await env.DB.prepare("SELECT id,seq,amount_fils,due_at,status,paid_at FROM installments WHERE order_id=? ORDER BY seq").bind(r.id).all()).results;
+    out.push({id: r.id, created: r.created, status: r.status, total: r.total_fils, discountCode: r.discount_code, items, installments: inst.map(i => ({id: i.id, seq: i.seq, amount: i.amount_fils, dueAt: i.due_at, status: i.status, paidAt: i.paid_at, overdue: i.status === "due" && i.due_at < now}))});
+  }
+  return reply(o, {subs: subs.map(s => ({course: s.course, title: s.title, ends: s.ends, mid: !!s.p_mid, final: !!s.p_final})), orders: out, pay: payInfo(env)});
+}
+
+// ---------------------------------------------------------------- الإدارة
+async function admin(req, env, o, url) {
+  const p = url.pathname.replace("/api/admin/", "");
+  if (req.method === "GET" && p === "overview") {
+    const q = async s => (await env.DB.prepare(s).first()).n;
+    return reply(o, {overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs}))});
+  }
+  if (req.method === "GET" && p === "lectures") {
+    const code = String(url.searchParams.get("course") || "").toUpperCase();
+    return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
+  }
+  if (req.method === "GET" && p === "users") {
+    const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
+    const rows = (await env.DB.prepare("SELECT id,email,first,last,phone,created,tester,banned FROM users WHERE lower(email) LIKE ? OR lower(first||' '||last) LIKE ? OR phone LIKE ? ORDER BY id DESC LIMIT 50").bind(s, s, s).all()).results;
+    return reply(o, {users: rows});
+  }
+  if (req.method === "GET" && p === "discounts") return reply(o, {discounts: (await env.DB.prepare("SELECT * FROM discounts ORDER BY rowid DESC").all()).results});
+  if (req.method === "GET" && p === "settings") return reply(o, {inst: await instCfg(env)});
+  if (req.method === "GET" && p === "orders") {
+    const now = Date.now(), who = "u.first||' '||u.last name,u.email,u.phone";
+    const overdue = (await env.DB.prepare(`SELECT i.id,i.seq,i.amount_fils,i.due_at,o.id oid,o.total_fils,${who} FROM installments i JOIN orders o ON o.id=i.order_id JOIN users u ON u.id=o.uid WHERE i.status='due' AND o.status='active' AND i.due_at<? ORDER BY i.due_at LIMIT 100`).bind(now).all()).results;
+    const recent = (await env.DB.prepare(`SELECT o.id,o.created,o.status,o.total_fils,o.discount_fils,o.discount_code,o.n_inst,o.test,${who},(SELECT group_concat(course||':'||scope,' ') FROM order_items WHERE order_id=o.id) items,(SELECT COUNT(*) FROM installments WHERE order_id=o.id AND status='paid') paid FROM orders o JOIN users u ON u.id=o.uid WHERE o.status IN ('active','done') ORDER BY o.id DESC LIMIT 50`).all()).results;
+    return reply(o, {overdue, recent});
+  }
+  if (req.method !== "POST") return fail(o, "غير موجود.", 404);
+  const b = await readBody(req, 20000);
+  if (p === "course") {
+    const code = clean(b.code, 12).toUpperCase();
+    if (!/^[A-Z0-9]{3,12}$/.test(code)) return fail(o, "كود المادة غلط.");
+    const title = clean(b.title, 80), fils = v => { const x = Math.round(parseFloat(v || 0) * 1000); return x >= 0 && x <= 500000 ? x : NaN; };
+    const price = fils(b.price), pm = fils(b.priceMid), pf = fils(b.priceFinal), until = clean(b.accessUntil, 10);
+    if (!title || [price, pm, pf].some(Number.isNaN)) return fail(o, "العنوان أو السعر غلط.");
+    if (until && !(Date.parse(until + "T23:59:59+03:00") > 0)) return fail(o, "تاريخ الانتهاء غلط (YYYY-MM-DD).");
+    await env.DB.prepare("INSERT INTO courses(code,title,spec,price_fils,price_mid_fils,price_final_fils,active,sort,final_at,access_until,blurb) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET title=excluded.title,spec=excluded.spec,price_fils=excluded.price_fils,price_mid_fils=excluded.price_mid_fils,price_final_fils=excluded.price_final_fils,active=excluded.active,sort=excluded.sort,final_at=excluded.final_at,access_until=excluded.access_until,blurb=excluded.blurb")
+      .bind(code, title, clean(b.spec, 40), price, pm, pf, b.active ? 1 : 0, parseInt(b.sort) || 0, clean(b.finalAt, 40), until, clean(b.blurb, 300)).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "lecture") {
+    const course = clean(b.course, 12).toUpperCase(), n = parseInt(b.n), title = clean(b.title, 120);
+    if (!(await env.DB.prepare("SELECT 1 x FROM courses WHERE code=?").bind(course).first()) || !(n >= 1 && n <= 99) || !title) return fail(o, "بيانات المحاضرة ناقصة.");
+    await env.DB.prepare("INSERT INTO lectures(course,n,title,minutes,free,video_ref,files_note,part) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(course,n) DO UPDATE SET title=excluded.title,minutes=excluded.minutes,free=excluded.free,video_ref=excluded.video_ref,files_note=excluded.files_note,part=excluded.part")
+      .bind(course, n, title, Math.max(0, parseInt(b.minutes) || 0), b.free ? 1 : 0, clean(b.videoRef, 120), clean(b.filesNote, 80), b.part === "final" ? "final" : "mid").run();
+    return reply(o, {ok: true});
+  }
+  if (p === "lecture-delete") {
+    await env.DB.prepare("DELETE FROM lectures WHERE course=? AND n=?").bind(clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "discount") {
+    const code = clean(b.code, 24).toUpperCase().replace(/\s/g, ""), kind = b.kind === "fixed" ? "fixed" : "percent", course = clean(b.course, 12).toUpperCase(), scope = clean(b.scope, 8), expires = clean(b.expires, 10);
+    const value = kind === "percent" ? parseInt(b.value) : Math.round(parseFloat(b.value) * 1000), maxUses = Math.max(0, parseInt(b.maxUses) || 0);
+    if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return fail(o, "الكود حروف إنجليزية وأرقام (3 إلى 24).");
+    if (!(kind === "percent" ? value >= 1 && value <= 100 : value >= 1 && value <= 500000)) return fail(o, kind === "percent" ? "النسبة من 1 إلى 100." : "المبلغ غلط.");
+    if (course && !(await env.DB.prepare("SELECT 1 x FROM courses WHERE code=?").bind(course).first())) return fail(o, "المادة مو موجودة.");
+    if (scope && !SCOPES.includes(scope)) return fail(o, "الجزء غلط.");
+    if (expires && !(Date.parse(expires + "T23:59:59+03:00") > 0)) return fail(o, "تاريخ الانتهاء غلط (YYYY-MM-DD).");
+    await env.DB.prepare("INSERT INTO discounts(code,kind,value,course,scope,max_uses,expires,active,note) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET kind=excluded.kind,value=excluded.value,course=excluded.course,scope=excluded.scope,max_uses=excluded.max_uses,expires=excluded.expires,active=excluded.active,note=excluded.note")
+      .bind(code, kind, value, course, scope, maxUses, expires, b.active === false ? 0 : 1, clean(b.note, 80)).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "discount-delete") { await env.DB.prepare("DELETE FROM discounts WHERE code=?").bind(clean(b.code, 24).toUpperCase()).run(); return reply(o, {ok: true}); }
+  if (p === "settings") {
+    const n = (v, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : null; };
+    const vals = {inst_on: b.on ? "1" : "0", inst_count: n(b.count, 2, 6), inst_gap: n(b.gap, 7, 90), inst_min: n(b.min, 1, 5)};
+    if (Object.values(vals).some(v => v === null)) return fail(o, "قيم التقسيط غلط (الدفعات 2-6، الفاصل 7-90 يوم، الحد الأدنى للمواد 1-5).");
+    for (const [k, v] of Object.entries(vals)) await env.DB.prepare("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(v)).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "inst") { // دفعة انسددت خارج الموقع (تحويل/نقد) أو ترجيعها
+    const i = await env.DB.prepare("SELECT i.*,o.uid FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.id=? AND o.status IN ('active','done')").bind(parseInt(b.id) || 0).first();
+    if (!i) return fail(o, "الدفعة مو موجودة.", 404);
+    await env.DB.prepare(b.paid ? "UPDATE installments SET status='paid',paid_at=?,payment_id='manual' WHERE id=?" : "UPDATE installments SET status='due',paid_at=0,payment_id='' WHERE id=?").bind(...(b.paid ? [Date.now(), i.id] : [i.id])).run();
+    const open = await env.DB.prepare("SELECT 1 x FROM installments WHERE order_id=? AND status<>'paid'").bind(i.order_id).first();
+    await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(open ? "active" : "done", i.order_id).run();
+    await ev(env, b.paid ? "inst-manual-paid" : "inst-reopened", i.uid, `طلب ${i.order_id} دفعة ${i.seq}`);
+    return reply(o, {ok: true});
+  }
+  if (p === "grant" || p === "revoke") {
+    const email = normEmail(b.email), course = clean(b.course, 12).toUpperCase();
+    const u = email && await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+    const c = await env.DB.prepare("SELECT * FROM courses WHERE code=?").bind(course).first();
+    if (!u || !c) return fail(o, "الطالب أو المادة مو موجودة.", 404);
+    if (p === "revoke") { await env.DB.prepare("DELETE FROM subs WHERE uid=? AND course=?").bind(u.id, course).run(); return reply(o, {ok: true}); }
+    const endStr = clean(b.ends, 10) || c.access_until;
+    const ends = Date.parse(endStr + "T23:59:59+03:00");
+    if (!endStr || !(ends > Date.now())) return fail(o, "اكتب تاريخ انتهاء بالمستقبل (YYYY-MM-DD).");
+    const now = Date.now();
+    const scope = SCOPES.includes(b.parts) ? b.parts : "full";
+    await env.DB.prepare("INSERT INTO subs(uid,course,starts,ends,src,ref,created,p_mid,p_final) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(uid,course) DO UPDATE SET ends=excluded.ends,src=excluded.src,ref=excluded.ref,p_mid=excluded.p_mid,p_final=excluded.p_final").bind(u.id, course, now, ends, "manual", clean(b.note, 80), now, scope === "final" ? 0 : 1, scope === "mid" ? 0 : 1).run();
+    await ev(env, "grant", u.id, `${course} (${scope}) حتى ${endStr}`);
+    return reply(o, {ok: true, ends});
+  }
+  if (p === "tester" || p === "ban") {
+    const email = normEmail(b.email), u = email && await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+    if (!u) return fail(o, "الطالب مو موجود.", 404);
+    await env.DB.prepare(p === "tester" ? "UPDATE users SET tester=? WHERE id=?" : "UPDATE users SET banned=? WHERE id=?").bind(b.on ? 1 : 0, u.id).run();
+    if (p === "ban" && b.on) await env.DB.prepare("DELETE FROM sessions WHERE uid=?").bind(u.id).run();
+    return reply(o, {ok: true});
+  }
+  return fail(o, "غير موجود.", 404);
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith("/api/")) {
+      const r = env.ASSETS ? await env.ASSETS.fetch(req) : new Response("not found", {status: 404});
+      const h = new Headers(r.headers); h.set("X-Robots-Tag", "noindex"); h.set("Referrer-Policy", "no-referrer");
+      return new Response(r.body, {status: r.status, headers: h});
+    }
+    const origin = req.headers.get("Origin");
+    const same = !origin || origin === url.origin;
+    const o = same ? null : (ORIGINS.includes(origin) || origin === env.EXTRA_ORIGIN ? origin : "");
+    if (o === "") return reply(null, {error: "غير مسموح."}, 403);
+    if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: cors(o || url.origin)});
+    const ip = req.headers.get("CF-Connecting-IP") || "0";
+    try {
+      const p = url.pathname.slice(5);
+      if (p.startsWith("admin/")) { if (!(await adminOk(req, env, ip))) return fail(o, "مفتاح الإدارة غلط.", 401); return await admin(req, env, o, url); }
+      if (req.method === "GET" && p === "pay/return") return await payReturn(env, url);
+      if (req.method === "POST" && p === "auth/start") return await authStart(req, env, o, ip);
+      if (req.method === "POST" && p === "auth/verify") return await authVerify(req, env, o, ip);
+      const user = await authUser(req, env), isAdm = !!req.headers.get("X-Admin-Key") && await adminOk(req, env, ip);
+      if (req.method === "POST" && p === "auth/logout") {
+        const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (/^[0-9a-f]{48}$/.test(t)) await env.DB.prepare("DELETE FROM sessions WHERE th=?").bind(await sha(t)).run();
+        return reply(o, {ok: true});
+      }
+      if (req.method === "POST" && p === "pay/quote") return await payQuote(req, env, o, user);
+      if (req.method === "POST" && p === "pay/start") return await payStart(req, env, o, user, ip, url.origin);
+      if (req.method === "POST" && p === "pay/next") return await payNext(req, env, o, user, url.origin);
+      if (req.method === "GET" && p === "my") return await myStuff(env, o, user);
+      if (req.method === "GET" && p === "me") return user ? reply(o, {user: me(user)}) : fail(o, "سجّل دخول.", 401, {code: "login"});
+      if (req.method === "GET" && p === "courses") return await courseList(env, o, user, isAdm);
+      if (req.method === "GET" && p === "course") return await courseOne(env, o, user, isAdm, String(url.searchParams.get("c") || "").toUpperCase());
+      if (req.method === "GET" && p === "lecture") return await lectureOne(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0);
+      return fail(o, "غير موجود.", 404);
+    } catch (e) {
+      if (e.message === "big") return fail(o, "الطلب كبير.", 413);
+      if (e.message === "json") return fail(o, "طلب غلط.");
+      console.error(e && e.stack || e);
+      return fail(o, "صار خطأ عندنا، جرّب بعد شوي.", 500);
+    }
+  }
+};

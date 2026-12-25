@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07005E">
+<title>موادي — الطالب الأكاديمي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;--ink:#14123A;--mist:#F5F4FA;--grey:#5D5B78;--line:#E3E1F0;--bad:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.4}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 56px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px}
+.brand{white-space:nowrap;font-family:Alexandria,sans-serif;font-weight:700;color:var(--navy);font-size:18px;text-decoration:none}
+.who{font-size:14px;color:var(--grey);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,32px)}
+.hero{background:var(--navy);color:#fff;border:0}
+.hero p{color:#d9d6f5;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #cfc9ff;border-color:var(--navy)}
+.phone{display:flex;gap:8px;direction:ltr}.phone span{display:flex;align-items:center;padding:0 14px;background:var(--mist);border:1.5px solid var(--line);border-radius:12px;font-weight:600}
+.phone input{direction:ltr;text-align:left}
+.ltr{direction:ltr;text-align:left}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 20px;background:var(--navy);color:#fff;cursor:pointer;min-height:46px}
+.btn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.yellow{background:var(--yellow);color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;background:var(--mist);padding:5px;border-radius:14px;margin-bottom:6px}
+.tabs button{flex:1;font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px;background:transparent;color:var(--grey);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 1px 4px #0001}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1.4em}
+.hint{color:var(--grey);font-size:13px}
+.code{display:flex;gap:8px;direction:ltr;justify-content:center;margin:14px 0}
+.code input{width:46px;height:54px;text-align:center;font-size:22px;font-weight:600;padding:0}
+.lec{display:flex;align-items:center;gap:14px;padding:14px 4px;border-top:1px solid var(--line)}
+.lec:first-child{border-top:0}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center;font-weight:700;color:var(--navy)}
+.lec.open .num{background:var(--turq);color:var(--ink)}
+.lec .t{flex:1;min-width:0}.lec .t b{display:block}.lec .t small{color:var(--grey)}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--mist);color:var(--grey);white-space:nowrap}
+.tag.free{background:#d8f5f1;color:#0b6b5f}
+.lec button{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+.lec.lock button{cursor:default;opacity:.75}
+.soon{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.soon span{background:var(--mist);border:1px dashed var(--line);border-radius:12px;padding:8px 14px;color:var(--grey);font-size:14px}
+.video{position:relative;aspect-ratio:16/9;background:#0d0a3a;border-radius:16px;overflow:hidden;display:grid;place-items:center;color:#cfcbf5;text-align:center;padding:16px}
+.wm{position:absolute;inset:auto auto 14px 14px;color:#fff;opacity:.35;font-size:13px;direction:ltr;pointer-events:none}
+.banner{background:#fff7d6;border:1px solid var(--yellow);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+a{color:var(--navy)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:14px}
+.opt{display:block;position:relative;background:#ffffff14;border:1.5px solid #ffffff55;border-radius:14px;padding:12px 14px;cursor:pointer;color:#fff;margin:0;font-weight:500}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.opt.on{background:#fff;color:var(--ink);border-color:var(--yellow);box-shadow:0 0 0 3px var(--yellow)}
+.opt b{display:block;font-size:15px}.opt .p{font:700 20px Alexandria,sans-serif}.opt small{display:block;opacity:.8}
+.opt:focus-within{outline:3px solid var(--turq)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sum:first-child{border-top:0}.sum.tot{font-weight:700;font-size:18px}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer;font-weight:400}
+.choice.on{border-color:var(--navy);background:#f1efff}.choice input{width:auto;margin-top:6px;accent-color:var(--navy)}
+.warn{background:#ffe9e6;border:1px solid #f1b2aa;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+nav.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+@media (max-width:420px){.code input{width:40px;height:50px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a class="brand" href="#/">الطالب الأكاديمي</a><div class="who" id="who"></div></header>
+  <main id="app" aria-live="polite"></main>
+</div>
+<script>
+(()=>{
+const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v===true)e.setAttribute(n,"");else if(v!==false&&v!=null)e.setAttribute(n,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const store={get(){try{return localStorage.getItem("asc_tok")||""}catch{return""}},set(v){try{v?localStorage.setItem("asc_tok",v):localStorage.removeItem("asc_tok")}catch{}}};
+let me=null;
+async function api(path,opt={}){
+  const h={};if(opt.body)h["Content-Type"]="application/json";const t=store.get();if(t)h.Authorization="Bearer "+t;
+  const r=await fetch("/api/"+path,{method:opt.body?"POST":"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  const j=await r.json().catch(()=>({error:"صار خطأ، جرّب بعد شوي."}));
+  if(!r.ok){const e=new Error(j.error||"صار خطأ");e.status=r.status;e.code=j.code;e.course=j.course;throw e}
+  return j;
+}
+const app=document.getElementById("app"),who=document.getElementById("who");
+const show=(...n)=>{app.replaceChildren(...n);window.scrollTo(0,0)};
+const cartGet=()=>{try{const a=JSON.parse(sessionStorage.getItem("asc_cart")||"[]");return Array.isArray(a)?a:[]}catch{return[]}};
+const cartSet=a=>{try{sessionStorage.setItem("asc_cart",JSON.stringify(a))}catch{}};
+const kd=f=>(f/1000).toFixed(3).replace(/\.?0+$/,"")||"0";
+const SC={mid:"الميدتيرم",final:"الفاينل",full:"الكورس كامل"};
+const dayAr=ts=>new Date(ts).toLocaleDateString("ar-KW");
+function renderWho(){who.replaceChildren();if(!me)return;
+  const n=cartGet().length;
+  who.append($("nav",{class:"links"},$("a",{href:"#/my"},"موادي"),n?$("a",{href:"#/cart"},"السلة ("+n+")"):null),$("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
+
+// ------------------------------------------------ الدخول والتسجيل
+function authView(mode="signup"){
+  let step=mode,email="",busy=false;
+  const err=$("p",{class:"err",role:"alert"});
+  const box=$("div",{class:"card"});
+  const f={first:$("input",{autocomplete:"given-name",required:true}),last:$("input",{autocomplete:"family-name",required:true}),
+    email:$("input",{type:"email",class:"ltr",autocomplete:"email",inputmode:"email",required:true}),
+    phone:$("input",{inputmode:"numeric",autocomplete:"tel-national",maxlength:"8",placeholder:"55512345"})};
+  const codeBoxes=[...Array(6)].map((_,i)=>$("input",{inputmode:"numeric",maxlength:"1",autocomplete:i?"off":"one-time-code","aria-label":"الرقم "+(i+1)}));
+  codeBoxes.forEach((b,i)=>{b.addEventListener("input",()=>{b.value=b.value.replace(/\D/g,"").slice(-1);if(b.value&&codeBoxes[i+1])codeBoxes[i+1].focus()});b.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!b.value&&codeBoxes[i-1])codeBoxes[i-1].focus()});
+    b.addEventListener("paste",e=>{const d=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,6);if(d.length>1){e.preventDefault();d.split("").forEach((c,j)=>codeBoxes[j]&&(codeBoxes[j].value=c));codeBoxes[Math.min(d.length,5)].focus()}})});
+  function draw(){
+    err.textContent="";box.replaceChildren();
+    if(step==="code"){
+      box.append($("h2",{},"اكتب الكود"),$("p",{class:"hint"},"أرسلنا كود من 6 أرقام على "+email+". صالح 10 دقايق."),$("div",{class:"code"},codeBoxes),
+        $("div",{class:"row"},$("button",{class:"btn",onclick:verify},"تأكيد ودخول"),$("button",{class:"btn alt",onclick:()=>{step=mode0;draw()}},"غيّر الإيميل")),err);
+      setTimeout(()=>codeBoxes[0].focus(),50);return}
+    const t=$("div",{class:"tabs",role:"tablist"},["signup","login"].map(m=>$("button",{role:"tab","aria-selected":String(step===m),onclick:()=>{step=m;mode0=m;draw()}},m==="signup"?"تسجيل جديد":"دخول")));
+    box.append(t);
+    if(step==="signup")box.append($("div",{class:"grid"},$("div",{},$("label",{},"الاسم الأول"),f.first),$("div",{},$("label",{},"اسم العائلة"),f.last)),
+      $("label",{},"الإيميل"),f.email,$("label",{},"رقم الجوال (كويتي)"),$("div",{class:"phone"},$("span",{},"+965"),f.phone),
+      $("p",{class:"hint"},"اكتب 8 أرقام بدون +965. نستخدمه للتواصل معك بخصوص اشتراكك فقط."));
+    else box.append($("label",{},"الإيميل"),f.email);
+    box.append($("div",{class:"row",style:"margin-top:18px"},$("button",{class:"btn",id:"go",onclick:start},step==="signup"?"أنشئ الحساب":"أرسل الكود")),err,
+      $("p",{class:"hint"},"بدون كلمة سر: نرسل لك كود على إيميلك كل ما دخلت."));
+  }
+  let mode0=mode;
+  async function start(){
+    if(busy)return;busy=true;err.textContent="";
+    try{
+      email=f.email.value.trim().toLowerCase();
+      const body={email,mode:step};if(step==="signup")Object.assign(body,{first:f.first.value,last:f.last.value,phone:f.phone.value});
+      const r=await api("auth/start",{body});mode0=step;step="code";draw();
+      if(r.devCode){const n=$("div",{class:"banner"},"وضع التجربة: الكود ",$("b",{},r.devCode));box.prepend(n);r.devCode.split("").forEach((c,i)=>codeBoxes[i].value=c)}
+    }catch(e){err.textContent=e.message;if(e.code==="exists"){step="login";mode0="login";setTimeout(draw,1200)}}finally{busy=false}
+  }
+  async function verify(){
+    if(busy)return;busy=true;err.textContent="";
+    try{const r=await api("auth/verify",{body:{email,code:codeBoxes.map(b=>b.value).join("")}});store.set(r.token);me=r.user;renderWho();const back=sessionStorage.getItem("asc_back");go(back||"#/")}
+    catch(e){err.textContent=e.message;if(e.code==="expired"||e.code==="tries"){step=mode0;setTimeout(draw,1500)}}finally{busy=false}
+  }
+  draw();return box;
+}
+
+// ------------------------------------------------ قائمة المواد
+async function home(){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("courses")}catch(e){return show($("div",{class:"card"},e.message))}
+  const list=r.courses;
+  if(!list.length)return show($("div",{class:"card hero"},$("h1",{},"موادي"),$("p",{},"ما فيه مواد مفتوحة للحين. ترجع لك الصفحة هنا أول ما تنفتح مادتك.")));
+  show($("h1",{style:"margin-bottom:14px"},"المواد"),$("div",{class:"grid"},list.map(c=>$("a",{class:"card",href:"#/c/"+c.code,style:"text-decoration:none;color:inherit"},
+    $("h3",{},c.code),$("p",{style:"margin:4px 0 10px"},c.title),$("span",{class:"tag"+(c.subscribed?" free":"")},c.subscribed?(c.owned.mid&&c.owned.final?"أنت مشترك":"مشترك بـ"+(c.owned.mid?"الميدتيرم":"الفاينل")):c.price+" د.ك")))));
+}
+
+// ------------------------------------------------ صفحة المادة
+function payBanner(nodes){
+  const q=new URLSearchParams(location.search).get("pay");
+  if(!q)return;history.replaceState(null,"",location.pathname+location.hash);
+  if(q==="ok"){cartSet([]);renderWho()}
+  nodes.push($("div",{class:"banner"},q==="ok"?"تم الدفع وانفتحت لك المادة. بالتوفيق!":"ما تم الدفع. إذا انخصم منك مبلغ، راسلنا واتساب ونتأكد."));
+}
+async function course(code){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("course?c="+encodeURIComponent(code))}catch(e){return show($("div",{class:"card"},e.status===404?"المادة غير متاحة حالياً.":e.message))}
+  const c=r.course,o=r.owned,nodes=[],payMsg=$("p",{class:"err",role:"alert"});
+  payBanner(nodes);
+  if(r.pay&&r.pay.test)nodes.push($("div",{class:"banner"},"وضع تجربة الدفع: ما ينخصم فلوس حقيقية. استخدم بطاقة تجريبية من ماي فاتورة."));
+  if(!c.active)nodes.push($("div",{class:"banner"},"المادة مخفية عن الطلاب (وضع التجربة)."));
+  const avail=[];
+  if(c.prices.mid>0&&!o.mid)avail.push("mid");
+  if(c.prices.final>0&&!o.final)avail.push("final");
+  if(c.prices.full>0&&!o.mid&&!o.final)avail.push("full");
+  let pick=avail.includes("full")?"full":avail[0]||"";
+  const hero=$("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null);
+  const owned=[o.mid?"الميدتيرم":null,o.final?"الفاينل":null].filter(Boolean);
+  if(owned.length)hero.append($("div",{class:"row",style:"margin-top:14px"},$("span",{class:"tag free"},"أنت مشترك بـ"+owned.join(" و")+(r.subEnds?" حتى "+dayAr(r.subEnds):""))));
+  if(avail.length){
+    const grid=$("div",{class:"opts",role:"radiogroup","aria-label":"اختار اللي تبيه"});
+    const save=c.prices.mid+c.prices.final-c.prices.full;
+    const draw=()=>grid.replaceChildren(...avail.map(k=>{
+      const inp=$("input",{type:"radio",name:"scope",value:k,checked:pick===k,onchange:()=>{pick=k;draw()}});
+      return $("label",{class:"opt"+(pick===k?" on":"")},inp,$("b",{},SC[k]),$("span",{class:"p"},kd(c.prices[k])+" د.ك"),
+        k==="full"&&save>0?$("small",{},"توفّر "+kd(save)+" د.ك"):$("small",{},k==="mid"?"محاضرات وملفات الميدتيرم":"محاضرات وملفات الفاينل"))}));
+    draw();
+    const btn=$("button",{class:"btn yellow",disabled:!r.pay.enabled,onclick:()=>{const cart=cartGet().filter(i=>i.course!==c.code);cart.push({course:c.code,scope:pick});cartSet(cart);renderWho();go("#/cart")}},"أكمل للدفع");
+    hero.append(grid,$("div",{class:"row",style:"margin-top:14px"},btn,$("span",{class:"hint",style:"color:#d9d6f5"},r.pay.enabled?"الدفع: كي نت · فيزا · ماستر · تقدر تضيف مواد ثانية قبل الدفع":"الدفع ما تفعّل للحين")));
+  }else if(!owned.length)hero.append($("p",{style:"margin-top:14px"},"الأسعار ما انحددت للحين."));
+  const lec=$("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:6px"},"المحاضرات"));
+  if(!r.lectures.length)lec.append($("p",{class:"hint"},"المحاضرات ما انضافت للحين."));
+  r.lectures.forEach(l=>{
+    const lab=l.free?"مجانية":l.locked?"للمشتركين بـ"+SC[l.part]:SC[l.part];
+    const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},(l.free?"":SC[l.part]+" · ")+(l.minutes?l.minutes+" دقيقة":""))),$("span",{class:"tag"+(l.free||!l.locked?" free":"")},lab)];
+    lec.append($("div",{class:"lec "+(l.locked?"lock":"open")},l.locked?$("button",{disabled:true,"aria-disabled":"true"},inner):$("button",{onclick:()=>go("#/l/"+l.id)},inner)));
+  });
+  nodes.push(hero,payMsg,lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(r.subscribed?" — قريباً":" — بعد الاشتراك")))));
+  show(...nodes);
+}
+
+// ------------------------------------------------ السلة والدفع
+async function cart(){
+  let items=cartGet(),code=sessionStorage.getItem("asc_code")||"",n=1,q=null,busy=false;
+  const err=$("p",{class:"err",role:"alert"}),box=$("div");
+  if(!items.length)return show($("div",{class:"card"},$("h2",{},"السلة فاضية"),$("p",{},$("a",{href:"#/"},"اختار مادة"))));
+  const codeIn=$("input",{class:"ltr",value:code,placeholder:"كود الخصم",autocomplete:"off",autocapitalize:"characters"});
+  async function load(){
+    err.textContent="";
+    try{q=await api("pay/quote",{body:{items,code,installments:n}})}
+    catch(e){
+      if(e.code==="discount"){err.textContent=e.message;code="";sessionStorage.removeItem("asc_code");return load()}
+      if(e.code==="noinst"&&n!==1){n=1;return load()}
+      if(e.status===404||e.status===409){items=items.filter(()=>false);cartSet([]);renderWho();return show($("div",{class:"card"},e.message,$("p",{},$("a",{href:"#/"},"ارجع للمواد"))))}
+      q=null;err.textContent=e.message;
+    }
+    draw();
+  }
+  function draw(){
+    box.replaceChildren();if(!q)return;
+    const list=$("div",{class:"card"},$("h2",{style:"margin-bottom:8px"},"سلتك"));
+    q.items.forEach(i=>list.append($("div",{class:"sum"},$("span",{},$("b",{},i.course)," — "+SC[i.scope],$("br"),$("small",{class:"hint"},i.title)),
+      $("span",{class:"row"},kd(i.price)+" د.ك",$("button",{class:"btn alt",style:"padding:2px 10px;min-height:30px",onclick:()=>{items=items.filter(x=>x.course!==i.course);cartSet(items);renderWho();items.length?load():cart()}},"حذف")))));
+    list.append($("p",{},$("a",{href:"#/"},"+ أضف مادة ثانية")));
+    const cd=$("div",{class:"card",style:"margin-top:14px"},$("h3",{},"عندك كود خصم؟"),$("div",{class:"row"},$("div",{style:"flex:1;min-width:160px"},codeIn),$("button",{class:"btn alt",onclick:()=>{code=codeIn.value.trim();code?sessionStorage.setItem("asc_code",code):sessionStorage.removeItem("asc_code");load()}},"طبّق")),
+      q.code?$("p",{class:"hint",style:"color:#0b6b5f"},"انطبق الكود "+q.code):null);
+    const sm=$("div",{class:"card",style:"margin-top:14px"},$("div",{class:"sum"},$("span",{},"المجموع"),$("span",{},kd(q.subtotal)+" د.ك")),
+      q.discount?$("div",{class:"sum"},$("span",{},"الخصم"),$("span",{},kd(q.discount)+" د.ك")):null,
+      $("div",{class:"sum tot"},$("span",{},"الإجمالي"),$("span",{},kd(q.total)+" د.ك")));
+    if(q.offer.allowed){
+      const mk=(v,title,sub)=>{const inp=$("input",{type:"radio",name:"inst",checked:n===v,onchange:()=>{n=v;load()}});return $("label",{class:"choice"+(n===v?" on":"")},inp,$("span",{},$("b",{},title),$("br"),$("small",{class:"hint"},sub)))};
+      const pl=q.offer.plan;
+      sm.append($("h3",{style:"margin-top:16px"},"طريقة الدفع"),mk(1,"دفعة وحدة",kd(q.total)+" د.ك الحين"),
+        mk(q.offer.count,q.offer.count+" دفعات",pl.map((p,i)=>kd(p.amount)+" د.ك "+(i?"بعد "+Math.round((p.dueAt-pl[0].dueAt)/864e5)+" يوم":"الحين")).join(" · ")),
+        $("p",{class:"hint"},"المواد تنفتح كلها بعد الدفعة الأولى. الدفعات الباقية تدفعها من صفحة موادي قبل موعدها."));
+    }
+    const first=q.plan[0]?q.plan[0].amount:0;
+    sm.append($("div",{class:"row",style:"margin-top:16px"},$("button",{class:"btn yellow",id:"paybtn",onclick:pay},q.total===0?"فعّل الاشتراك":"ادفع "+kd(first)+" د.ك")),err,$("p",{class:"hint"},"الدفع عن طريق ماي فاتورة: كي نت · فيزا · ماستر."));
+    box.append(list,cd,sm);
+  }
+  async function pay(e){
+    if(busy)return;busy=true;const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";err.textContent="";
+    try{const x=await api("pay/start",{body:{items,code,installments:n}});location.href=x.url}
+    catch(er){err.textContent=er.message;b.disabled=false;b.textContent="حاول مرة ثانية";busy=false;if(er.code==="discount"||er.code==="noinst")load()}
+  }
+  show($("h1",{style:"margin-bottom:14px"},"إتمام الاشتراك"),box);
+  load();
+}
+
+// ------------------------------------------------ موادي والدفعات
+async function mine(){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("my")}catch(e){return show($("div",{class:"card"},e.message))}
+  const nodes=[];payBanner(nodes);
+  const late=r.orders.flatMap(o=>o.installments).filter(i=>i.overdue);
+  if(late.length)nodes.push($("div",{class:"warn"},"عندك "+(late.length>1?late.length+" دفعات متأخرة":"دفعة متأخرة")+". مواديك للحين مفتوحة، بس سدّدها بأقرب وقت."));
+  nodes.push($("h1",{style:"margin-bottom:14px"},"موادي"));
+  const subs=$("div",{class:"grid"});
+  r.subs.forEach(s=>subs.append($("a",{class:"card",href:"#/c/"+s.course,style:"text-decoration:none;color:inherit"},$("h3",{},s.course),$("p",{style:"margin:4px 0 10px"},s.title),
+    $("div",{class:"row"},s.mid?$("span",{class:"tag free"},"الميدتيرم"):null,s.final?$("span",{class:"tag free"},"الفاينل"):null),$("p",{class:"hint",style:"margin:8px 0 0"},"ينتهي "+dayAr(s.ends)))));
+  nodes.push(r.subs.length?subs:$("div",{class:"card"},"ما اشتركت بأي مادة للحين. ",$("a",{href:"#/"},"شوف المواد")));
+  const pm=$("p",{class:"err",role:"alert"});
+  const open=r.orders.filter(o=>o.installments.length>1);
+  if(open.length){
+    nodes.push($("h2",{style:"margin:22px 0 10px"},"الدفعات"));
+    open.forEach(o=>{
+      const nextId=(o.installments.find(i=>i.status!=="paid")||{}).id;
+      nodes.push($("div",{class:"card",style:"margin-bottom:12px"},$("b",{},o.items.map(i=>i.course+" "+SC[i.scope]).join(" + ")),o.discountCode?$("small",{class:"hint"}," · كود "+o.discountCode):null,
+        ...o.installments.map(i=>$("div",{class:"sum"},$("span",{},"الدفعة "+i.seq+" · "+kd(i.amount)+" د.ك",$("br"),$("small",{class:"hint"},i.status==="paid"?"انسددت "+dayAr(i.paidAt):"موعدها "+dayAr(i.dueAt)+(i.overdue?" (متأخرة)":""))),
+          i.status==="paid"?$("span",{class:"tag free"},"مدفوعة"):i.id===nextId?$("button",{class:"btn"+(i.overdue?" yellow":""),disabled:!r.pay.enabled,onclick:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="لحظة…";try{const x=await api("pay/next",{body:{inst:i.id}});location.href=x.url}catch(er){b.disabled=false;b.textContent="ادفع";pm.textContent=er.message}}},"ادفع"):$("span",{class:"tag"},"لاحقاً")))));
+    });
+    nodes.push(pm);
+  }
+  show(...nodes);
+}
+
+// ------------------------------------------------ المحاضرة
+async function lecture(id){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("lecture?id="+id)}catch(e){
+    if(e.code==="login"){sessionStorage.setItem("asc_back",location.hash);return go("#/login")}
+    return show($("div",{class:"card"},e.message,e.code==="subscribe"?$("p",{},$("a",{href:"#/c/"+(e.course||"")},"ارجع لصفحة المادة")):null))}
+  const l=r.lecture,w=me?(me.first+" "+me.last+" · ••"+String(me.phone).slice(-2)):"";
+  show($("p",{},$("a",{href:"#/c/"+l.course},"← "+l.course)),$("h1",{style:"margin:8px 0 14px"},"المحاضرة "+l.n+": "+l.title),
+    $("div",{class:"video"},$("div",{},r.video.ready?"الفيديو جاهز":"الفيديو ما انرفع للحين","\n",$("div",{class:"hint",style:"color:#9c98d6"},"المرحلة القادمة: مشغّل محمي بعلامة باسمك")),$("span",{class:"wm"},w)));
+}
+
+// ------------------------------------------------ التوجيه
+function go(h){if(location.hash===h)route();else location.hash=h}
+async function route(){
+  const h=location.hash||"#/";
+  if(!me&&store.get()){try{me=(await api("me")).user}catch{store.set("")}}
+  renderWho();
+  if(h==="#/login"){if(me)return go("#/");return show(authView("signup"))}
+  if(!me&&h!=="#/"){sessionStorage.setItem("asc_back",h);return go("#/login")}
+  if(!me)return go("#/login");
+  let m;
+  if((m=h.match(/^#\/c\/([A-Za-z0-9]{3,12})$/)))return course(m[1].toUpperCase());
+  if((m=h.match(/^#\/l\/(\d+)$/)))return lecture(m[1]);
+  if(h==="#/cart")return cart();
+  if(h==="#/my")return mine();
+  return home();
+}
+addEventListener("hashchange",route);route();
+})();
+</script>
+</body>
+</html>

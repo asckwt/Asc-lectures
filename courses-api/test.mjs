@@ -1,0 +1,254 @@
+// اختبار وظيفي للـWorker على SQLite محلي (يحاكي D1): node --no-warnings courses-api/test.mjs
+import {DatabaseSync} from "node:sqlite";
+import fs from "node:fs";
+import crypto from "node:crypto";
+import worker, {normPhone, normEmail} from "./worker.js";
+
+class Stmt { constructor(db, sql, a = []) { this.db = db; this.sql = sql; this.a = a; }
+  bind(...a) { return new Stmt(this.db, this.sql, a); }
+  async first() { return this.db.prepare(this.sql).get(...this.a) ?? null; }
+  async all() { return {results: this.db.prepare(this.sql).all(...this.a)}; }
+  async run() { const r = this.db.prepare(this.sql).run(...this.a); return {meta: {last_row_id: Number(r.lastInsertRowid), changes: r.changes}}; } }
+const sql = new DatabaseSync(":memory:"); sql.exec(fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+const ADMIN = "test-admin-key";
+const h = s => crypto.createHash("sha256").update(s).digest("hex");
+sql.prepare("INSERT INTO settings(k,v) VALUES('admin_hash',?)").run(h(ADMIN));
+const env = {DB: {prepare: s => new Stmt(sql, s)}, MAIL_MODE: "test"};
+let mfCalls = [], mfStatus = "Paid", mfValue = null, invSeq = 5550;
+globalThis.fetch = async (u, init) => { const b = JSON.parse(init.body); const send = u.endsWith("/v2/SendPayment"); const id = send ? ++invSeq : parseInt(String(b.Key).slice(1));
+  if (send) mfCalls.push({u, b, auth: init.headers.Authorization, id});
+  const inv = mfCalls.find(c => c.id === id);
+  return new Response(JSON.stringify({IsSuccess: true, Data: send ? {InvoiceId: id, InvoiceURL: "https://demo.myfatoorah.com/pay/" + id} : {InvoiceId: id, InvoiceStatus: mfStatus, InvoiceValue: mfValue ?? inv?.b.InvoiceValue}}), {status: 200}); };
+const ctx = {waitUntil() {}};
+let ip = 1;
+const call = async (path, {method = "GET", body, token, admin, ipaddr} = {}) => {
+  const hd = {Origin: "https://www.asckwt.com", "CF-Connecting-IP": ipaddr || `10.0.0.${ip}`};
+  if (body) hd["Content-Type"] = "application/json"; if (token) hd.Authorization = "Bearer " + token; if (admin) hd["X-Admin-Key"] = admin;
+  const r = await worker.fetch(new Request("https://x.test" + path, {method, headers: hd, body: body ? JSON.stringify(body) : undefined}), env, ctx);
+  return {s: r.status, j: await r.json().catch(() => null)};
+};
+let pass = 0, bad = 0;
+const ok = (c, m) => { if (c) pass++; else { bad++; console.log("FAIL:", m); } };
+
+ok(normPhone("+965 5551 2345") === "55512345" && normPhone("٩٩٩٩٠٠٠٠") === "99990000" && normPhone("12345678") === null && normPhone("5555") === null, "normPhone");
+ok(normEmail(" Ali@Example.COM ") === "ali@example.com" && normEmail("bad@") === null && normEmail("a b@c.com") === null, "normEmail");
+
+// الإدارة: مفتاح غلط ما يدخل
+ok((await call("/api/admin/overview", {admin: "wrong"})).s === 401, "admin wrong key");
+// مادة (مخفية) + محاضرتين
+ok((await call("/api/admin/course", {method: "POST", admin: ADMIN, body: {code: "buc112", title: "BUC112 مهارات التواصل", price: "25", active: false, accessUntil: "2027-02-01"}})).s === 200, "create course");
+ok((await call("/api/admin/lecture", {method: "POST", admin: ADMIN, body: {course: "BUC112", n: 1, title: "المحاضرة الأولى", minutes: 30, free: true}})).s === 200, "lecture 1 free");
+ok((await call("/api/admin/lecture", {method: "POST", admin: ADMIN, body: {course: "BUC112", n: 2, title: "المحاضرة الثانية", minutes: 40}})).s === 200, "lecture 2 paid");
+
+// المادة المعطّلة ما تظهر للطلاب
+let r = await call("/api/courses"); ok(r.s === 200 && r.j.courses.length === 0, "inactive course hidden from list");
+ok((await call("/api/course?c=BUC112")).s === 404, "inactive course 404");
+
+// التسجيل
+const sign = {email: "Ali@Test.com", first: "علي", last: "العجمي", phone: "5551 2345", mode: "signup"};
+ok((await call("/api/auth/start", {method: "POST", body: {...sign, phone: "123"}})).s === 400, "bad phone rejected");
+ok((await call("/api/auth/start", {method: "POST", body: {...sign, first: "ع"}})).s === 400, "bad name rejected");
+r = await call("/api/auth/start", {method: "POST", body: sign}); ok(r.s === 200 && /^\d{6}$/.test(r.j.devCode), "start returns dev code in test mode");
+const code = r.j.devCode;
+ok((await call("/api/auth/verify", {method: "POST", body: {email: sign.email, code: code === "000000" ? "111111" : "000000"}})).s === 401, "wrong code");
+r = await call("/api/auth/verify", {method: "POST", body: {email: sign.email, code}});
+ok(r.s === 200 && /^[0-9a-f]{48}$/.test(r.j.token) && r.j.user.email === "ali@test.com" && r.j.user.phone === "55512345", "verify creates account");
+const tok = r.j.token;
+ok((await call("/api/auth/verify", {method: "POST", body: {email: sign.email, code}})).s === 410, "code single-use");
+ok((await call("/api/me", {token: tok})).j.user.first === "علي", "me");
+ok((await call("/api/me")).s === 401, "me needs login");
+// نفس الإيميل ما يتسجل مرتين
+ok((await call("/api/auth/start", {method: "POST", body: sign})).s === 409, "duplicate signup blocked");
+// دخول بدون حساب
+ok((await call("/api/auth/start", {method: "POST", body: {email: "no@one.com", mode: "login"}})).s === 404, "login unknown email");
+// دخول
+r = await call("/api/auth/start", {method: "POST", body: {email: "ali@test.com", mode: "login"}});
+const r2 = await call("/api/auth/verify", {method: "POST", body: {email: "ali@test.com", code: r.j.devCode}});
+ok(r2.s === 200 && r2.j.token !== tok, "login new session");
+// جهاز ثالث يقفل الأقدم
+const r3 = await call("/api/auth/start", {method: "POST", body: {email: "ali@test.com", mode: "login"}});
+const t3 = (await call("/api/auth/verify", {method: "POST", body: {email: "ali@test.com", code: r3.j.devCode}})).j.token;
+ok((await call("/api/me", {token: tok})).s === 401 && (await call("/api/me", {token: t3})).s === 200, "max 2 sessions");
+// محاولات الكود
+await call("/api/auth/start", {method: "POST", body: {email: "ali@test.com", mode: "login"}}); let last;
+for (let i = 0; i < 6; i++) last = await call("/api/auth/verify", {method: "POST", body: {email: "ali@test.com", code: "123456"}});
+ok(last.s === 429 || last.s === 401, "code tries limited"); ok(last.s === 429, "6th wrong try -> 429");
+
+// المختبر يشوف المادة المعطّلة، والطالب العادي لا
+ok((await call("/api/course?c=BUC112", {token: t3})).s === 404, "non-tester still 404");
+ok((await call("/api/admin/tester", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", on: true}})).s === 200, "set tester");
+r = await call("/api/courses", {token: t3}); ok(r.s === 200 && r.j.courses.length === 1, "tester sees inactive course in list");
+r = await call("/api/course?c=BUC112", {token: t3});
+ok(r.s === 200 && r.j.lectures.length === 2 && r.j.lectures[0].locked === false && r.j.lectures[1].locked === true && r.j.subscribed === false, "tester sees course with lock state");
+// المحاضرة المجانية تحتاج تسجيل، المدفوعة تحتاج اشتراك
+const lecs = (await call("/api/admin/lectures?course=BUC112", {admin: ADMIN})).j.lectures;
+ok((await call(`/api/lecture?id=${lecs[0].id}`, {token: t3})).s === 200, "free lecture for logged in");
+ok((await call(`/api/lecture?id=${lecs[0].id}`)).s === 404, "inactive course lecture hidden from anonymous");
+r = await call(`/api/lecture?id=${lecs[1].id}`, {token: t3}); ok(r.s === 403 && r.j.code === "subscribe", "paid lecture blocked without sub");
+// منح اشتراك
+ok((await call("/api/admin/grant", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", course: "BUC112", ends: "2000-01-01"}})).s === 400, "grant past date rejected");
+ok((await call("/api/admin/grant", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", course: "BUC112"}})).s === 200, "grant uses course access_until");
+ok((await call(`/api/lecture?id=${lecs[1].id}`, {token: t3})).s === 200, "paid lecture after sub");
+r = await call("/api/course?c=BUC112", {token: t3}); ok(r.j.subscribed === true && r.j.lectures.every(l => !l.locked), "course unlocked after sub");
+ok((await call("/api/admin/revoke", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", course: "BUC112"}})).s === 200 && (await call(`/api/lecture?id=${lecs[1].id}`, {token: t3})).s === 403, "revoke");
+// تفعيل المادة للجميع
+await call("/api/admin/course", {method: "POST", admin: ADMIN, body: {code: "BUC112", title: "BUC112 مهارات التواصل", price: "25", active: true, accessUntil: "2027-02-01"}});
+r = await call("/api/courses"); ok(r.j.courses.length === 1 && r.j.courses[0].price === "25", "active course listed with price");
+ok((await call(`/api/lecture?id=${lecs[0].id}`)).s === 401, "free lecture needs login once active");
+// حظر
+await call("/api/admin/ban", {method: "POST", admin: ADMIN, body: {email: "ali@test.com", on: true}});
+ok((await call("/api/me", {token: t3})).s === 401, "banned loses sessions");
+// CORS: أصل غريب
+const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {headers: {Origin: "https://evil.example"}}), env, ctx); ok(bad1.status === 403, "foreign origin blocked");
+
+// ---- الأجزاء + الدفع + الخصم + الدفعات (ماي فاتورة بوضع التجربة)
+{
+  const far = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10), near = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
+  const A = {method: "POST", admin: ADMIN};
+  const reg = async (email) => { const a = await call("/api/auth/start", {method: "POST", body: {email, first: "سعد", last: "الراشد", phone: "66001122", mode: "signup"}}); return (await call("/api/auth/verify", {method: "POST", body: {email, code: a.j.devCode}})).j.token; };
+  const subOf = email => sql.prepare("SELECT s.* FROM subs s JOIN users u ON u.id=s.uid WHERE u.email=? AND s.course='BUC112'").get(email);
+  const ret = async id => worker.fetch(new Request(`https://x.test/api/pay/return?paymentId=P${id}`), env, ctx);
+  const lastInv = () => mfCalls.at(-1);
+  const pay = async (tok, body) => { const r = await call("/api/pay/start", {method: "POST", token: tok, body}); return r; };
+  const payAndReturn = async (tok, body) => { const r = await pay(tok, body); ok(r.s === 200, "pay/start ok " + JSON.stringify(r.j)); const inv = lastInv(); const rr = await ret(inv.id); return {r, inv, rr}; };
+  // مواد: BUC112 (ميدتيرم 15، فاينل 15، كامل 25) وBUC113 (12، 12، 20) بتواريخ بعيدة
+  await call("/api/admin/course", {...A, body: {code: "BUC112", title: "BUC112 مهارات التواصل", price: "25", priceMid: "15", priceFinal: "15", active: true, accessUntil: far}});
+  await call("/api/admin/course", {...A, body: {code: "BUC113", title: "BUC113 مادة ثانية", price: "20", priceMid: "12", priceFinal: "12", active: true, accessUntil: far}});
+  await call("/api/admin/course", {...A, body: {code: "BUC114", title: "BUC114 مادة قريبة الانتهاء", price: "10", priceMid: "6", priceFinal: "6", active: true, accessUntil: near}});
+  await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 3, title: "المحاضرة الثالثة (فاينل)", minutes: 30, part: "final"}});
+  const lecs2 = (await call("/api/admin/lectures?course=BUC112", {admin: ADMIN})).j.lectures;
+  const L = n => lecs2.find(l => l.n === n).id;
+  ok(lecs2.find(l => l.n === 2).part === "mid" && lecs2.find(l => l.n === 3).part === "final", "lecture parts saved");
+  ok((await call("/api/admin/course", {...A, body: {code: "BAD", title: "x", price: "-5"}})).s === 400, "negative price rejected");
+  ok((await call("/api/admin/course", {...A, body: {code: "BADD", title: "x", price: "5", accessUntil: "soon"}})).s === 400, "bad access date rejected");
+
+  const t = await reg("pay@test.com");
+  ok((await call("/api/pay/start", {method: "POST", token: t, body: {items: [{course: "BUC112", scope: "mid"}]}})).s === 503, "pay disabled without token");
+  env.MYFATOORAH_TOKEN = "test-token";
+  ok((await call("/api/pay/start", {method: "POST", body: {items: [{course: "BUC112", scope: "mid"}]}})).s === 401, "pay needs login");
+  ok((await call("/api/pay/quote", {method: "POST", body: {items: [{course: "BUC112", scope: "mid"}]}})).s === 401, "quote needs login");
+  const Q = (token, body) => call("/api/pay/quote", {method: "POST", token, body});
+  ok((await Q(t, {items: []})).s === 400, "empty cart rejected");
+  ok((await Q(t, {items: [{course: "BUC112", scope: "half"}]})).s === 400, "bad scope rejected");
+  ok((await Q(t, {items: [{course: "NOPE1", scope: "mid"}]})).s === 404, "unknown course");
+  ok((await Q(t, {items: [{course: "BUC112", scope: "mid"}, {course: "BUC112", scope: "final"}]})).s === 400, "same course twice rejected");
+  let q = await Q(t, {items: [{course: "BUC112", scope: "mid"}]});
+  ok(q.s === 200 && q.j.total === 15000 && q.j.n === 1 && q.j.plan.length === 1 && q.j.offer.allowed === false, "quote midterm 15 KWD, no installments for one course");
+  q = await Q(t, {items: [{course: "BUC112", scope: "full"}]}); ok(q.j.total === 25000, "full cheaper than sum");
+  ok((await Q(t, {items: [{course: "BUC112", scope: "mid"}], installments: 3})).j.code === "noinst", "installments refused for one course");
+  // مبلغ العميل ما يأثر: أي مبلغ يرسله يتجاهله
+  q = await Q(t, {items: [{course: "BUC112", scope: "mid", price: 1, amount: 1}], total: 1}); ok(q.j.total === 15000, "client amounts ignored");
+
+  // ميدتيرم بس: يفتح محاضرات الميدتيرم، والفاينل يبقى مقفول
+  let x = await payAndReturn(t, {items: [{course: "BUC112", scope: "mid"}]});
+  ok(x.inv.b.InvoiceValue === 15 && x.inv.u === "https://apitest.myfatoorah.com/v2/SendPayment" && x.inv.auth === "Bearer test-token", "invoice = midterm price on test server");
+  ok(x.rr.headers.get("Location").endsWith("?pay=ok#/c/BUC112"), "single course returns to course page");
+  let sb = subOf("pay@test.com"); ok(sb.p_mid === 1 && sb.p_final === 0 && sb.src === "test-pay", "midterm-only sub flags");
+  ok((await call(`/api/lecture?id=${L(2)}`, {token: t})).s === 200, "midterm lecture opens");
+  r = await call(`/api/lecture?id=${L(3)}`, {token: t}); ok(r.s === 403 && r.j.code === "subscribe", "final lecture still locked");
+  r = await call("/api/course?c=BUC112", {token: t}); ok(r.j.owned.mid === true && r.j.owned.final === false && r.j.lectures.find(l => l.n === 3).locked === true && r.j.lectures.find(l => l.n === 2).locked === false, "course shows owned parts");
+  let rr = await ret(x.inv.id); ok(rr.headers.get("Location").includes("pay=ok"), "return is idempotent");
+  ok(sql.prepare("SELECT COUNT(*) n FROM subs s JOIN users u ON u.id=s.uid WHERE u.email='pay@test.com'").get().n === 1, "no duplicate subs");
+  // ما تشتري نفس الجزء مرتين، ولا الكامل بعد جزء
+  ok((await Q(t, {items: [{course: "BUC112", scope: "mid"}]})).s === 409, "no double midterm");
+  ok((await Q(t, {items: [{course: "BUC112", scope: "full"}]})).s === 409, "no full after a part");
+  // الفاينل بعدين
+  x = await payAndReturn(t, {items: [{course: "BUC112", scope: "final"}]});
+  sb = subOf("pay@test.com"); ok(sb.p_mid === 1 && sb.p_final === 1, "final added keeps midterm");
+  ok((await call(`/api/lecture?id=${L(3)}`, {token: t})).s === 200, "final lecture opens after paying final");
+
+  // حالات الدفع الفاشلة
+  const t2 = await reg("pay2@test.com");
+  r = await pay(t2, {items: [{course: "BUC112", scope: "mid"}]}); let inv = lastInv();
+  mfStatus = "Pending"; rr = await ret(inv.id); ok(rr.headers.get("Location").includes("pay=failed") && !subOf("pay2@test.com"), "pending payment gives no access");
+  mfStatus = "Paid"; mfValue = 10; rr = await ret(inv.id); ok(rr.headers.get("Location").includes("pay=failed") && !subOf("pay2@test.com"), "underpaid invoice gives no access");
+  mfValue = null; rr = await ret(inv.id); ok(rr.headers.get("Location").includes("pay=ok") && subOf("pay2@test.com")?.p_mid === 1, "paid invoice grants access");
+  ok((await worker.fetch(new Request("https://x.test/api/pay/return?paymentId=PZZ"), env, ctx)).headers.get("Location").includes("pay=failed"), "unknown payment safe");
+  sql.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,created) VALUES(1,'OLD',1000,'999',1)").run();
+  ok((await ret(999)).headers.get("Location").includes("pay=failed"), "legacy payment row safe");
+  r = await call("/api/course?c=BUC112", {token: t}); ok(r.j.pay.enabled === true && r.j.pay.test === true && r.j.pay.inst.count === 3, "course reports test mode and installment settings");
+
+  // ---- أكواد الخصم
+  ok((await call("/api/admin/discount", {...A, body: {code: "x", kind: "percent", value: 10}})).s === 400, "bad discount code name");
+  ok((await call("/api/admin/discount", {...A, body: {code: "OVER", kind: "percent", value: 150}})).s === 400, "percent over 100 rejected");
+  ok((await call("/api/admin/discount", {...A, body: {code: "NOCRS", kind: "percent", value: 10, course: "ZZZ"}})).s === 400, "discount unknown course rejected");
+  for (const d of [{code: "pct10", kind: "percent", value: 10}, {code: "FIX5", kind: "fixed", value: "5"}, {code: "FINAL50", kind: "percent", value: 50, scope: "final", course: "BUC112"}, {code: "OLD", kind: "percent", value: 10, expires: "2020-01-01"}, {code: "ONCE", kind: "percent", value: 20, maxUses: 1}, {code: "OFF", kind: "percent", value: 20, active: false}, {code: "FREE100", kind: "percent", value: 100, maxUses: 1}])
+    ok((await call("/api/admin/discount", {...A, body: d})).s === 200, "create discount " + d.code);
+  ok((await call("/api/admin/discounts", {admin: ADMIN})).j.discounts.length === 7, "list discounts");
+  const t3 = await reg("disc@test.com");
+  const full = {course: "BUC112", scope: "full"};
+  q = await Q(t3, {items: [full], code: "pct10"}); ok(q.s === 200 && q.j.discount === 2500 && q.j.total === 22500 && q.j.code === "PCT10", "10% code (case-insensitive)");
+  q = await Q(t3, {items: [full], code: "FIX5"}); ok(q.j.total === 20000, "fixed 5 KWD code");
+  ok((await Q(t3, {items: [full], code: "FINAL50"})).j.code === "discount", "scope-limited code doesn't match full");
+  q = await Q(t3, {items: [{course: "BUC112", scope: "final"}], code: "FINAL50"}); ok(q.j.total === 7500, "50% on final only");
+  ok((await Q(t3, {items: [{course: "BUC113", scope: "final"}], code: "FINAL50"})).s === 400, "course-limited code doesn't match another course");
+  ok((await Q(t3, {items: [full], code: "OLD"})).j.error === "كود الخصم انتهى.", "expired code");
+  ok((await Q(t3, {items: [full], code: "OFF"})).s === 400 && (await Q(t3, {items: [full], code: "NOPE"})).s === 400, "inactive/unknown code");
+  q = await Q(t3, {items: [{course: "BUC112", scope: "mid"}], code: "FIX5"}); ok(q.j.total === 10000, "fixed code on midterm");
+  await call("/api/admin/discount", {...A, body: {code: "BIG", kind: "fixed", value: "100"}});
+  ok((await Q(t3, {items: [{course: "BUC112", scope: "mid"}], code: "BIG"})).j.total === 0, "fixed discount capped at price (total 0)");
+  // دفع بكود: الاستخدام ينحسب بعد الدفع بس
+  r = await pay(t3, {items: [full], code: "ONCE"}); inv = lastInv();
+  ok(inv.b.InvoiceValue === 20 && sql.prepare("SELECT used FROM discounts WHERE code='ONCE'").get().used === 0, "invoice has discounted price, use not counted before payment");
+  await ret(inv.id); await ret(inv.id);
+  ok(sql.prepare("SELECT used FROM discounts WHERE code='ONCE'").get().used === 1, "use counted once even if return repeats");
+  const t4 = await reg("disc2@test.com");
+  ok((await Q(t4, {items: [full], code: "ONCE"})).j.error === "كود الخصم انتهت استخداماته.", "usage limit reached");
+  // نفس الطالب ما يعيد نفس الكود
+  const t5 = await reg("disc3@test.com"); await payAndReturn(t5, {items: [{course: "BUC113", scope: "mid"}], code: "pct10"});
+  ok((await Q(t5, {items: [{course: "BUC113", scope: "final"}], code: "pct10"})).j.error === "استخدمت هالكود من قبل.", "same student can't reuse a code");
+  // خصم 100% يفتح بدون فاتورة
+  const nCalls = mfCalls.length; r = await pay(t4, {items: [full], code: "FREE100"});
+  ok(r.s === 200 && r.j.free === true && mfCalls.length === nCalls && subOf("disc2@test.com")?.p_final === 1 && subOf("disc2@test.com")?.src === "code", "100% code opens without payment");
+  ok((await Q(t4, {items: [{course: "BUC113", scope: "mid"}], code: "FREE100"})).j.error === "كود الخصم انتهت استخداماته.", "free code single use");
+
+  // ---- التقسيط (مادتين أو أكثر، 3 دفعات كل 30 يوم)
+  const t6 = await reg("inst@test.com"), two = [{course: "BUC112", scope: "full"}, {course: "BUC113", scope: "full"}];
+  q = await Q(t6, {items: two}); ok(q.j.total === 45000 && q.j.offer.allowed === true && q.j.offer.plan.length === 3 && q.j.n === 1, "two courses offer installments");
+  q = await Q(t6, {items: two, installments: 3});
+  ok(q.s === 200 && q.j.plan.length === 3 && q.j.plan.reduce((a, p) => a + p.amount, 0) === 45000 && q.j.plan[0].amount === 15000 && Math.round((q.j.plan[1].dueAt - q.j.plan[0].dueAt) / 864e5) === 30 && Math.round((q.j.plan[2].dueAt - q.j.plan[0].dueAt) / 864e5) === 60, "3 equal installments, 30 days apart");
+  q = await Q(t6, {items: two, installments: 3, code: "FIX5"}); ok(q.j.total === 40000 && q.j.plan.reduce((a, p) => a + p.amount, 0) === 40000, "discount applies before splitting");
+  ok((await Q(t6, {items: two, installments: 4})).j.code === "noinst", "only configured installment count");
+  ok((await Q(t6, {items: [{course: "BUC112", scope: "full"}, {course: "BUC114", scope: "full"}], installments: 3})).j.code === "noinst", "no installments past access end");
+  await call("/api/admin/discount", {...A, body: {code: "ODD", kind: "fixed", value: "0.001"}});
+  q = await Q(t6, {items: two, installments: 3, code: "ODD"}); ok(q.j.total === 44999 && q.j.plan.map(p => p.amount).join() === "15001,14999,14999", "remainder fils go in first installment");
+  r = await pay(t6, {items: two, installments: 3}); inv = lastInv();
+  ok(r.s === 200 && inv.b.InvoiceValue === 15, "first installment invoice = one third");
+  ok(!subOf("inst@test.com"), "no access before first installment is paid");
+  rr = await ret(inv.id); ok(rr.headers.get("Location").endsWith("?pay=ok#/my") && subOf("inst@test.com")?.p_final === 1, "first installment opens both courses, goes to my page");
+  let my = (await call("/api/my", {token: t6})).j; const ord = my.orders[0];
+  ok(my.subs.length === 2 && ord.status === "active" && ord.installments.map(i => i.status).join() === "paid,due,due" && ord.installments.every(i => !i.overdue), "my page shows installments, none overdue");
+  ok((await call("/api/my")).s === 401, "my needs login");
+  const i2 = ord.installments[1].id, i3 = ord.installments[2].id;
+  ok((await call("/api/pay/next", {method: "POST", token: t6, body: {inst: i3}})).s === 409, "must pay installments in order");
+  ok((await call("/api/pay/next", {method: "POST", token: t, body: {inst: i2}})).s === 404, "can't pay someone else's installment");
+  ok((await call("/api/pay/next", {method: "POST", token: t6, body: {inst: ord.installments[0].id}})).s === 409, "paid installment can't be paid again");
+  sql.prepare("UPDATE installments SET due_at=? WHERE id=?").run(Date.now() - 864e5, i2);
+  my = (await call("/api/my", {token: t6})).j; ok(my.orders[0].installments[1].overdue === true, "late installment flagged overdue but access stays");
+  ok((await call(`/api/lecture?id=${L(2)}`, {token: t6})).s === 200, "overdue student keeps access");
+  let od = (await call("/api/admin/orders", {admin: ADMIN})).j; ok(od.overdue.length === 1 && od.overdue[0].email === "inst@test.com" && od.recent.length >= 1, "admin sees overdue list");
+  ok((await call("/api/admin/overview", {admin: ADMIN})).j.overdue === 1, "overview counts overdue");
+  r = await call("/api/pay/next", {method: "POST", token: t6, body: {inst: i2}}); inv = lastInv();
+  ok(r.s === 200 && inv.b.InvoiceValue === 15, "next installment invoice"); await ret(inv.id);
+  ok((await call("/api/admin/orders", {admin: ADMIN})).j.overdue.length === 0, "paid installment leaves overdue list");
+  // الثالثة تنسدد يدوي من اللوحة (تحويل بنكي)
+  ok((await call("/api/admin/inst", {...A, body: {id: i3, paid: true}})).s === 200, "admin marks installment paid");
+  my = (await call("/api/my", {token: t6})).j; ok(my.orders[0].status === "done" && my.orders[0].installments.every(i => i.status === "paid"), "order done when all paid");
+  ok((await call("/api/admin/inst", {...A, body: {id: i3, paid: false}})).s === 200 && (await call("/api/my", {token: t6})).j.orders[0].status === "active", "admin can reopen installment");
+  // التقسيط ينقفل من الإعدادات
+  ok((await call("/api/admin/settings", {...A, body: {on: false, count: 3, gap: 30, min: 2}})).s === 200, "admin turns installments off");
+  ok((await Q(await reg("off@test.com"), {items: two})).j.offer.allowed === false, "installments off from settings");
+  ok((await call("/api/admin/settings", {...A, body: {on: true, count: 9, gap: 30, min: 2}})).s === 400, "bad settings rejected");
+  await call("/api/admin/settings", {...A, body: {on: true, count: 2, gap: 15, min: 1}});
+  q = await Q(await reg("two@test.com"), {items: [full], installments: 2}); ok(q.s === 200 && q.j.plan.length === 2 && q.j.plan[1].amount === 12500, "settings change count/gap/min (2 installments, one course)");
+  await call("/api/admin/settings", {...A, body: {on: true, count: 3, gap: 30, min: 2}});
+  // منح يدوي بجزء
+  ok((await call("/api/admin/grant", {...A, body: {email: "off@test.com", course: "BUC112", parts: "final"}})).s === 200 && subOf("off@test.com").p_mid === 0 && subOf("off@test.com").p_final === 1, "manual grant of one part");
+  // الاشتراك المنتهي ما يرجّع أجزاءه القديمة
+  sql.prepare("UPDATE subs SET ends=1 WHERE uid=(SELECT id FROM users WHERE email='off@test.com') AND course='BUC112'").run();
+  await payAndReturn(await (async () => { const a = await call("/api/auth/start", {method: "POST", body: {email: "off@test.com", mode: "login"}}); return (await call("/api/auth/verify", {method: "POST", body: {email: "off@test.com", code: a.j.devCode}})).j.token; })(), {items: [{course: "BUC112", scope: "mid"}]});
+  ok(subOf("off@test.com").p_mid === 1 && subOf("off@test.com").p_final === 0, "expired sub restarts with only the newly paid part");
+  ok((await call("/api/admin/lecture-delete", {...A, body: {course: "BUC112", n: 3}})).s === 200 && (await call("/api/admin/lectures?course=BUC112", {admin: ADMIN})).j.lectures.length === 2, "lecture delete");
+  ok((await call("/api/admin/discount-delete", {...A, body: {code: "OFF"}})).s === 200, "discount delete");
+}
+console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);

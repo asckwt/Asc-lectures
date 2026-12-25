@@ -1,0 +1,14 @@
+name = "asc-courses"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "asc-courses"
+database_id = "505698eb-50a0-48c7-acc8-405791930117"
