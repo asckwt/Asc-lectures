@@ -180,23 +180,36 @@ async function vHome(b){
 // ---------------------------------------------------- المواد والمحاضرات
 async function vCourses(b){
   courses=(await A("overview")).courses;
-  const box=$("div"),list=$("div",{class:"card"},$("h2",{},"المواد"),$("button",{class:"btn alt sm",onclick:()=>edit(null)},"+ مادة جديدة"));
-  courses.forEach(c=>list.append($("div",{class:"item"},$("div",{class:"t"},$("b",{},c.code+" — "+c.title),$("small",{},c.active?"ظاهرة للطلاب":"مخفية")),$("button",{class:"btn alt sm",onclick:()=>edit(c)},"تعديل"))));
+  const SPECS=["إدارة","محاسبة","تسويق","اقتصاد","نظم معلومات","لغة إنجليزية","متطلبات عامة"];
+  const box=$("div"),list=$("div",{class:"card"},$("h2",{},"المواد · "+courses.length+" مادة"),$("button",{class:"btn alt sm",onclick:()=>edit(null)},"+ مادة جديدة"));
+  const q=$("input",{placeholder:"ابحث بالكود أو الاسم…",style:"margin:10px 0"}),groups=$("div");
+  list.append($("p",{class:"hint"},"المواد مقسّمة حسب التخصص. المخفية ما تظهر للطلاب لين تفعّلها."),q,groups);
+  function drawList(){
+    const t=q.value.trim().toLowerCase(),by=new Map();
+    courses.filter(c=>!t||(c.code+" "+c.title).toLowerCase().includes(t)).forEach(c=>{const k=c.spec&&c.spec!=="shared"?c.spec:"بدون تخصص";(by.get(k)||by.set(k,[]).get(k)).push(c)});
+    const keys=[...by.keys()].sort((a,b)=>(SPECS.indexOf(a)+1||99)-(SPECS.indexOf(b)+1||99));
+    groups.replaceChildren(...keys.map(k=>{const cs=by.get(k),on=cs.filter(c=>c.active).length;
+      return $("div",{style:"margin-top:14px"},$("h3",{},k+" · "+cs.length+" مادة"+(on?" · "+on+" ظاهرة":"")),
+        ...cs.map(c=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},c.code+" — "+c.title),$("small",{},(c.active?"ظاهرة للطلاب":"مخفية")+(c.priceFils||c.priceMidFils||c.priceFinalFils?"":" · بدون سعر"))),$("button",{class:"btn alt sm",onclick:()=>edit(c)},"تعديل"))))}));
+    if(!keys.length)groups.replaceChildren($("p",{class:"hint"},"ما لقيت مادة."));
+  }
+  q.oninput=drawList;drawList();
   b.append(await mediaSettings(),list,box);
   function edit(c){
     const f={code:$("input",{class:"ltr",value:c?.code||"",disabled:!!c,maxlength:12}),title:$("input",{value:c?.title||""}),blurb:$("input",{value:c?.blurb||""}),
       mid:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceMidFils):""}),fin:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFinalFils):""}),full:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFils):"",placeholder:"فاضي = مجموع الجزأين"}),
-      until:$("input",{type:"date",class:"ltr",value:c?.accessUntil||""}),finalAt:$("input",{value:c?.finalAt||"",placeholder:"2027-01-12 13:00"}),sort:$("input",{type:"number",value:c?.sort??0}),active:$("input",{type:"checkbox",checked:!!c?.active})};
+      until:$("input",{type:"date",class:"ltr",value:c?.accessUntil||""}),finalAt:$("input",{value:c?.finalAt||"",placeholder:"2027-01-12 13:00"}),sort:$("input",{type:"number",value:c?.sort??0}),spec:(()=>{const sel=$("select",{},...SPECS.concat(c?.spec&&!SPECS.includes(c.spec)&&c.spec!=="shared"?[c.spec]:[]).map(x=>$("option",{value:x},x)));sel.value=c?.spec&&c.spec!=="shared"?c.spec:"";return sel})(),active:$("input",{type:"checkbox",checked:!!c?.active})};
     const m=msg();
     box.replaceChildren($("div",{class:"card"},$("h2",{},c?"تعديل "+c.code:"مادة جديدة"),
       $("div",{class:"grid"},$("div",{},$("label",{},"كود المادة"),f.code),$("div",{style:"grid-column:span 2"},$("label",{},"اسم المادة"),f.title)),
+      $("label",{},"التخصص"),f.spec,
       $("label",{},"وصف قصير"),f.blurb,
       $("h3",{},"الأسعار (دينار كويتي)"),
       $("div",{class:"grid"},$("div",{},$("label",{},"الميدتيرم"),f.mid),$("div",{},$("label",{},"الفاينل"),f.fin),$("div",{},$("label",{},"الكورس كامل"),f.full)),
       $("p",{class:"hint"},"خل السعر 0 لو الجزء ما ينباع. الكورس الكامل يفتح الجزأين."),
       $("div",{class:"grid"},$("div",{},$("label",{},"الاشتراك ينتهي بتاريخ"),f.until),$("div",{},$("label",{},"موعد الفاينل (للعرض)"),f.finalAt),$("div",{},$("label",{},"الترتيب"),f.sort)),
       $("label",{},$("span",{},"المادة ظاهرة للطلاب  "),f.active),
-      $("div",{class:"row",style:"margin-top:14px"},$("button",{class:"btn",onclick:()=>run(m,()=>A("course",{code:f.code.value,title:f.title.value,blurb:f.blurb.value,price:f.full.value,priceMid:f.mid.value,priceFinal:f.fin.value,accessUntil:f.until.value,finalAt:f.finalAt.value,sort:f.sort.value,active:f.active.checked,spec:c?.spec||""}),()=>shell())},"حفظ")),m),
+      $("div",{class:"row",style:"margin-top:14px"},$("button",{class:"btn",onclick:()=>run(m,()=>A("course",{code:f.code.value,title:f.title.value,blurb:f.blurb.value,price:f.full.value,priceMid:f.mid.value,priceFinal:f.fin.value,accessUntil:f.until.value,finalAt:f.finalAt.value,sort:f.sort.value,active:f.active.checked,spec:f.spec.value}),()=>shell())},"حفظ")),m),
       c?lectures(c.code):null);
   }
   function lectures(code){
