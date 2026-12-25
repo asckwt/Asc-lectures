@@ -33,6 +33,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: courses-api
+          wranglerVersion: "4.177.0"
           command: deploy --var MAIL_MODE:test
       - if: env.READY == 'true' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v3
@@ -40,3 +41,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: courses-api
+          wranglerVersion: "4.177.0"
