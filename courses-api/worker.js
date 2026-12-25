@@ -446,8 +446,24 @@ async function admin(req, env, o, url) {
   return fail(o, "غير موجود.", 404);
 }
 
+// ترويسات الأمان على كل رد (صفحات و API)
+const SEC = {
+  "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin"
+};
+const secure = r => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(SEC)) h.set(k, v); return new Response(r.body, {status: r.status, statusText: r.statusText, headers: h}); };
+
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, env, ctx) { return secure(await handle(req, env, ctx)); }
+};
+
+async function handle(req, env, ctx) {
+  {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) {
       const r = env.ASSETS ? await env.ASSETS.fetch(req) : new Response("not found", {status: 404});

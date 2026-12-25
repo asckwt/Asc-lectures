@@ -251,4 +251,10 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
   ok((await call("/api/admin/lecture-delete", {...A, body: {course: "BUC112", n: 3}})).s === 200 && (await call("/api/admin/lectures?course=BUC112", {admin: ADMIN})).j.lectures.length === 2, "lecture delete");
   ok((await call("/api/admin/discount-delete", {...A, body: {code: "OFF"}})).s === 200, "discount delete");
 }
+{
+  const raw = await worker.fetch(new Request("https://x.test/api/courses"), env, ctx), h = raw.headers;
+  ok(/frame-ancestors 'none'/.test(h.get("Content-Security-Policy") || "") && h.get("X-Frame-Options") === "DENY" && h.get("X-Content-Type-Options") === "nosniff" && /max-age=\d+/.test(h.get("Strict-Transport-Security") || ""), "security headers on API");
+  const bad404 = await worker.fetch(new Request("https://x.test/api/nope"), env, ctx);
+  ok(bad404.headers.get("X-Frame-Options") === "DENY", "security headers on errors");
+}
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);
