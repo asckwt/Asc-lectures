@@ -19,3 +19,6 @@ database_id = "505698eb-50a0-48c7-acc8-405791930117"
 [[r2_buckets]]
 binding = "FILES"
 bucket_name = "asc-courses-files"
+
+[stream]
+binding = "STREAM"

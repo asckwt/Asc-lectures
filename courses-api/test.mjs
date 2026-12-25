@@ -338,5 +338,27 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     await call("/api/admin/media-settings", {...A, body: {ttl: 60, ipLock: false, fileLimit: 3, stamp: false}});
   } else console.log("note: pdf-lib not installed here, PDF stamp test skipped");
   const nBefore = bucket.size; ok((await call("/api/admin/file-delete", {...A, body: {id: fid}})).s === 200 && bucket.size === nBefore - 1 && (await getF(fid, stu)).status === 404, "file deleted from DB and R2");
+  // ربط Stream (بدون مفتاح توقيع): التوكن يجي من Cloudflare
+  {
+    const keepKid = env.STREAM_KEY_ID, keepJwk = env.STREAM_JWK; delete env.STREAM_KEY_ID; delete env.STREAM_JWK;
+    ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.ready === false, "no key and no binding -> not ready");
+    const calls = [], upd = [];
+    env.STREAM = {video: id => ({generateToken: async o => { calls.push({id, o}); return "BT" + calls.length; }, update: async p => { upd.push({id, p}); if (id === "vidBAD") throw new Error("nope"); return {}; }})};
+    let gb = await call("/api/lecture?id=" + L1, {token: stu, ipaddr: "8.8.8.8"});
+    const now = Math.floor(Date.now() / 1000), c0 = calls[0];
+    ok(gb.j.video.ready && gb.j.video.src === "https://customer-abcdef1234567890.cloudflarestream.com/BT1/iframe" && c0.id === "vidABC" && c0.o.expiresAt - now >= 3590 && c0.o.expiresAt - now <= 3610 && c0.o.notBefore < now && !c0.o.accessRules, "binding token: iframe src, 1h, no IP rule");
+    await call("/api/admin/media-settings", {...A, body: {ttl: 240, ipLock: true, fileLimit: 3, stamp: false}});
+    await call("/api/lecture?id=" + L1, {token: stu, ipaddr: "8.8.8.8"}); const c1 = calls.at(-1);
+    ok(c1.o.expiresAt - now <= 14410 && c1.o.accessRules?.[0]?.ip?.[0] === "8.8.8.8" && c1.o.accessRules[1].type === "any", "binding token: ttl in range + IP rule");
+    await call("/api/admin/media-settings", {...A, body: {ttl: 60, ipLock: false, fileLimit: 3, stamp: false}});
+    ok((await call("/api/admin/media-settings", {admin: ADMIN})).j.binding === true, "media-settings reports binding");
+    let sv = await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 1, title: "المحاضرة الأولى", minutes: 30, free: true, videoRef: "vidABC"}});
+    ok(sv.j.stream === "ok" && upd.at(-1).id === "vidABC" && upd.at(-1).p.requireSignedURLs === true && upd.at(-1).p.allowedOrigins.includes("asckwt.com") && upd.at(-1).p.allowedOrigins.includes("asc-courses.m7mdaltalab.workers.dev"), "saving a video locks it (signed URLs + origins)");
+    sv = await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 1, title: "المحاضرة الأولى", minutes: 30, free: true, videoRef: "vidBAD"}});
+    ok(sv.s === 200 && sv.j.stream === "failed", "lock failure is reported, lecture still saved");
+    await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 1, title: "المحاضرة الأولى", minutes: 30, free: true, videoRef: "vidABC"}});
+    delete env.STREAM; env.STREAM_KEY_ID = keepKid; env.STREAM_JWK = keepJwk;
+    ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.src.split("/")[3].split(".").length === 3, "falls back to signing key when no binding");
+  }
 }
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);

@@ -175,14 +175,29 @@ async function streamKey(env) {
   }
   return jwkCache.key;
 }
-// توكن Cloudflare Stream موقّع (RS256) بمفتاح التوقيع، قصير المدة، ويقدر يتقيّد بعنوان الطالب (IP).
+// توكن Cloudflare Stream قصير المدة. الأفضل: ربط Stream (env.STREAM) يوقّع بمفتاح الحساب بدون ما نخزّن أي سر. وإلا نوقّع RS256 بمفتاح التوقيع (STREAM_KEY_ID + STREAM_JWK). يقدر يتقيّد بعنوان الطالب (IP).
+const hasBinding = env => !!(env.STREAM && typeof env.STREAM.video === "function");
 export async function streamToken(env, vid, ttlSec, ip) {
-  const now = Math.floor(Date.now() / 1000), payload = {sub: vid, kid: env.STREAM_KEY_ID, nbf: now - 30, exp: now + ttlSec};
-  if (ip && ip !== "0") payload.accessRules = [{type: "ip.src", action: "allow", ip: [ip]}, {type: "any", action: "block"}];
+  const now = Math.floor(Date.now() / 1000), rules = ip && ip !== "0" ? [{type: "ip.src", action: "allow", ip: [ip]}, {type: "any", action: "block"}] : null;
+  if (hasBinding(env)) {
+    const opt = {notBefore: now - 30, expiresAt: now + Math.min(ttlSec, 86000)};
+    if (rules) opt.accessRules = rules;
+    return await env.STREAM.video(vid).generateToken(opt);
+  }
+  const payload = {sub: vid, kid: env.STREAM_KEY_ID, nbf: now - 30, exp: now + ttlSec};
+  if (rules) payload.accessRules = rules;
   const data = b64uS(JSON.stringify({alg: "RS256", kid: env.STREAM_KEY_ID})) + "." + b64uS(JSON.stringify(payload));
   return data + "." + b64u(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await streamKey(env), new TextEncoder().encode(data)));
 }
-const streamReady = env => !!(env.STREAM_KEY_ID && env.STREAM_JWK && /^[a-z0-9]{8,40}$/.test(env.STREAM_CUSTOMER_CODE || ""));
+const streamReady = env => /^[a-z0-9]{8,40}$/.test(env.STREAM_CUSTOMER_CODE || "") && (hasBinding(env) || !!(env.STREAM_KEY_ID && env.STREAM_JWK));
+// يخلي الفيديو خاص (توكن مطلوب) ويحدد المواقع المسموح تعرضه: asckwt.com والـworkers.dev
+const STREAM_ORIGINS = ["asckwt.com", "www.asckwt.com", "asc-courses.m7mdaltalab.workers.dev"];
+async function streamLock(env, vid) {
+  if (!vid) return "no-video";
+  if (!hasBinding(env)) return "no-binding";
+  try { await env.STREAM.video(vid).update({requireSignedURLs: true, allowedOrigins: STREAM_ORIGINS}); return "ok"; }
+  catch (e) { console.error("streamLock", e && e.message); return "failed"; }
+}
 const mediaCfg = async env => {
   const m = Object.fromEntries((await env.DB.prepare("SELECT k,v FROM settings WHERE k IN ('video_ttl','video_iplock','file_limit','file_stamp')").all()).results.map(r => [r.k, r.v]));
   const n = (v, d, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : d; };
@@ -461,7 +476,7 @@ async function admin(req, env, o, url) {
   }
   if (req.method === "GET" && p === "discounts") return reply(o, {discounts: (await env.DB.prepare("SELECT * FROM discounts ORDER BY rowid DESC").all()).results});
   if (req.method === "GET" && p === "settings") return reply(o, {inst: await instCfg(env)});
-  if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), r2: !!env.FILES});
+  if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), binding: hasBinding(env), r2: !!env.FILES});
   if (req.method === "GET" && p === "files") return reply(o, {files: (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,(SELECT COALESCE(SUM(n),0) FROM downloads d WHERE d.file_id=f.id) downloads FROM files f WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(parseInt(url.searchParams.get("lecture")) || 0).all()).results});
   if (req.method === "GET" && p === "orders") {
     const now = Date.now(), who = "u.first||' '||u.last name,u.email,u.phone";
@@ -497,7 +512,8 @@ async function admin(req, env, o, url) {
     if (!(await env.DB.prepare("SELECT 1 x FROM courses WHERE code=?").bind(course).first()) || !(n >= 1 && n <= 99) || !title) return fail(o, "بيانات المحاضرة ناقصة.");
     await env.DB.prepare("INSERT INTO lectures(course,n,title,minutes,free,video_ref,files_note,part) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(course,n) DO UPDATE SET title=excluded.title,minutes=excluded.minutes,free=excluded.free,video_ref=excluded.video_ref,files_note=excluded.files_note,part=excluded.part")
       .bind(course, n, title, Math.max(0, parseInt(b.minutes) || 0), b.free ? 1 : 0, clean(b.videoRef, 120), clean(b.filesNote, 80), b.part === "final" ? "final" : "mid").run();
-    return reply(o, {ok: true});
+    const vref = clean(b.videoRef, 120);
+    return reply(o, {ok: true, stream: vref ? await streamLock(env, vref) : "no-video"});
   }
   if (p === "lecture-delete") {
     await env.DB.prepare("DELETE FROM lectures WHERE course=? AND n=?").bind(clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
