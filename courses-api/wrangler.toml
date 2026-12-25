@@ -5,6 +5,7 @@ workers_dev = true
 
 [vars]
 STREAM_CUSTOMER_CODE = "tvclq1gc82do3sh0"
+CF_ACCOUNT_ID = "9143af4725a4287ee5ec05a11c6b9dcd"
 
 [assets]
 directory = "./public"

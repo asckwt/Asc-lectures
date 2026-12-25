@@ -476,7 +476,7 @@ async function admin(req, env, o, url) {
   }
   if (req.method === "GET" && p === "discounts") return reply(o, {discounts: (await env.DB.prepare("SELECT * FROM discounts ORDER BY rowid DESC").all()).results});
   if (req.method === "GET" && p === "settings") return reply(o, {inst: await instCfg(env)});
-  if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), binding: hasBinding(env), r2: !!env.FILES});
+  if (req.method === "GET" && p === "media-settings") return reply(o, {media: await mediaCfg(env), stream: streamReady(env), binding: hasBinding(env), bigUpload: !!(env.STREAM_API_TOKEN && env.CF_ACCOUNT_ID), r2: !!env.FILES});
   if (req.method === "GET" && p === "files") return reply(o, {files: (await env.DB.prepare("SELECT f.id,f.name,f.kind,f.size,(SELECT COALESCE(SUM(n),0) FROM downloads d WHERE d.file_id=f.id) downloads FROM files f WHERE f.lecture_id=? ORDER BY f.sort,f.id").bind(parseInt(url.searchParams.get("lecture")) || 0).all()).results});
   if (req.method === "GET" && p === "orders") {
     const now = Date.now(), who = "u.first||' '||u.last name,u.email,u.phone";
@@ -514,6 +514,21 @@ async function admin(req, env, o, url) {
       .bind(course, n, title, Math.max(0, parseInt(b.minutes) || 0), b.free ? 1 : 0, clean(b.videoRef, 120), clean(b.filesNote, 80), b.part === "final" ? "final" : "mid").run();
     const vref = clean(b.videoRef, 120);
     return reply(o, {ok: true, stream: vref ? await streamLock(env, vref) : "no-video"});
+  }
+  if (p === "video-upload-start") { // يجهّز رابط رفع (tus) لمرة وحدة لفيديو كبير؛ المتصفح يرفع مباشرة لـCloudflare والملف ما يمر على الـWorker
+    if (!env.STREAM_API_TOKEN || !/^[a-f0-9]{32}$/.test(env.CF_ACCOUNT_ID || "")) return fail(o, "رفع الفيديوهات الكبيرة ما انفعّل للحين (يحتاج توكن Stream).", 503);
+    const size = Math.floor(Number(b.size)), mins = Math.floor(Number(b.maxMinutes) || 180), name = clean(b.name, 100);
+    if (!(size > 0 && size <= 30 * 1024 ** 3)) return fail(o, "حجم الملف غلط (الأقصى 30 جيجا).");
+    if (!(mins >= 1 && mins <= 360)) return fail(o, "مدة الفيديو القصوى غلط (1-360 دقيقة).");
+    const enc = v => btoa(String.fromCharCode(...new TextEncoder().encode(String(v))));
+    const meta = [`maxDurationSeconds ${enc(mins * 60)}`, `name ${enc(name || "lecture")}`, "requiresignedurls", `allowedorigins ${enc(STREAM_ORIGINS.join(","))}`].join(",");
+    let r;
+    try {
+      r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/stream?direct_user=true`, {method: "POST", headers: {Authorization: `Bearer ${env.STREAM_API_TOKEN}`, "Tus-Resumable": "1.0.0", "Upload-Length": String(size), "Upload-Metadata": meta}});
+    } catch (e) { console.error("tus start", e && e.message); return fail(o, "ما قدرت أتصل بـCloudflare.", 502); }
+    const loc = r.headers.get("Location"), uid = r.headers.get("stream-media-id");
+    if (!r.ok || !loc) { console.error("tus start status", r.status); return fail(o, r.status === 401 || r.status === 403 ? "توكن Stream ما عنده صلاحية (لازم Stream: Edit)." : "ما قدرت أجهّز الرفع. تأكد إن رصيد التخزين يكفي مدة الفيديو.", 502); }
+    return reply(o, {ok: true, uploadURL: loc, uid: uid || ""});
   }
   if (p === "lecture-delete") {
     await env.DB.prepare("DELETE FROM lectures WHERE course=? AND n=?").bind(clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
@@ -604,7 +619,7 @@ async function admin(req, env, o, url) {
 
 // ترويسات الأمان على كل رد (صفحات و API)
 const SEC = {
-  "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline' https://embed.cloudflarestream.com; frame-src https://*.cloudflarestream.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline' https://embed.cloudflarestream.com; frame-src https://*.cloudflarestream.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.cloudflarestream.com https://*.videodelivery.net; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",

@@ -360,5 +360,25 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     delete env.STREAM; env.STREAM_KEY_ID = keepKid; env.STREAM_JWK = keepJwk;
     ok((await call("/api/lecture?id=" + L1, {token: stu})).j.video.src.split("/")[3].split(".").length === 3, "falls back to signing key when no binding");
   }
+  // رفع الفيديو الكبير (tus): الـWorker يجهّز الرابط والمتصفح يرفع مباشرة
+  {
+    const keepFetch = globalThis.fetch; let seen = null;
+    globalThis.fetch = async (u, init) => { seen = {u: String(u), init}; return new Response(null, {status: 201, headers: {Location: "https://upload.cloudflarestream.com/tus/abc123", "stream-media-id": "uidXYZ"}}); };
+    const start = body => call("/api/admin/video-upload-start", {...A, body});
+    ok((await start({size: 1e9, maxMinutes: 120, name: "x"})).s === 503, "big upload off without API token");
+    env.STREAM_API_TOKEN = "tok"; env.CF_ACCOUNT_ID = "9143af4725a4287ee5ec05a11c6b9dcd";
+    ok((await call("/api/admin/video-upload-start", {method: "POST", body: {size: 5}})).s === 401, "upload-start needs admin key");
+    ok((await start({size: 0, maxMinutes: 60})).s === 400 && (await start({size: 31 * 1024 ** 3, maxMinutes: 60})).s === 400 && (await start({size: 1e6, maxMinutes: 999})).s === 400, "upload-start validates size and duration");
+    const r1 = await start({size: 3e9, maxMinutes: 150, name: "محاضرة 1"});
+    const md = Object.fromEntries(seen.init.headers["Upload-Metadata"].split(",").map(x => { const [k, v] = x.split(" "); return [k, v ? Buffer.from(v, "base64").toString() : true]; }));
+    ok(r1.s === 200 && r1.j.uploadURL === "https://upload.cloudflarestream.com/tus/abc123" && r1.j.uid === "uidXYZ", "upload-start returns tus URL and uid");
+    ok(seen.u === "https://api.cloudflare.com/client/v4/accounts/9143af4725a4287ee5ec05a11c6b9dcd/stream?direct_user=true" && seen.init.headers.Authorization === "Bearer tok" && seen.init.headers["Upload-Length"] === "3000000000" && seen.init.headers["Tus-Resumable"] === "1.0.0", "calls Stream tus endpoint with token and length");
+    ok(md.maxDurationSeconds === "9000" && md.requiresignedurls === true && md.allowedorigins.includes("asckwt.com") && md.name === "محاضرة 1", "metadata: duration, signed URLs, origins, name");
+    ok(!JSON.stringify(r1.j).includes("tok"), "token never returned to the browser");
+    globalThis.fetch = async () => new Response("{}", {status: 403});
+    ok((await start({size: 1e6, maxMinutes: 60})).s === 502, "Stream refusal reported");
+    ok((await call("/api/admin/media-settings", {admin: ADMIN})).j.bigUpload === true, "media-settings reports big upload ready");
+    globalThis.fetch = keepFetch; delete env.STREAM_API_TOKEN; delete env.CF_ACCOUNT_ID;
+  }
 }
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);
