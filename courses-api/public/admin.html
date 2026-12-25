@@ -44,6 +44,32 @@ input:focus,select:focus{outline:3px solid #cfc9ff;border-color:var(--navy)}
 .lec{display:grid;grid-template-columns:54px 1fr 70px 100px auto;gap:6px;align-items:center;margin-bottom:6px}
 @media(max-width:640px){.lec{grid-template-columns:70px 1fr;margin-bottom:14px}.lec .wide{grid-column:1/-1}}
 a{color:var(--navy)}
+.wrap{max-width:1120px}
+.dh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.chips{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px}
+.chipb{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--grey);padding:5px 12px;border-radius:9px;cursor:pointer}
+.chipb[aria-pressed=true]{background:var(--navy);color:#fff}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:12px}
+.kgrid.small .kpi b{font-size:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;border-inline-start:5px solid var(--line)}
+.kpi.navy{border-inline-start-color:var(--navy)}.kpi.ok{border-inline-start-color:var(--turq)}.kpi.warn{border-inline-start-color:var(--pink)}
+.kpi .ki{font-size:26px;width:46px;height:46px;border-radius:12px;background:var(--mist);display:grid;place-items:center;flex:none}
+.kpi small{display:block;color:var(--grey);font-size:13px}.kpi b{display:block;font:700 22px/1.3 Alexandria,sans-serif;color:var(--navy)}.kpi span{font-size:12.5px;color:var(--grey)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-bottom:0}
+.two>.card{margin-bottom:12px}
+.fr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.fr:first-of-type{border-top:0}.fr.tot{font-weight:700;background:var(--mist);margin:2px -8px;padding:8px;border-radius:8px;border-top:0}
+.fr.neg b{color:var(--bad)}.fr.pos b{color:var(--ok)}
+.alert{background:#ffe3e0;color:#7a1710;border:1px solid #f3b8b2;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.bars{display:flex;gap:8px;align-items:flex-end;height:210px;padding-top:6px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
+.bbar{width:70%;max-width:44px;background:var(--navy);border-radius:7px 7px 0 0}.bst{width:70%;max-width:44px;background:var(--yellow);border-radius:4px}
+.bcol small{font-size:11.5px;color:var(--grey);white-space:nowrap}.bcol .bv{font-weight:600;color:var(--ink)}.bcol .bs{color:#8a6d00}
+.pc{margin:10px 0}.pbar{height:9px;border-radius:9px;background:var(--mist);margin-top:4px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--turq);border-radius:9px}
+.help{background:#fff;border:1px dashed var(--navy);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:6px}.help ol{margin:6px 0 0;padding-inline-start:20px}.help li{margin:2px 0}
+.guide summary{cursor:pointer;font:700 17px Alexandria,sans-serif}.guide dl{margin:12px 0 0}.guide dt{font-weight:700;color:var(--navy);margin-top:10px}.guide dd{margin:2px 0 0;color:var(--grey);font-size:14px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:start;color:var(--grey);font-weight:600;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+@media print{body{background:#fff}.tabs,.nop,#who{display:none!important}.card,.kpi{break-inside:avoid;border-color:#ccc}.wrap{max-width:none}}
 </style>
 </head>
 <body>
@@ -87,11 +113,68 @@ function shell(){
   ({home:vHome,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
 }
 
-// ---------------------------------------------------- نظرة عامة
+// ---------------------------------------------------- نظرة عامة (لوحة الإحصائيات)
+let dash={days:30,test:false};
+const money=f=>kd(f)+" د.ك",nf=n=>Number(n||0).toLocaleString("en-US"),dmy=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
+const OS={pending:"بانتظار الدفع",active:"فعّال",done:"مكتمل"};
+const MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const itemsTxt=t=>(t||"").split(" ").filter(Boolean).map(x=>{const[c,sc]=x.split(":");return c+" "+(SC[sc]||sc)}).join("، ");
+function kpi(icon,label,val,sub,tone){return $("div",{class:"kpi "+(tone||"")},$("div",{class:"ki"},icon),$("div",{},$("small",{},label),$("b",{},val),sub?$("span",{},sub):null))}
+function rowsCard(title,rows,note){return $("div",{class:"card"},$("h2",{},title),...rows.map(([l,v,cls])=>$("div",{class:"fr "+(cls||"")},$("span",{},l),$("b",{},v))),note?$("p",{class:"hint",style:"margin:8px 0 0"},note):null)}
 async function vHome(b){
-  const o=await A("overview");courses=o.courses;
-  b.append($("div",{class:"grid",style:"margin-bottom:14px"},[["الطلاب",o.users],["اشتراكات فعّالة",o.subs],["دفعات متأخرة",o.overdue]].map(([l,n])=>$("div",{class:"stat"},$("b",{},String(n)),l))),
-    $("div",{class:"card"},$("h2",{},"المواد"),courses.length?courses.map(c=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},c.code+" — "+c.title),$("small",{},`ميدتيرم ${kd(c.priceMidFils)} · فاينل ${kd(c.priceFinalFils)} · كامل ${kd(c.prices.full)} د.ك · ${c.lectures} محاضرة · ${c.subs} مشترك`)),$("span",{class:"tag"+(c.active?" on":"")},c.active?"ظاهرة للطلاب":"مخفية"))):$("p",{class:"hint"},"ما فيه مواد.")));
+  const [o,d]=await Promise.all([A("overview"),A(`dashboard?days=${dash.days}&test=${dash.test?1:0}`)]);courses=o.courses;
+  const st=d.students,sa=d.sales,cl=d.collected,rc=d.receivable,per=d.days?["آخر "+d.days+" يوم"]:["كل الفترة"];
+  const chip=(l,v)=>$("button",{class:"chipb","aria-pressed":String(dash.days===v),onclick:()=>{dash.days=v;shell()}},l);
+  const outstanding=rc.upcoming.a+rc.overdue.a,rate=sa.all.net?Math.round(cl.all.a/sa.all.net*100):0;
+  const csv=()=>{
+    const q=v=>'"'+String(v).replace(/"/g,'""')+'"',rows=[["القائمة المالية — الطالب الأكاديمي","","الفترة: "+per[0]],[],["البند","المبلغ (د.ك)"],
+      ["المبيعات قبل الخصم",kd(sa.gross)],["الخصومات",kd(sa.disc)],["صافي المبيعات",kd(sa.net)],["المحصّل خلال الفترة",kd(cl.period.a)],["المحصّل (إجمالي)",kd(cl.all.a)],["مستحق قادم",kd(rc.upcoming.a)],["متأخر",kd(rc.overdue.a)],["طلبات بانتظار الدفع",kd(d.pending.a)],[],
+      ["المادة","اشتراكات فعّالة","عدد المبيعات","المبيعات (د.ك)"],...d.perCourse.map(c=>[c.code,c.subs,c.sold,kd(c.revenue)]),[],["الشهر","المحصّل (د.ك)","طلاب جدد"],...d.series.map(m=>[m.m,kd(m.collected),m.students])];
+    const blob=new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),a=$("a",{href:URL.createObjectURL(blob),download:"asc-financial-"+new Date().toISOString().slice(0,10)+".csv"});document.body.append(a);a.click();a.remove();
+  };
+  const mx=Math.max(1,...d.series.map(m=>m.collected)),mxs=Math.max(1,...d.series.map(m=>m.students));
+  const chart=$("div",{class:"bars",role:"img","aria-label":"المحصّل وعدد الطلاب الجدد لآخر 6 أشهر"},...d.series.map(m=>$("div",{class:"bcol"},$("small",{class:"bv"},kd(m.collected)),$("div",{class:"bbar",style:`height:${Math.max(3,Math.round(m.collected/mx*100))}px`}),$("div",{class:"bst",style:`height:${Math.max(3,Math.round(m.students/mxs*34))}px`,title:m.students+" طالب جديد"}),$("small",{},MN[+m.m.slice(5)-1]),$("small",{class:"bs"},m.students+" طالب"))));
+  const maxSubs=Math.max(1,...d.perCourse.map(c=>c.subs));
+  b.append(
+    $("div",{class:"dh"},$("div",{},$("h2",{style:"margin:0"},"نظرة عامة"),$("small",{class:"hint"},"آخر تحديث "+new Date(d.now).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · المبالغ بالدينار الكويتي")),
+      $("div",{class:"row nop"},$("div",{class:"chips",role:"group","aria-label":"الفترة"},chip("اليوم",1),chip("7 أيام",7),chip("30 يوم",30),chip("90 يوم",90),chip("الكل",0)),
+        $("button",{class:"btn alt sm",onclick:()=>shell()},"تحديث"),$("button",{class:"btn alt sm",onclick:csv},"تصدير Excel"),$("button",{class:"btn alt sm",onclick:()=>window.print()},"طباعة"))),
+    $("label",{class:"nop",style:"display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 12px"},$("input",{type:"checkbox",checked:dash.test,onchange:e=>{dash.test=e.target.checked;shell()}}),"أضمّن طلبات وطلاب التجربة"),
+    o.overdue>0||rc.overdue.n>0?$("div",{class:"alert"},$("b",{},"تنبيه: "),`${nf(rc.overdue.n)} دفعة متأخرة بمبلغ ${money(rc.overdue.a)}. `,$("a",{href:"#",onclick:e=>{e.preventDefault();tab="pay";shell()}},"افتح الدفعات والتقسيط")):"",
+    $("div",{class:"kgrid"},
+      kpi("💰","صافي المبيعات",money(sa.net),`${nf(sa.n)} طلب · ${per[0]}`,"navy"),
+      kpi("✅","المحصّل فعلياً",money(cl.period.a),`${nf(cl.period.n)} دفعة · ${per[0]}`,"ok"),
+      kpi("⏳","المتبقي تحصيله",money(outstanding),`متأخر ${money(rc.overdue.a)}`,rc.overdue.a?"warn":""),
+      kpi("🎓","إجمالي الطلاب",nf(st.total),`+${nf(st.fresh)} جديد · ${per[0]}`,"")),
+    $("div",{class:"kgrid small"},
+      kpi("🟢","اشتراكات فعّالة",nf(st.withSub),"طلاب لهم اشتراك ساري"),
+      kpi("💳","طلاب دفعوا",nf(st.paying),`${nf(st.manual)} اشتراك يدوي بدون دفع`),
+      kpi("🧾","متوسط الطلب",money(sa.n?Math.round(sa.net/sa.n):0),`خصومات ${money(sa.disc)}`),
+      kpi("📈","نسبة التحصيل",rate+"%","من صافي مبيعات كل الفترات")),
+    $("div",{class:"two"},
+      $("div",{class:"card"},$("h2",{},"المحصّل وعدد الطلاب الجدد (آخر 6 أشهر)"),chart,$("p",{class:"hint",style:"margin:8px 0 0"},"العمود الأزرق: المحصّل بالدينار. الأصفر: طلاب جدد.")),
+      rowsCard("القائمة المالية · "+per[0],[["المبيعات قبل الخصم",money(sa.gross)],["الخصومات","− "+money(sa.disc),"neg"],["صافي المبيعات",money(sa.net),"tot"],["المحصّل خلال الفترة",money(cl.period.a),"pos"],["المحصّل (إجمالي كل الفترات)",money(cl.all.a)],["مستحق قادم",money(rc.upcoming.a)],["متأخر",money(rc.overdue.a),rc.overdue.a?"neg":""],["طلبات بانتظار الدفع الأولى",money(d.pending.a)+` (${nf(d.pending.n)})`],["إجمالي المتبقي",money(outstanding),"tot"]],"المحصّل = دفعات انسددت فعلاً. المستحق = أقساط مجدولة ما انسددت.")),
+    $("div",{class:"two"},
+      rowsCard("الطلاب",[["إجمالي الطلاب",nf(st.total),"tot"],["جدد اليوم",nf(st.today)],["جدد · "+per[0],nf(st.fresh)],["نشطين آخر 7 أيام",nf(st.active7)],["لهم اشتراك فعّال",nf(st.withSub)],["دفعوا فعلاً",nf(st.paying)],["محظورين",nf(st.banned)],["حسابات تجربة",nf(st.testers)]]),
+      $("div",{class:"card"},$("h2",{},"الاشتراكات حسب المادة"),...(d.perCourse.length?d.perCourse.map(c=>$("div",{class:"pc"},$("div",{class:"row",style:"justify-content:space-between;gap:6px"},$("b",{},c.code),$("span",{},nf(c.subs)+" مشترك")),$("div",{class:"pbar"},$("i",{style:`width:${Math.round(c.subs/maxSubs*100)}%`})))):[$("p",{class:"hint"},"ما فيه مواد.")]))),
+    $("div",{class:"card"},$("h2",{},"أداء المواد · "+per[0]),$("div",{class:"tw"},$("table",{},$("thead",{},$("tr",{},...["المادة","مشتركين فعّالين","مبيعات","الإيراد قبل الخصم"].map(h=>$("th",{},h)))),$("tbody",{},...(d.perCourse.length?d.perCourse.map(c=>$("tr",{},$("td",{},$("b",{},c.code),$("br"),$("small",{},c.title)),$("td",{},nf(c.subs)),$("td",{},nf(c.sold)),$("td",{},money(c.revenue)))):[$("tr",{},$("td",{colspan:4},"ما فيه بيانات."))]))))),
+    $("div",{class:"two"},
+      $("div",{class:"card"},$("h2",{},"آخر الطلبات"),...(d.recentOrders.length?d.recentOrders.map(r=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},r.name+(r.test?" (تجربة)":"")),$("small",{},itemsTxt(r.items)+" · "+dmy(r.created))),$("div",{style:"text-align:end"},$("b",{},money(r.total_fils)),$("br"),$("span",{class:"tag "+(r.status==="pending"?"warn":"on")},OS[r.status]||r.status)))):[$("p",{class:"hint"},"ما فيه طلبات للحين.")])),
+      $("div",{class:"card"},$("h2",{},"آخر الطلاب المسجلين"),...(d.recentUsers.length?d.recentUsers.map(r=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},r.name),$("small",{class:"ltr"},r.email)),$("small",{},dmy(r.created)))):[$("p",{class:"hint"},"ما فيه طلاب.")]))),
+    $("details",{class:"card guide nop"},$("summary",{},"شرح كل شي في هالصفحة (اضغط)"),$("dl",{},
+      ...[["صافي المبيعات","مجموع أسعار الطلبات بعد الخصم، الطلبات اللي دفع الطالب دفعتها الأولى بس. يعني الفلوس اللي «انباعت» حتى لو لسا مو كلها وصلت."],
+      ["المحصّل فعلياً","الفلوس اللي وصلتك فعلاً (دفعات انسددت). أهم رقم للكاش."],
+      ["المتبقي تحصيله","أقساط الطلاب اللي باقي يسددونها: قادمة + متأخرة."],
+      ["متأخر","قسط موعده عدّى وما انسدد. تلقاه بالتبويب «الدفعات والتقسيط»."],
+      ["نسبة التحصيل","كم من كل مبيعاتك وصل فعلاً. 80% يعني باقي 20% أقساط."],
+      ["اشتراكات فعّالة","عدد الطلاب اللي اشتراكهم ساري الحين ويشوفون المحاضرات."],
+      ["اشتراك يدوي بدون دفع","طالب فتحت له المادة من «الطلاب» بدون دفع (هدية، تجربة، أو دفع خارج الموقع)."],
+      ["طلاب دفعوا","طلاب لهم طلب واحد على الأقل مدفوع دفعته الأولى."],
+      ["متوسط الطلب","صافي المبيعات ÷ عدد الطلبات."],
+      ["حسابات تجربة","حسابات سويتها للتجربة. ما تنحسب بالأرقام إلا إذا فعّلت «أضمّن طلبات وطلاب التجربة»."],
+      ["الفترة (اليوم / 7 / 30 / 90 / الكل)","تغيّر أرقام المبيعات والمحصّل والطلاب الجدد. أما «المتبقي» و«المتأخر» فهي الحالة الحالية دايماً."],
+      ["تصدير Excel / طباعة","ينزّل القائمة المالية والمواد والأشهر كملف يفتح بإكسل، أو يطبعها."]].map(([t,x])=>[$("dt",{},t),$("dd",{},x)]).flat())),
+    d.codes.length?$("div",{class:"card"},$("h2",{},"أكثر أكواد الخصم استخداماً · "+per[0]),...d.codes.map(c=>$("div",{class:"fr"},$("span",{},$("b",{class:"ltr"},c.code)," · "+nf(c.n)+" استخدام"),$("b",{},"− "+money(c.a))))):"");
 }
 
 // ---------------------------------------------------- المواد والمحاضرات
@@ -183,10 +266,10 @@ function mediaPanel(l,code,m,reload){
   const rsel=$("select",{id:"rsel"});
   const loadRs=async()=>{const r=await A("files?lecture="+l.id);rsel.replaceChildren(...r.files.map(f=>$("option",{value:f.id},f.name)))};loadRs().catch(()=>{});
   return $("div",{class:"card",style:"margin:6px 0 14px;background:var(--mist)"},
-    $("h3",{},"الفيديو الرئيسي"),$("label",{},"عنوان الفيديو"),vt0,$("label",{},"Video UID (Cloudflare Stream)"),vid,
+    $("div",{class:"help"},$("b",{},"شنو في هالصفحة؟"),$("ol",{},$("li",{},"الفيديو الرئيسي: عنوانه + رقمه (Video UID) من Cloudflare، أو ترفعه مباشرة من جهازك."),$("li",{},"فيديوهات إضافية: إذا المحاضرة فيها أكثر من فيديو، كل واحد بعنوانه."),$("li",{},"مقاطع المحاضرة: عناوين بوقت تطلع للطالب يقفز لها (مثل 12:30 المثال الأول)."),$("li",{},"الملفات: ملخصات وتمارين للتنزيل، لكل ملف عنوانه."),$("li",{},"إعطاء فرصة تنزيل: بس لو طالب خلّص مرات التنزيل."))),$("h3",{},"الفيديو الرئيسي"),$("label",{},"عنوان الفيديو"),vt0,$("label",{},"Video UID (Cloudflare Stream)"),vid,
     $("h3",{style:"margin-top:16px"},"رفع فيديو من جهازك (يدعم الملفات الكبيرة)"),
-    $("p",{class:"hint"},"اترك هالصفحة مفتوحة لين يخلص. لو انقطع النت يكمل لحاله. حط مدة أطول من الفيديو بشوي، لأن الرصيد ينحجز بالدقايق."),
-    $("label",{},"عنوان الفيديو اللي بترفعه"),vtu,vfile,$("div",{class:"row",style:"margin-top:8px;align-items:center"},$("label",{style:"margin:0"},"أقصى مدة (دقيقة)"),vmin,$("button",{class:"btn sm",onclick:uploadVideo},"ارفع الفيديو")),vprog,
+    $("p",{class:"hint"},"اترك هالصفحة مفتوحة لين يخلص. لو انقطع النت يكمل لحاله. «أقصى طول» ما يغيّر الجودة ولا يقصّ الفيديو: بس يحجز رصيد من Cloudflare بالدقايق، فاكتب رقم أكبر من طول الفيديو بشوي. مثال: فيديو ساعة ونص (90 دقيقة) اكتب 100."),
+    $("label",{},"عنوان الفيديو اللي بترفعه"),vtu,vfile,$("div",{class:"row",style:"margin-top:8px;align-items:center"},$("label",{style:"margin:0"},"أقصى طول للفيديو (بالدقايق)"),vmin,$("button",{class:"btn sm",onclick:uploadVideo},"ارفع الفيديو")),vprog,
     $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,async()=>{const x=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:vid.value,filesNote:l.files_note||""});await A("video-title",{course:code,n:l.n,title:vt0.value});l.video_title=vt0.value;return x},x=>{l.video_ref=vid.value;if(vid.value)say(pm,x.stream==="ok"?"تم الحفظ. الفيديو صار خاص (يحتاج توكن) ومقيّد بمواقعك.":x.stream==="no-binding"?"تم الحفظ، لكن ما أقدر أقفل الفيديو تلقائياً (ربط Stream غير مفعّل). فعّل Require signed URLs يدوياً.":"تم الحفظ، لكن قفل الفيديو فشل. تأكد إن الـUID صحيح وفعّل Require signed URLs يدوياً.",x.stream==="ok")})},"حفظ الفيديو")),
     $("h3",{style:"margin-top:16px"},"فيديوهات إضافية لنفس المحاضرة"),$("p",{class:"hint"},"كل فيديو له عنوانه ويطلع للطالب في قايمة تحت المشغّل. المقاطع والعلامات وتكملة المكان للفيديو الرئيسي بس."),xlist,
     $("div",{class:"grid"},$("div",{},$("label",{},"عنوان الفيديو الجديد"),xt),$("div",{},$("label",{},"Video UID"),xu)),
@@ -195,8 +278,10 @@ function mediaPanel(l,code,m,reload){
     $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>{const rows=ch.value.split("\n").filter(x=>x.trim());const parsed=rows.map(parseT);if(parsed.some(x=>!x))return say(pm,"فيه سطر غلط. الصيغة: 12:30 العنوان",false);run(pm,()=>A("chapters",{course:code,n:l.n,chapters:parsed}),()=>{l.chapters=JSON.stringify(parsed)})}},"حفظ المقاطع")),
     $("h3",{style:"margin-top:16px"},"الملفات"),files,
     $("label",{style:"margin-top:8px"},"عنوان الملف"),ftitle,$("div",{class:"row",style:"margin-top:8px"},fin,$("button",{class:"btn sm",onclick:upload},"رفع")),
-    $("h3",{style:"margin-top:16px"},"إرجاع مرات التنزيل لطالب"),
-    $("div",{class:"row"},rsel,em,$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("file-reset",{email:em.value,id:rsel.value}))},"إرجاع")),pm);
+    $("h3",{style:"margin-top:16px"},"إعطاء طالب فرصة تنزيل ثانية"),
+    $("p",{class:"hint"},"كل طالب ينزّل كل ملف 3 مرات بس (تقدر تغيّر الرقم من الإعدادات فوق). إذا خلّصها وطلب منك فرصة ثانية: اختر الملف، اكتب إيميل الطالب، واضغط «إرجاع». هذا ما يلزمك إلا بهالحالة."),
+    $("div",{class:"grid"},$("div",{},$("label",{},"الملف"),rsel),$("div",{},$("label",{},"إيميل الطالب"),em)),
+    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("file-reset",{email:em.value,id:rsel.value}))},"إرجاع")),pm);
 }
 async function mediaSettings(){
   const r=await A("media-settings"),m=msg();

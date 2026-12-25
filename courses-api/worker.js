@@ -206,6 +206,46 @@ const mediaCfg = async env => {
 const chaptersOf = l => { try { const a = JSON.parse(l.chapters || "[]"); return Array.isArray(a) ? a.filter(x => x && Number.isInteger(x.t) && x.t >= 0 && typeof x.title === "string").slice(0, 40).map(x => ({t: x.t, title: x.title})) : []; } catch { return []; } };
 const MIME = {pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg"};
 
+// لوحة الإحصائيات: كل المبالغ بالفلس. طلبات التجربة والطلاب التجريبيين مستبعدين إلا إذا طُلب تضمينهم.
+async function dashboardData(env, days, incl) {
+  const now = Date.now(), DAY = 86400000, KW = 3 * 3600000, from = days > 0 ? now - days * DAY : 0, T = incl ? "" : " AND o.test=0", UT = incl ? "" : " AND tester=0";
+  const one = async (sql, ...a) => (await env.DB.prepare(sql).bind(...a).first()) || {};
+  const all = async (sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results;
+  const dayStart = Math.floor((now + KW) / DAY) * DAY - KW;
+  const mkey = ms => new Date(ms + KW).toISOString().slice(0, 7);
+  const months = []; { const d = new Date(now + KW); d.setUTCDate(1); for (let i = 5; i >= 0; i--) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months.push(x.toISOString().slice(0, 7)); } }
+  const sinceMs = Date.UTC(+months[0].slice(0, 4), +months[0].slice(5, 7) - 1, 1) - KW;
+  const st = {
+    total: (await one("SELECT COUNT(*) n FROM users WHERE 1=1" + UT)).n,
+    fresh: (await one("SELECT COUNT(*) n FROM users WHERE created>=?" + UT, from)).n,
+    today: (await one("SELECT COUNT(*) n FROM users WHERE created>=?" + UT, dayStart)).n,
+    active7: (await one("SELECT COUNT(*) n FROM users WHERE last_seen>=?" + UT, now - 7 * DAY)).n,
+    withSub: (await one("SELECT COUNT(DISTINCT s.uid) n FROM subs s JOIN users u ON u.id=s.uid WHERE s.ends>?" + UT.replace("tester", "u.tester"), now)).n,
+    paying: (await one("SELECT COUNT(DISTINCT o.uid) n FROM orders o WHERE o.status IN ('active','done')" + T)).n,
+    manual: (await one("SELECT COUNT(*) n FROM subs WHERE src='manual' AND ends>?", now)).n,
+    banned: (await one("SELECT COUNT(*) n FROM users WHERE banned=1")).n,
+    testers: (await one("SELECT COUNT(*) n FROM users WHERE tester=1")).n,
+  };
+  const sales = await one("SELECT COUNT(*) n, COALESCE(SUM(subtotal_fils),0) gross, COALESCE(SUM(discount_fils),0) disc, COALESCE(SUM(total_fils),0) net FROM orders o WHERE o.status IN ('active','done') AND o.created>=?" + T, from);
+  const salesAll = await one("SELECT COUNT(*) n, COALESCE(SUM(total_fils),0) net FROM orders o WHERE o.status IN ('active','done')" + T);
+  const col = async f => (await one("SELECT COALESCE(SUM(i.amount_fils),0) a, COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='paid' AND i.paid_at>=?" + T, f));
+  const colP = await col(from), colAll = await col(0);
+  const rec = async cond => one(`SELECT COALESCE(SUM(i.amount_fils),0) a, COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND ${cond}` + T, now);
+  const upcoming = await rec("i.due_at>=?"), overdue = await rec("i.due_at<?");
+  const pend = await one("SELECT COUNT(*) n, COALESCE(SUM(total_fils),0) a FROM orders o WHERE o.status='pending'" + T);
+  const paidRows = await all("SELECT i.paid_at t, i.amount_fils a FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='paid' AND i.paid_at>=?" + T + " LIMIT 20000", sinceMs);
+  const userRows = await all("SELECT created t FROM users WHERE created>=?" + UT + " LIMIT 20000", sinceMs);
+  const series = months.map(m => ({m, collected: paidRows.filter(r => mkey(r.t) === m).reduce((x, r) => x + r.a, 0), students: userRows.filter(r => mkey(r.t) === m).length}));
+  const perCourse = await all(`SELECT c.code, c.title,
+    (SELECT COUNT(DISTINCT s.uid) FROM subs s WHERE s.course=c.code AND s.ends>?) subs,
+    (SELECT COUNT(*) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.course=c.code AND o.status IN ('active','done') AND o.created>=?${T}) sold,
+    (SELECT COALESCE(SUM(oi.price_fils),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.course=c.code AND o.status IN ('active','done') AND o.created>=?${T}) revenue
+    FROM courses c ORDER BY c.sort, c.code`, now, from, from);
+  const codes = await all("SELECT discount_code code, COUNT(*) n, COALESCE(SUM(discount_fils),0) a FROM orders o WHERE o.status IN ('active','done') AND discount_code<>'' AND o.created>=?" + T + " GROUP BY discount_code ORDER BY a DESC LIMIT 8", from);
+  const recentOrders = await all("SELECT o.id,o.created,o.status,o.total_fils,o.test,u.first||' '||u.last name,(SELECT group_concat(course||':'||scope,' ') FROM order_items WHERE order_id=o.id) items FROM orders o JOIN users u ON u.id=o.uid WHERE 1=1" + T + " ORDER BY o.created DESC LIMIT 8");
+  const recentUsers = await all("SELECT first||' '||last name,email,created FROM users WHERE 1=1" + UT + " ORDER BY created DESC LIMIT 8");
+  return {days, incl, now, students: st, sales: {...sales, all: salesAll}, collected: {period: colP, all: colAll}, receivable: {upcoming, overdue}, pending: pend, series, perCourse, codes, recentOrders, recentUsers};
+}
 async function lectureGate(env, o, user, admin, id) {
   const l = await env.DB.prepare("SELECT * FROM lectures WHERE id=?").bind(id).first();
   if (!l) return {err: fail(o, "المحاضرة مو موجودة.", 404)};
@@ -475,6 +515,7 @@ async function admin(req, env, o, url) {
     const q = async s => (await env.DB.prepare(s).first()).n;
     return reply(o, {overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs}))});
   }
+  if (req.method === "GET" && p === "dashboard") return reply(o, await dashboardData(env, Math.max(0, Math.min(3650, parseInt(url.searchParams.get("days")) || 0)), url.searchParams.get("test") === "1"));
   if (req.method === "GET" && p === "lectures") {
     const code = String(url.searchParams.get("course") || "").toUpperCase();
     return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,video_title,files_note,part,chapters FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});

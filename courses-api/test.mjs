@@ -404,5 +404,18 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     ok((await call("/api/admin/file-rename", {...A, body: {id: 999999, name: "x"}})).s === 404, "rename unknown file is 404");
     ok((await call("/api/admin/lecture-video-delete", {...A, body: {id: add.j.id}})).s === 200 && (await call("/api/admin/lecture-videos?lecture=" + lec.id, {admin: ADMIN})).j.videos.length === 0, "extra video deleted");
   }
+  // لوحة الإحصائيات
+  {
+    ok((await call("/api/admin/dashboard")).s === 401, "dashboard needs admin key");
+    const d = (await call("/api/admin/dashboard?days=0", {admin: ADMIN})).j, dt = (await call("/api/admin/dashboard?days=0&test=1", {admin: ADMIN})).j;
+    ok(d.students && d.sales && d.collected && d.receivable && Array.isArray(d.series) && d.series.length === 6 && Array.isArray(d.perCourse), "dashboard shape");
+    const paid = sql.prepare("SELECT COALESCE(SUM(i.amount_fils),0) a FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='paid' AND o.test=0").get().a;
+    const paidT = sql.prepare("SELECT COALESCE(SUM(i.amount_fils),0) a FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='paid'").get().a;
+    ok(d.collected.all.a === paid && dt.collected.all.a === paidT && paidT >= paid, `collected matches DB (${paid}/${paidT})`);
+    const netAll = sql.prepare("SELECT COALESCE(SUM(total_fils),0) a FROM orders WHERE status IN ('active','done') AND test=0").get().a;
+    ok(d.sales.all.net === netAll && d.sales.net === d.sales.gross - d.sales.disc, "net sales = gross - discounts and matches DB");
+    ok(d.students.total === sql.prepare("SELECT COUNT(*) n FROM users WHERE tester=0").get().n && dt.students.total >= d.students.total, "student counts exclude testers unless asked");
+    ok((await call("/api/admin/dashboard?days=7", {admin: ADMIN})).j.days === 7 && Array.isArray(d.recentOrders) && Array.isArray(d.recentUsers), "period filter and recent lists");
+  }
 }
 console.log(`passed ${pass}, failed ${bad}`); process.exit(bad ? 1 : 0);
