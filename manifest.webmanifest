@@ -4,9 +4,11 @@
   "description": "محاضرات مجانية، نماذج اختبارات، خطط دراسية وحاسبة المعدل لطلاب الجامعة العربية المفتوحة الكويت",
   "lang": "ar",
   "dir": "rtl",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "categories": ["education"],
   "background_color": "#07005E",
   "theme_color": "#07005E",
   "icons": [
@@ -15,6 +17,7 @@
     {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
+    {"name": "معسكر المراجعة", "url": "/rooms/"},
     {"name": "نماذج الاختبارات", "url": "/#exams"},
     {"name": "حاسبة المعدل", "url": "/#gpa"},
     {"name": "تقويم الجامعة", "url": "/#calendar"}

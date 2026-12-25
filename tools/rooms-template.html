@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://www.asckwt.com/og/rooms.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://www.asckwt.com/og/rooms.jpg">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الطالب الأكاديمي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
@@ -63,7 +63,7 @@ body.chatting .page{display:none}
 #chat{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;max-width:760px;width:100%;margin:0 auto}
 .rh{display:flex;align-items:center;gap:8px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:var(--surface);border-bottom:1px solid var(--line);flex:none}
 .rh .t{flex:1;min-width:0}.rh .t b{font:800 16px var(--f);direction:ltr;display:inline-block}.rh .t small{display:block;color:var(--muted);font-size:12.5px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pk{display:flex;align-items:center;justify-content:space-between;gap:8px}.pk h2{margin:0}.mini.arm{background:#e5484d;color:#fff;border-color:#e5484d}.mini{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font:700 13px var(--f);padding:5px 10px;cursor:pointer}
+.install{display:none;align-items:center;gap:12px;margin:18px 0 0;background:var(--surface);border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px}.install.on{display:flex}.install p{margin:0;flex:1}.install button{width:auto;padding:9px 16px;font-size:15px}.pk{display:flex;align-items:center;justify-content:space-between;gap:8px}.pk h2{margin:0}.mini.arm{background:#e5484d;color:#fff;border-color:#e5484d}.mini{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;font:700 13px var(--f);padding:5px 10px;cursor:pointer}
 .rl{padding:8px max(14px,env(safe-area-inset-right));background:var(--soft);font-size:13.5px;color:var(--muted);flex:none}
 .rl ul{margin:4px 0 0;padding-inline-start:20px}
 #msgs{flex:1;overflow-y:auto;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;min-height:0}
@@ -128,6 +128,7 @@ body.chatting .page{display:none}
   <div class="grp" id="grp"><button data-g="all" aria-pressed="true">كل المواد</button><button data-g="acc" aria-pressed="false">المحاسبة</button><button data-g="mgt" aria-pressed="false">الإدارة</button></div>
   <input type="search" id="ps" placeholder="ابحث بالكود أو الاسم، مثال: BB293" aria-label="بحث عن مادة">
   <div class="list" id="pl" style="margin-top:10px"></div>
+  <div class="install" id="install"><p><b>ثبّت المعسكر كتطبيق</b><br><span id="install-t"></span></p><button type="button" id="install-b">ثبّت</button></div>
   <p class="note">الطالب الأكاديمي موقع مستقل وغير تابع للجامعة العربية المفتوحة.</p>
  </section>
 </main>
@@ -374,6 +375,7 @@ async function send(){
 $("rchg").onclick=()=>toPick();
 addEventListener("popstate",()=>{if(!me)return;const c=(new URLSearchParams(location.search).get("c")||"").toUpperCase();if(COURSES.some(x=>x[0]===c))enter(c,true);else if(room!==null)toPick(true)});
 let loArm=false,loT=0;
+addEventListener("load",()=>window.ascInstall&&ascInstall($("install"),$("install-t"),$("install-b")));
 $("lout").onclick=()=>{const b=$("lout");if(!loArm){loArm=true;b.classList.add("arm");b.textContent="تأكيد الخروج؟";loT=setTimeout(()=>{loArm=false;b.classList.remove("arm");b.textContent="تسجيل خروج"},3500);return}
  clearTimeout(loT);loArm=false;b.classList.remove("arm");b.textContent="تسجيل خروج";
  const wasMod=!!(me&&me.mod);stop();clearInterval(onlT);token="";me=null;room=null;ls.del("asc-rooms-token");ls.del("asc-rooms-room");if(wasMod)ls.del("asc-rooms-dev");
@@ -386,4 +388,5 @@ $("rrules").onclick=()=>{$("rl").hidden=!$("rl").hidden};
  catch(e){toJoin("ما وصلنا للسيرفر، تأكد من الإنترنت وحدّث الصفحة.")}
 })();
 </script>
+<script src="/pwa-install.js"></script>
 </body></html>
