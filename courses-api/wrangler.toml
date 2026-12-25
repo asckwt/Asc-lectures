@@ -3,6 +3,9 @@ main = "worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
+[vars]
+STREAM_CUSTOMER_CODE = "tvclq1gc82do3sh0"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
