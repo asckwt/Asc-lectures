@@ -73,7 +73,7 @@ const scopePrice = (c, s) => s === "mid" ? c.price_mid_fils : s === "final" ? c.
 const endOf = c => Date.parse((c?.access_until || "") + "T23:59:59+03:00");
 const pubCourse = c => { const prices = {mid: scopePrice(c, "mid"), final: scopePrice(c, "final"), full: scopePrice(c, "full")};
   return {code: c.code, title: c.title, spec: c.spec, price: money(prices.full || prices.mid || prices.final), priceFils: c.price_fils, priceMidFils: c.price_mid_fils, priceFinalFils: c.price_final_fils, prices, active: !!c.active, sort: c.sort, finalAt: c.final_at, accessUntil: c.access_until, blurb: c.blurb}; };
-const owns = (sub, part) => !!sub && !!(part === "final" ? sub.p_final : sub.p_mid);
+const owns = (sub, part) => !!sub && !!(part === "final" ? sub.p_final : part === "both" ? (sub.p_mid || sub.p_final) : sub.p_mid); // both = محاضرة تنفتح للميدتيرم أو الفاينل
 const instCfg = async env => {
   const m = Object.fromEntries((await env.DB.prepare("SELECT k,v FROM settings WHERE k IN ('inst_on','inst_count','inst_gap','inst_min')").all()).results.map(r => [r.k, r.v]));
   const n = (v, d, lo, hi) => { const x = parseInt(v); return x >= lo && x <= hi ? x : d; };
@@ -253,7 +253,7 @@ async function lectureGate(env, o, user, admin, id) {
   if (!c) return {err: fail(o, "المحاضرة مو موجودة.", 404)};
   if (!l.free) {
     if (!user && !admin) return {err: fail(o, "سجّل دخول أول.", 401, {code: "login"})};
-    if (!admin && !owns(await activeSub(env, user.id, l.course), l.part)) return {err: fail(o, `هالمحاضرة للمشتركين بـ${l.part === "final" ? "الفاينل" : "الميدتيرم"}.`, 403, {code: "subscribe", course: l.course})};
+    if (!admin && !owns(await activeSub(env, user.id, l.course), l.part)) return {err: fail(o, `هالمحاضرة للمشتركين بـ${l.part === "final" ? "الفاينل" : l.part === "both" ? "الميدتيرم أو الفاينل" : "الميدتيرم"}.`, 403, {code: "subscribe", course: l.course})};
   } else if (!user && !admin) return {err: fail(o, "سجّل دخول عشان تشوف المحاضرة المجانية.", 401, {code: "login"})};
   return {l};
 }
@@ -520,6 +520,16 @@ async function admin(req, env, o, url) {
     const code = String(url.searchParams.get("course") || "").toUpperCase();
     return reply(o, {lectures: (await env.DB.prepare("SELECT id,n,title,minutes,free,video_ref,video_title,files_note,part,chapters FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results});
   }
+  if (req.method === "GET" && p === "video-info") { // اسم الفيديو وحجمه وحالته من Cloudflare (للعرض بس)
+    const ref = String(url.searchParams.get("ref") || "");
+    if (!/^[a-f0-9]{32}$/.test(ref) || !env.STREAM_API_TOKEN || !/^[a-f0-9]{32}$/.test(env.CF_ACCOUNT_ID || "")) return reply(o, {info: null});
+    try {
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/stream/${ref}`, {headers: {Authorization: `Bearer ${env.STREAM_API_TOKEN}`}});
+      const j = await r.json().catch(() => null), v = j && j.result;
+      if (!r.ok || !v) return reply(o, {info: null});
+      return reply(o, {info: {name: String((v.meta && v.meta.name) || ""), size: Number(v.size) || 0, duration: Number(v.duration) || 0, ready: !!v.readyToStream, state: String((v.status && v.status.state) || ""), pct: String((v.status && v.status.pctComplete) || "")}});
+    } catch (e) { return reply(o, {info: null}); }
+  }
   if (req.method === "GET" && p === "users") {
     const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
     const rows = (await env.DB.prepare("SELECT id,email,first,last,phone,created,tester,banned FROM users WHERE lower(email) LIKE ? OR lower(first||' '||last) LIKE ? OR phone LIKE ? ORDER BY id DESC LIMIT 50").bind(s, s, s).all()).results;
@@ -563,7 +573,7 @@ async function admin(req, env, o, url) {
     const course = clean(b.course, 12).toUpperCase(), n = parseInt(b.n), title = clean(b.title, 120);
     if (!(await env.DB.prepare("SELECT 1 x FROM courses WHERE code=?").bind(course).first()) || !(n >= 1 && n <= 99) || !title) return fail(o, "بيانات المحاضرة ناقصة.");
     await env.DB.prepare("INSERT INTO lectures(course,n,title,minutes,free,video_ref,files_note,part) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(course,n) DO UPDATE SET title=excluded.title,minutes=excluded.minutes,free=excluded.free,video_ref=excluded.video_ref,files_note=excluded.files_note,part=excluded.part")
-      .bind(course, n, title, Math.max(0, parseInt(b.minutes) || 0), b.free ? 1 : 0, clean(b.videoRef, 120), clean(b.filesNote, 80), b.part === "final" ? "final" : "mid").run();
+      .bind(course, n, title, Math.max(0, parseInt(b.minutes) || 0), b.free ? 1 : 0, clean(b.videoRef, 120), clean(b.filesNote, 80), b.part === "final" ? "final" : b.part === "both" ? "both" : "mid").run();
     const vref = clean(b.videoRef, 120);
     return reply(o, {ok: true, stream: vref ? await streamLock(env, vref) : "no-video"});
   }

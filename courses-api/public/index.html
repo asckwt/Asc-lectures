@@ -130,7 +130,7 @@ const show=(...n)=>{if(teardown){try{teardown()}catch{}teardown=null}app.replace
 const cartGet=()=>{try{const a=JSON.parse(sessionStorage.getItem("asc_cart")||"[]");return Array.isArray(a)?a:[]}catch{return[]}};
 const cartSet=a=>{try{sessionStorage.setItem("asc_cart",JSON.stringify(a))}catch{}};
 const kd=f=>(f/1000).toFixed(3).replace(/\.?0+$/,"")||"0";
-const SC={mid:"الميدتيرم",final:"الفاينل",full:"الكورس كامل"};
+const SC={mid:"الميدتيرم",final:"الفاينل",both:"الميدتيرم والفاينل",full:"الكورس كامل"};
 const dayAr=ts=>new Date(ts).toLocaleDateString("ar-KW");
 function renderWho(){who.replaceChildren();if(!me)return;
   const n=cartGet().length;

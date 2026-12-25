@@ -69,13 +69,42 @@ a{color:var(--navy)}
 .help{background:#fff;border:1px dashed var(--navy);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:6px}.help ol{margin:6px 0 0;padding-inline-start:20px}.help li{margin:2px 0}
 .guide summary{cursor:pointer;font:700 17px Alexandria,sans-serif}.guide dl{margin:12px 0 0}.guide dt{font-weight:700;color:var(--navy);margin-top:10px}.guide dd{margin:2px 0 0;color:var(--grey);font-size:14px}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:start;color:var(--grey);font-weight:600;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-@media print{body{background:#fff}.tabs,.nop,#who{display:none!important}.card,.kpi{break-inside:avoid;border-color:#ccc}.wrap{max-width:none}}
+
+/* القائمة الجانبية (نفس ترتيب لوحة الموقع الحالي) */
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+body{padding:0!important}
+#side{background:#fff;border-inline-end:1px solid var(--line);padding:16px 12px 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
+#side .brand{font:700 18px Alexandria,sans-serif;color:var(--navy);padding:6px 10px 14px;display:block}
+#side .grp{font-size:12px;color:var(--grey);font-weight:600;margin:16px 10px 4px}
+#side button.nv{display:flex;align-items:center;gap:10px;width:100%;text-align:start;font:inherit;font-weight:600;border:0;background:transparent;color:var(--ink);padding:9px 10px;border-radius:10px;cursor:pointer}
+#side button.nv:hover{background:var(--mist)}#side button.nv[aria-current=page]{background:var(--mist);color:var(--navy);box-shadow:inset 3px 0 0 var(--yellow)}
+#side .ic{width:22px;text-align:center}
+.main{min-width:0;padding-inline:clamp(14px,3vw,32px)}
+#menu{display:none}
+.crumbs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--grey);margin:0 0 10px}
+.crumbs .cr{font:inherit;border:0;background:none;color:var(--grey);cursor:pointer;padding:0;text-decoration:underline}.crumbs b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.chk{display:flex;gap:8px;flex-wrap:wrap}.chip{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px;margin:0;background:#fff;cursor:pointer}
+.chip:has(input:checked){border-color:var(--navy);background:#ecebff;color:var(--navy)}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+body.anon #side,body.anon #menu{display:none}body.anon .layout{display:block}
+@media(max-width:860px){
+  .layout{display:block}
+  #menu{display:inline-flex}
+  #side{position:fixed;inset:0 0 0 auto;width:min(82vw,300px);height:100vh;z-index:30;transform:translateX(105%);transition:transform .2s;box-shadow:-8px 0 30px #0003}
+  body.nav-open #side{transform:none}
+  body.nav-open::after{content:"";position:fixed;inset:0;background:#0006;z-index:20}
+}
+@media print{body{background:#fff}.tabs,.nop,#who,#side,#menu{display:none!important}.layout{display:block}.card,.kpi{break-inside:avoid;border-color:#ccc}.wrap{max-width:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top"><h1>لوحة التحكم</h1><div class="row" id="who"></div></header>
-  <main id="app"></main>
+<div class="layout">
+  <aside id="side" aria-label="القائمة"></aside>
+  <div class="main"><div class="wrap">
+    <header class="top"><div class="row"><button class="btn alt sm" id="menu" aria-label="القائمة">☰ القائمة</button><h1>لوحة التحكم</h1></div><div class="row" id="who"></div></header>
+    <main id="app"></main>
+  </div></div>
 </div>
 <script>
 (()=>{
@@ -99,19 +128,27 @@ let tab="home",courses=[];
 
 // ---------------------------------------------------- الدخول
 function login(note){
-  who.replaceChildren();
+  who.replaceChildren();document.body.classList.add("anon");
   const k=$("input",{type:"password",class:"ltr",autocomplete:"off","aria-label":"مفتاح الإدارة"}),m=msg();if(note)say(m,note,false);
   const go=async()=>{KEY.set(k.value.trim());try{await A("overview");shell()}catch{}};
   app.replaceChildren($("div",{class:"card"},$("h2",{},"مفتاح الإدارة"),$("p",{class:"hint"},"اكتبه بنفسك هنا. ما ينحفظ إلا بهالتبويب وينمسح لما تسكره."),k,$("div",{class:"row",style:"margin-top:12px"},$("button",{class:"btn",onclick:go},"دخول")),m));
   k.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
+const NAV=[["",[["home","📊","نظرة عامة"]]],["الأكاديمي",[["majors","🎓","التخصصات"],["courses","📚","المواد"]]],["المبيعات",[["pay","💳","الدفعات والتقسيط"],["disc","🏷️","أكواد الخصم"]]],["الإدارة",[["users","👥","الطلاب"],["settings","⚙️","الإعدادات"]]]];
+const nav={spec:"",course:"",lec:0},SPECS=["إدارة","محاسبة","تسويق","اقتصاد","نظم معلومات","لغة إنجليزية","متطلبات عامة"];
+const specOf=c=>c.spec&&c.spec!=="shared"?c.spec:"بدون تخصص";
+function go(t,p={}){tab=t;Object.assign(nav,{spec:"",course:"",lec:0},p);document.body.classList.remove("nav-open");shell();window.scrollTo(0,0)}
+function crumbs(list){const out=[];list.forEach(([t,f],i)=>{if(i)out.push($("span",{},"‹"));out.push(f?$("button",{class:"cr",onclick:f},t):$("b",{},t))});return $("nav",{class:"crumbs","aria-label":"المسار"},...out)}
 function shell(){
+  document.body.classList.remove("anon");
   who.replaceChildren($("button",{class:"btn alt sm",onclick:()=>{KEY.set("");login()}},"خروج"));
-  const names={home:"نظرة عامة",courses:"المواد والمحاضرات",disc:"أكواد الخصم",pay:"الدفعات والتقسيط",users:"الطلاب"};
-  const bar=$("div",{class:"tabs",role:"tablist"},Object.entries(names).map(([k,v])=>$("button",{role:"tab","aria-selected":String(tab===k),onclick:()=>{tab=k;shell()}},v)));
-  const body=$("div");app.replaceChildren(bar,body);
-  ({home:vHome,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
+  const side=document.getElementById("side");
+  side.replaceChildren($("span",{class:"brand"},"الطالب الأكاديمي"),...NAV.flatMap(([h,items])=>[h?$("div",{class:"grp"},h):null,...items.map(([k,ic,l])=>$("button",{class:"nv",...(tab===k?{"aria-current":"page"}:{}),onclick:()=>go(k)},$("span",{class:"ic"},ic),l))]).filter(Boolean));
+  const body=$("div");app.replaceChildren(body);
+  ({home:vHome,majors:vMajors,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers,settings:vSettings})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
 }
+document.getElementById("menu").addEventListener("click",()=>document.body.classList.toggle("nav-open"));
+document.addEventListener("click",e=>{if(document.body.classList.contains("nav-open")&&!e.target.closest("#side,#menu"))document.body.classList.remove("nav-open")});
 
 // ---------------------------------------------------- نظرة عامة (لوحة الإحصائيات)
 let dash={days:30,test:false};
@@ -177,57 +214,84 @@ async function vHome(b){
     d.codes.length?$("div",{class:"card"},$("h2",{},"أكثر أكواد الخصم استخداماً · "+per[0]),...d.codes.map(c=>$("div",{class:"fr"},$("span",{},$("b",{class:"ltr"},c.code)," · "+nf(c.n)+" استخدام"),$("b",{},"− "+money(c.a))))):"");
 }
 
-// ---------------------------------------------------- المواد والمحاضرات
+// ---------------------------------------------------- التخصصات
+async function vMajors(b){
+  courses=(await A("overview")).courses;
+  const by=new Map(SPECS.map(k=>[k,[]]));courses.forEach(c=>{const k=specOf(c);(by.get(k)||by.set(k,[]).get(k)).push(c)});
+  b.append($("div",{class:"dh"},$("div",{},$("h2",{},"التخصصات"),$("p",{class:"hint",style:"margin:0"},"كل تخصص وعدد مواده. اضغط «المواد» تفتح مواد التخصص."))),
+    $("div",{class:"card"},$("div",{class:"tw"},$("table",{},$("thead",{},$("tr",{},...["التخصص","عدد المواد","ظاهرة للطلاب","مخفية",""].map(h=>$("th",{},h)))),
+      $("tbody",{},...[...by].filter(([k,v])=>v.length||SPECS.includes(k)).map(([k,v])=>{const on=v.filter(c=>c.active).length;
+        return $("tr",{},$("td",{},$("b",{},k)),$("td",{},String(v.length)),$("td",{},String(on)),$("td",{},String(v.length-on)),$("td",{},$("button",{class:"btn alt sm",onclick:()=>go("courses",{spec:k})},"المواد")))}))))));
+}
+
+// ---------------------------------------------------- المواد ← المحاضرات ← الفيديو
+const typeTags=p=>$("span",{class:"tags"},...(p==="both"?["الميدتيرم","الفاينل"]:p==="final"?["الفاينل"]:["الميدتيرم"]).map(x=>$("span",{class:"tag on"},x)));
 async function vCourses(b){
   courses=(await A("overview")).courses;
-  const SPECS=["إدارة","محاسبة","تسويق","اقتصاد","نظم معلومات","لغة إنجليزية","متطلبات عامة"];
-  const box=$("div"),list=$("div",{class:"card"},$("h2",{},"المواد · "+courses.length+" مادة"),$("button",{class:"btn alt sm",onclick:()=>edit(null)},"+ مادة جديدة"));
-  const q=$("input",{placeholder:"ابحث بالكود أو الاسم…",style:"margin:10px 0"}),groups=$("div");
-  list.append($("p",{class:"hint"},"المواد مقسّمة حسب التخصص. المخفية ما تظهر للطلاب لين تفعّلها."),q,groups);
-  function drawList(){
+  const c=nav.course&&courses.find(x=>x.code===nav.course);
+  if(!c){nav.course="";nav.lec=0;return coursesList(b)}
+  return nav.lec?lecturePage(b,c):coursePage(b,c);
+}
+function coursesList(b){
+  const q=$("input",{placeholder:"ابحث بالكود أو الاسم…",style:"margin:10px 0"}),groups=$("div"),box=$("div");
+  const shown=courses.filter(c=>!nav.spec||specOf(c)===nav.spec);
+  const head=$("div",{class:"dh"},$("div",{},$("h2",{},"المواد · "+shown.length),$("p",{class:"hint",style:"margin:0"},"المخفية ما تظهر للطلاب لين تفعّلها.")),
+    $("div",{class:"row"},nav.spec?$("button",{class:"btn alt sm",onclick:()=>go("courses")},"التخصص: "+nav.spec+" ✕"):null,$("button",{class:"btn sm",onclick:()=>{box.replaceChildren(courseForm(null))}},"+ مادة جديدة")));
+  const list=$("div",{class:"card"},q,groups);
+  function draw(){
     const t=q.value.trim().toLowerCase(),by=new Map();
-    courses.filter(c=>!t||(c.code+" "+c.title).toLowerCase().includes(t)).forEach(c=>{const k=c.spec&&c.spec!=="shared"?c.spec:"بدون تخصص";(by.get(k)||by.set(k,[]).get(k)).push(c)});
-    const keys=[...by.keys()].sort((a,b)=>(SPECS.indexOf(a)+1||99)-(SPECS.indexOf(b)+1||99));
+    shown.filter(c=>!t||(c.code+" "+c.title).toLowerCase().includes(t)).forEach(c=>{const k=specOf(c);(by.get(k)||by.set(k,[]).get(k)).push(c)});
+    const keys=[...by.keys()].sort((a,z)=>(SPECS.indexOf(a)+1||99)-(SPECS.indexOf(z)+1||99));
     groups.replaceChildren(...keys.map(k=>{const cs=by.get(k),on=cs.filter(c=>c.active).length;
       return $("div",{style:"margin-top:14px"},$("h3",{},k+" · "+cs.length+" مادة"+(on?" · "+on+" ظاهرة":"")),
-        ...cs.map(c=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},c.code+" — "+c.title),$("small",{},(c.active?"ظاهرة للطلاب":"مخفية")+(c.priceFils||c.priceMidFils||c.priceFinalFils?"":" · بدون سعر"))),$("button",{class:"btn alt sm",onclick:()=>edit(c)},"تعديل"))))}));
+        ...cs.map(c=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},c.code+" — "+c.title),$("small",{},(c.active?"ظاهرة للطلاب":"مخفية")+(c.priceFils||c.priceMidFils||c.priceFinalFils?"":" · بدون سعر"))),$("button",{class:"btn alt sm",onclick:()=>go("courses",{course:c.code})},"فتح"))))}));
     if(!keys.length)groups.replaceChildren($("p",{class:"hint"},"ما لقيت مادة."));
   }
-  q.oninput=drawList;drawList();
-  b.append(await mediaSettings(),list,box);
-  function edit(c){
-    const f={code:$("input",{class:"ltr",value:c?.code||"",disabled:!!c,maxlength:12}),title:$("input",{value:c?.title||""}),blurb:$("input",{value:c?.blurb||""}),
-      mid:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceMidFils):""}),fin:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFinalFils):""}),full:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFils):"",placeholder:"فاضي = مجموع الجزأين"}),
-      until:$("input",{type:"date",class:"ltr",value:c?.accessUntil||""}),finalAt:$("input",{value:c?.finalAt||"",placeholder:"2027-01-12 13:00"}),sort:$("input",{type:"number",value:c?.sort??0}),spec:(()=>{const sel=$("select",{},...SPECS.concat(c?.spec&&!SPECS.includes(c.spec)&&c.spec!=="shared"?[c.spec]:[]).map(x=>$("option",{value:x},x)));sel.value=c?.spec&&c.spec!=="shared"?c.spec:"";return sel})(),active:$("input",{type:"checkbox",checked:!!c?.active})};
-    const m=msg();
-    box.replaceChildren($("div",{class:"card"},$("h2",{},c?"تعديل "+c.code:"مادة جديدة"),
-      $("div",{class:"grid"},$("div",{},$("label",{},"كود المادة"),f.code),$("div",{style:"grid-column:span 2"},$("label",{},"اسم المادة"),f.title)),
-      $("label",{},"التخصص"),f.spec,
-      $("label",{},"وصف قصير"),f.blurb,
-      $("h3",{},"الأسعار (دينار كويتي)"),
-      $("div",{class:"grid"},$("div",{},$("label",{},"الميدتيرم"),f.mid),$("div",{},$("label",{},"الفاينل"),f.fin),$("div",{},$("label",{},"الكورس كامل"),f.full)),
-      $("p",{class:"hint"},"خل السعر 0 لو الجزء ما ينباع. الكورس الكامل يفتح الجزأين."),
-      $("div",{class:"grid"},$("div",{},$("label",{},"الاشتراك ينتهي بتاريخ"),f.until),$("div",{},$("label",{},"موعد الفاينل (للعرض)"),f.finalAt),$("div",{},$("label",{},"الترتيب"),f.sort)),
-      $("label",{},$("span",{},"المادة ظاهرة للطلاب  "),f.active),
-      $("div",{class:"row",style:"margin-top:14px"},$("button",{class:"btn",onclick:()=>run(m,()=>A("course",{code:f.code.value,title:f.title.value,blurb:f.blurb.value,price:f.full.value,priceMid:f.mid.value,priceFinal:f.fin.value,accessUntil:f.until.value,finalAt:f.finalAt.value,sort:f.sort.value,active:f.active.checked,spec:f.spec.value}),()=>shell())},"حفظ")),m),
-      c?lectures(c.code):null);
-  }
-  function lectures(code){
-    const c=$("div",{class:"card"},$("h2",{},"محاضرات "+code),$("p",{class:"hint"},"لو حطيت محاضرة مجانية يشوفها أي مسجّل. الباقي حسب الجزء (ميدتيرم أو فاينل)."));
-    const rows=$("div"),m=msg();c.append(rows,m);
-    async function load(){const r=await A("lectures?course="+code);rows.replaceChildren(...r.lectures.map(l=>row(l)),row({n:(r.lectures.at(-1)?.n||0)+1,title:"",minutes:0,part:"mid",free:0,_new:true}))}
-    function row(l){
-      const n=$("input",{class:"ltr",type:"number",value:l.n}),t=$("input",{value:l.title,placeholder:"عنوان المحاضرة"}),mi=$("input",{class:"ltr",type:"number",value:l.minutes,"aria-label":"دقايق"}),
-        p=$("select",{},$("option",{value:"mid"},"ميدتيرم"),$("option",{value:"final"},"فاينل")),fr=$("input",{type:"checkbox",checked:!!l.free});p.value=l.part||"mid";
-      const panel=l._new?null:mediaPanel(l,code,m,load);if(panel)panel.hidden=true;
-      const toggle=l._new?null:$("button",{class:"btn alt sm",onclick:()=>{panel.hidden=!panel.hidden}},"فيديو وملفات");
-      return $("div",{},$("div",{class:"lec"},n,t,mi,p,$("div",{class:"row wide"},$("label",{style:"margin:0;display:flex;gap:4px;align-items:center"},fr,"مجانية"),
-        $("button",{class:"btn sm",onclick:()=>run(m,()=>A("lecture",{course:code,n:n.value,title:t.value,minutes:mi.value,part:p.value,free:fr.checked,videoRef:l.video_ref||"",filesNote:l.files_note||""}),load)},l._new?"إضافة":"حفظ"),
-        toggle,l._new?null:$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف المحاضرة "+l.n+"؟"))run(m,()=>A("lecture-delete",{course:code,n:l.n}),load)}},"حذف"))),panel);
-    }
-    load().catch(()=>{});return c;
-  }
+  q.oninput=draw;draw();b.append(head,box,list);
 }
+function courseForm(c){
+  const f={code:$("input",{class:"ltr",value:c?.code||"",disabled:!!c,maxlength:12}),title:$("input",{value:c?.title||""}),blurb:$("input",{value:c?.blurb||""}),
+    spec:(()=>{const sel=$("select",{},$("option",{value:""},"بدون تخصص"),...SPECS.concat(c&&c.spec&&!SPECS.includes(c.spec)&&c.spec!=="shared"?[c.spec]:[]).map(x=>$("option",{value:x},x)));sel.value=c&&c.spec&&c.spec!=="shared"?c.spec:(nav.spec||"");return sel})(),
+    mid:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceMidFils):""}),fin:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFinalFils):""}),full:$("input",{class:"ltr",inputmode:"decimal",value:c?kd(c.priceFils):"",placeholder:"فاضي = مجموع الجزأين"}),
+    until:$("input",{type:"date",class:"ltr",value:c?.accessUntil||""}),finalAt:$("input",{value:c?.finalAt||"",placeholder:"2027-01-12 13:00"}),sort:$("input",{type:"number",value:c?.sort??0}),active:$("input",{type:"checkbox",checked:!!c?.active})};
+  const m=msg();
+  return $("div",{class:"card"},$("h2",{},c?"تعديل المادة":"مادة جديدة"),
+    $("div",{class:"grid"},$("div",{},$("label",{},"كود المادة"),f.code),$("div",{style:"grid-column:span 2"},$("label",{},"اسم المادة"),f.title),$("div",{},$("label",{},"التخصص"),f.spec)),
+    $("label",{},"وصف قصير"),f.blurb,
+    $("h3",{},"الأسعار (دينار كويتي)"),
+    $("div",{class:"grid"},$("div",{},$("label",{},"الميدتيرم"),f.mid),$("div",{},$("label",{},"الفاينل"),f.fin),$("div",{},$("label",{},"الكورس كامل"),f.full)),
+    $("p",{class:"hint"},"خل السعر 0 لو الجزء ما ينباع. الكورس الكامل يفتح الجزأين."),
+    $("div",{class:"grid"},$("div",{},$("label",{},"الاشتراك ينتهي بتاريخ"),f.until),$("div",{},$("label",{},"موعد الفاينل (للعرض)"),f.finalAt),$("div",{},$("label",{},"الترتيب"),f.sort)),
+    $("label",{class:"chip",style:"margin-top:12px"},f.active,"المادة ظاهرة للطلاب"),
+    $("div",{class:"row",style:"margin-top:14px"},$("button",{class:"btn",onclick:()=>run(m,()=>A("course",{code:f.code.value,title:f.title.value,blurb:f.blurb.value,price:f.full.value,priceMid:f.mid.value,priceFinal:f.fin.value,accessUntil:f.until.value,finalAt:f.finalAt.value,sort:f.sort.value,active:f.active.checked,spec:f.spec.value}),()=>go("courses",{course:(c?c.code:f.code.value).trim().toUpperCase()}))},"حفظ التغييرات")),m);
+}
+async function coursePage(b,c){
+  b.append(crumbs([["المواد",()=>go("courses")],[specOf(c),()=>go("courses",{spec:specOf(c)})],[c.code]]),$("div",{class:"dh"},$("h2",{},c.code+" — "+c.title)),courseForm(c));
+  const card=$("div",{class:"card"},$("h2",{},"المحاضرات"),$("p",{class:"hint"},"كل محاضرة لها نوع اشتراك (ميدتيرم / فاينل) وفيديوهاتها وملفاتها. اضغط «فتح» تعدّل المحاضرة."));
+  const rows=$("div"),m=msg(),n=$("input",{class:"ltr",type:"number",min:1,max:99,style:"width:90px"}),t=$("input",{placeholder:"عنوان المحاضرة الجديدة"});
+  card.append(rows,$("h3",{},"محاضرة جديدة"),$("div",{class:"row"},n,$("div",{style:"flex:1;min-width:200px"},t),$("button",{class:"btn sm",onclick:()=>run(m,()=>A("lecture",{course:c.code,n:n.value,title:t.value,minutes:0,part:"mid",free:false,videoRef:"",filesNote:""}),()=>go("courses",{course:c.code,lec:parseInt(n.value)}))},"إضافة")),m);
+  b.append(card);
+  const r=await A("lectures?course="+c.code);n.value=(r.lectures.at(-1)?.n||0)+1;
+  rows.replaceChildren(...(r.lectures.length?r.lectures.map(l=>$("div",{class:"item"},$("div",{class:"t"},$("b",{},l.n+". "+l.title),$("div",{class:"tags",style:"margin-top:4px"},typeTags(l.part),l.free?$("span",{class:"tag warn"},"مجانية"):null,$("span",{class:"tag"},l.video_ref?"🎬 فيه فيديو":"بدون فيديو"),l.minutes?$("span",{class:"tag"},l.minutes+" دقيقة"):null)),
+    $("button",{class:"btn alt sm",onclick:()=>go("courses",{course:c.code,lec:l.n})},"فتح"))):[$("p",{class:"hint"},"ما فيه محاضرات للحين.")]));
+}
+async function lecturePage(b,c){
+  const l=(await A("lectures?course="+c.code)).lectures.find(x=>x.n===nav.lec);
+  if(!l){nav.lec=0;return coursePage(b,c)}
+  const m=msg(),t=$("input",{value:l.title,maxlength:120}),mi=$("input",{class:"ltr",type:"number",min:0,value:l.minutes}),
+    cm=$("input",{type:"checkbox",checked:l.part!=="final"}),cf=$("input",{type:"checkbox",checked:l.part==="final"||l.part==="both"}),fr=$("input",{type:"checkbox",checked:!!l.free});
+  const save=()=>{if(!cm.checked&&!cf.checked)return say(m,"اختر نوع اشتراك واحد على الأقل.",false);
+    const part=cm.checked&&cf.checked?"both":cf.checked?"final":"mid";
+    run(m,()=>A("lecture",{course:c.code,n:l.n,title:t.value,minutes:mi.value,part,free:fr.checked,videoRef:l.video_ref||"",filesNote:l.files_note||""}),()=>{l.title=t.value;l.minutes=parseInt(mi.value)||0;l.part=part;l.free=fr.checked?1:0})};
+  b.append(crumbs([["المواد",()=>go("courses")],[specOf(c),()=>go("courses",{spec:specOf(c)})],[c.code,()=>go("courses",{course:c.code})],["محاضرة "+l.n]]),
+    $("div",{class:"dh"},$("h2",{},"تعديل محاضرة "+l.n+" — "+c.code),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف المحاضرة "+l.n+" بفيديوهاتها وملفاتها؟"))run(m,()=>A("lecture-delete",{course:c.code,n:l.n}),()=>go("courses",{course:c.code}))}},"حذف المحاضرة")),
+    $("div",{class:"card"},
+      $("div",{class:"grid2"},$("div",{},$("label",{},"العنوان"),t),$("div",{},$("label",{},"نوع الاشتراك"),$("div",{class:"chk"},$("label",{class:"chip"},cm,"الميدتيرم"),$("label",{class:"chip"},cf,"الفاينل")),$("p",{class:"hint",style:"margin:6px 0 0"},"لو اخترت الاثنين، المحاضرة تنفتح لصاحب الميدتيرم أو الفاينل."))),
+      $("div",{class:"grid2"},$("div",{},$("label",{},"المدة (بالدقايق)"),mi),$("div",{},$("label",{},"مجانية؟"),$("label",{class:"chip"},fr,"مجانية لأي طالب مسجّل"))),
+      $("div",{class:"row",style:"margin-top:14px"},$("button",{class:"btn",onclick:save},"حفظ التغييرات")),m),
+    mediaPanel(l,c.code,m,()=>shell()));
+}
+async function vSettings(b){b.append($("div",{class:"dh"},$("h2",{},"الإعدادات")),await mediaSettings())}
 
 // ---------------------------------------------------- فيديو وملفات المحاضرة
 const parseT=x=>{const m=/^\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$/.exec(x);return m?{t:(+m[1]||0)*3600+(+m[2])*60+(+m[3]),title:m[4]}:null};
@@ -249,6 +313,7 @@ async function tusUpload(file,url,onProgress){
   }
 }
 function mediaPanel(l,code,m,reload){
+  const vinfo=$("p",{class:"hint"}),showInfo=async(el,ref)=>{el.textContent="";if(!/^[a-f0-9]{32}$/.test(ref||""))return;try{const i=(await A("video-info?ref="+ref)).info;if(!i)return;el.textContent="الملف: "+(i.name||"—")+(i.size?" · "+Math.round(i.size/1048576)+" MB":"")+(i.duration?" · "+fmtT(Math.round(i.duration)):"")+" · "+(i.ready?"✔ جاهز":"⏳ يتجهز"+(i.pct?" "+Math.round(i.pct)+"%":""))}catch{}};
   const vid=$("input",{class:"ltr",value:l.video_ref||"",placeholder:"Video UID من Cloudflare Stream",dir:"ltr"}),vt0=$("input",{value:l.video_title||"",placeholder:"عنوان الفيديو الرئيسي (مثال: الجزء الأول: المقدمة)",maxlength:100});
   const xlist=$("div"),xt=$("input",{placeholder:"مثال: الجزء الثاني: الأمثلة",maxlength:100}),xu=$("input",{class:"ltr",dir:"ltr",placeholder:"Video UID"});
   const loadX=async()=>{const r=await A("lecture-videos?lecture="+l.id);xlist.replaceChildren(...(r.videos.length?r.videos.map(v=>{const t=$("input",{value:v.title,"aria-label":"عنوان الفيديو",maxlength:100}),u=$("input",{class:"ltr",dir:"ltr",value:v.video_ref,"aria-label":"Video UID"});return $("div",{class:"item",style:"flex-wrap:wrap;gap:8px"},$("div",{class:"t",style:"flex:1 1 220px"},t,u),$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("lecture-video-update",{id:v.id,title:t.value,videoRef:u.value}))},"حفظ"),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف هالفيديو من المحاضرة؟"))run(pm,()=>A("lecture-video-delete",{id:v.id}),loadX)}},"حذف"))}):[$("p",{class:"hint"},"ما فيه فيديوهات إضافية.")]))};loadX().catch(()=>{});
@@ -271,19 +336,19 @@ function mediaPanel(l,code,m,reload){
       vprog.textContent="انرفع. جاري الحفظ…";let r;
       if(!l.video_ref){vid.value=st.uid;r=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:st.uid,filesNote:l.files_note||""});l.video_ref=st.uid;if(vtu.value.trim()){await A("video-title",{course:code,n:l.n,title:vtu.value});l.video_title=vtu.value;vt0.value=vtu.value}}
       else{r=await A("lecture-video-add",{lecture:l.id,title:vtu.value.trim()||("فيديو "+f.name),videoRef:st.uid});await loadX()}
-      vtu.value="";
+      vtu.value="";showInfo(vinfo,vid.value);
       say(pm,"انرفع الفيديو وانحفظ. Cloudflare تجهّزه الحين (ممكن ياخذ دقايق قبل ما يشتغل بالمشغل)."+(r.stream==="ok"?"":" ملاحظة: قفل الفيديو التلقائي ما تأكد."));vprog.textContent="";vfile.value="";
     }catch(e){if(e.message!=="auth")say(pm,e.message,false)}finally{busy=false}
   };
-  loadFiles().catch(()=>{});
+  loadFiles().catch(()=>{});showInfo(vinfo,l.video_ref);
   const rsel=$("select",{id:"rsel"});
   const loadRs=async()=>{const r=await A("files?lecture="+l.id);rsel.replaceChildren(...r.files.map(f=>$("option",{value:f.id},f.name)))};loadRs().catch(()=>{});
   return $("div",{class:"card",style:"margin:6px 0 14px;background:var(--mist)"},
-    $("div",{class:"help"},$("b",{},"شنو في هالصفحة؟"),$("ol",{},$("li",{},"الفيديو الرئيسي: عنوانه + رقمه (Video UID) من Cloudflare، أو ترفعه مباشرة من جهازك."),$("li",{},"فيديوهات إضافية: إذا المحاضرة فيها أكثر من فيديو، كل واحد بعنوانه."),$("li",{},"مقاطع المحاضرة: عناوين بوقت تطلع للطالب يقفز لها (مثل 12:30 المثال الأول)."),$("li",{},"الملفات: ملخصات وتمارين للتنزيل، لكل ملف عنوانه."),$("li",{},"إعطاء فرصة تنزيل: بس لو طالب خلّص مرات التنزيل."))),$("h3",{},"الفيديو الرئيسي"),$("label",{},"عنوان الفيديو"),vt0,$("label",{},"Video UID (Cloudflare Stream)"),vid,
+    $("div",{class:"help"},$("b",{},"شنو في هالصفحة؟"),$("ol",{},$("li",{},"الفيديو الرئيسي: عنوانه + رقمه (Video UID) من Cloudflare، أو ترفعه مباشرة من جهازك."),$("li",{},"فيديوهات إضافية: إذا المحاضرة فيها أكثر من فيديو، كل واحد بعنوانه."),$("li",{},"مقاطع المحاضرة: عناوين بوقت تطلع للطالب يقفز لها (مثل 12:30 المثال الأول)."),$("li",{},"الملفات: ملخصات وتمارين للتنزيل، لكل ملف عنوانه."),$("li",{},"إعطاء فرصة تنزيل: بس لو طالب خلّص مرات التنزيل."))),$("h3",{},"الفيديو الرئيسي"),$("label",{},"عنوان الفيديو"),vt0,$("label",{},"Video UID (Cloudflare Stream)"),vid,vinfo,
     $("h3",{style:"margin-top:16px"},"رفع فيديو من جهازك (يدعم الملفات الكبيرة)"),
     $("p",{class:"hint"},"اترك هالصفحة مفتوحة لين يخلص. لو انقطع النت يكمل لحاله. «أقصى طول» ما يغيّر الجودة ولا يقصّ الفيديو: بس يحجز رصيد من Cloudflare بالدقايق، فاكتب رقم أكبر من طول الفيديو بشوي. مثال: فيديو ساعة ونص (90 دقيقة) اكتب 100."),
     $("label",{},"عنوان الفيديو اللي بترفعه"),vtu,vfile,$("div",{class:"row",style:"margin-top:8px;align-items:center"},$("label",{style:"margin:0"},"أقصى طول للفيديو (بالدقايق)"),vmin,$("button",{class:"btn sm",onclick:uploadVideo},"ارفع الفيديو")),vprog,
-    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,async()=>{const x=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:vid.value,filesNote:l.files_note||""});await A("video-title",{course:code,n:l.n,title:vt0.value});l.video_title=vt0.value;return x},x=>{l.video_ref=vid.value;if(vid.value)say(pm,x.stream==="ok"?"تم الحفظ. الفيديو صار خاص (يحتاج توكن) ومقيّد بمواقعك.":x.stream==="no-binding"?"تم الحفظ، لكن ما أقدر أقفل الفيديو تلقائياً (ربط Stream غير مفعّل). فعّل Require signed URLs يدوياً.":"تم الحفظ، لكن قفل الفيديو فشل. تأكد إن الـUID صحيح وفعّل Require signed URLs يدوياً.",x.stream==="ok")})},"حفظ الفيديو")),
+    $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,async()=>{const x=await A("lecture",{course:code,n:l.n,title:l.title,minutes:l.minutes,part:l.part,free:!!l.free,videoRef:vid.value,filesNote:l.files_note||""});await A("video-title",{course:code,n:l.n,title:vt0.value});l.video_title=vt0.value;return x},x=>{l.video_ref=vid.value;showInfo(vinfo,vid.value);if(vid.value)say(pm,x.stream==="ok"?"تم الحفظ. الفيديو صار خاص (يحتاج توكن) ومقيّد بمواقعك.":x.stream==="no-binding"?"تم الحفظ، لكن ما أقدر أقفل الفيديو تلقائياً (ربط Stream غير مفعّل). فعّل Require signed URLs يدوياً.":"تم الحفظ، لكن قفل الفيديو فشل. تأكد إن الـUID صحيح وفعّل Require signed URLs يدوياً.",x.stream==="ok")})},"حفظ الفيديو")),
     $("h3",{style:"margin-top:16px"},"فيديوهات إضافية لنفس المحاضرة"),$("p",{class:"hint"},"كل فيديو له عنوانه ويطلع للطالب في قايمة تحت المشغّل. المقاطع والعلامات وتكملة المكان للفيديو الرئيسي بس."),xlist,
     $("div",{class:"grid"},$("div",{},$("label",{},"عنوان الفيديو الجديد"),xt),$("div",{},$("label",{},"Video UID"),xu)),
     $("div",{class:"row",style:"margin-top:8px"},$("button",{class:"btn sm",onclick:()=>run(pm,()=>A("lecture-video-add",{lecture:l.id,title:xt.value,videoRef:xu.value}),async()=>{xt.value="";xu.value="";await loadX()})},"أضف الفيديو")),

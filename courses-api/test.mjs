@@ -147,6 +147,11 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
   ok((await call(`/api/lecture?id=${L(2)}`, {token: t})).s === 200, "midterm lecture opens");
   r = await call(`/api/lecture?id=${L(3)}`, {token: t}); ok(r.s === 403 && r.j.code === "subscribe", "final lecture still locked");
   r = await call("/api/course?c=BUC112", {token: t}); ok(r.j.owned.mid === true && r.j.owned.final === false && r.j.lectures.find(l => l.n === 3).locked === true && r.j.lectures.find(l => l.n === 2).locked === false, "course shows owned parts");
+  // نوع اشتراك "both": المحاضرة تنفتح لصاحب الميدتيرم أو الفاينل
+  await call("/api/admin/lecture", {...A, body: {course: "BUC112", n: 77, title: "مشتركة", minutes: 5, part: "both", free: false, videoRef: ""}});
+  const L77 = sql.prepare("SELECT id,part FROM lectures WHERE course='BUC112' AND n=77").get(); ok(L77.part === "both", "lecture saved with both types");
+  ok((await call(`/api/lecture?id=${L77.id}`, {token: t})).s === 200 && (await call("/api/course?c=BUC112", {token: t})).j.lectures.find(l => l.n === 77).locked === false, "both-type lecture opens for midterm owner");
+  sql.prepare("DELETE FROM lectures WHERE id=?").run(L77.id);
   let rr = await ret(x.inv.id); ok(rr.headers.get("Location").includes("pay=ok"), "return is idempotent");
   ok(sql.prepare("SELECT COUNT(*) n FROM subs s JOIN users u ON u.id=s.uid WHERE u.email='pay@test.com'").get().n === 1, "no duplicate subs");
   // ما تشتري نفس الجزء مرتين، ولا الكامل بعد جزء
@@ -378,6 +383,21 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     globalThis.fetch = async () => new Response("{}", {status: 403});
     ok((await start({size: 1e6, maxMinutes: 60})).s === 502, "Stream refusal reported");
     ok((await call("/api/admin/media-settings", {admin: ADMIN})).j.bigUpload === true, "media-settings reports big upload ready");
+    globalThis.fetch = keepFetch; delete env.STREAM_API_TOKEN; delete env.CF_ACCOUNT_ID;
+  }
+  // معلومات الفيديو (الاسم والحجم) للعرض في اللوحة
+  {
+    const keepFetch = globalThis.fetch; let seen = null; const U = "a".repeat(32);
+    const info = ref => call("/api/admin/video-info?ref=" + ref, {admin: ADMIN});
+    ok((await info(U)).j.info === null, "video-info empty without token");
+    env.STREAM_API_TOKEN = "tok"; env.CF_ACCOUNT_ID = "9143af4725a4287ee5ec05a11c6b9dcd";
+    globalThis.fetch = async (u, init) => { seen = {u: String(u), init}; return new Response(JSON.stringify({result: {size: 316669952, duration: 1800.5, readyToStream: true, meta: {name: "محاضرة 1"}, status: {state: "ready"}}}), {status: 200}); };
+    const r = await info(U);
+    ok(r.j.info.name === "محاضرة 1" && r.j.info.size === 316669952 && r.j.info.ready === true && seen.u.endsWith("/stream/" + U) && seen.init.headers.Authorization === "Bearer tok", "video-info returns name, size, state");
+    ok((await info("not-a-uid")).j.info === null, "video-info rejects bad id");
+    ok((await call("/api/admin/video-info?ref=" + U, {})).s === 401, "video-info needs admin key");
+    globalThis.fetch = async () => new Response("{}", {status: 404});
+    ok((await info(U)).j.info === null, "video-info tolerates Stream error");
     globalThis.fetch = keepFetch; delete env.STREAM_API_TOKEN; delete env.CF_ACCOUNT_ID;
   }
   // عناوين الملفات وفيديوهات متعددة بعناوين
