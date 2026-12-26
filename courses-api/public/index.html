@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;--ink:#14123A;--mist:#F5F4FA;--grey:#5D5B78;--line:#E3E1F0;--bad:#B3261E}
+:root{--navy:#07005E;--yellow:#F2C94C;--turq:#4FD1C0;--pink:#D9579F;--ink:#14123A;--mist:#F5F4FA;--grey:#5D5B78;--line:#E3E1F0;--bad:#B3261E;--surface:#fff;--display:Alexandria,"IBM Plex Sans Arabic",sans-serif;--body:"IBM Plex Sans Arabic",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.4}
@@ -66,7 +66,7 @@ input:focus{outline:3px solid #cfc9ff;border-color:var(--navy)}
 .vresume{position:absolute;z-index:4;inset:12px 0 auto 0;text-align:center;pointer-events:none}
 .vresume span{background:rgba(7,0,94,.85);color:#fff;padding:6px 14px;border-radius:99px;font-size:13px;pointer-events:auto}
 .vresume button{all:unset;cursor:pointer;color:var(--yellow);margin-inline-start:10px;font-weight:600}
-.vwm{position:absolute;z-index:5;color:#fff;opacity:.4;font-size:12px;direction:ltr;pointer-events:none;text-shadow:0 1px 2px #000;transition:left 1.6s ease,top 1.6s ease;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.vwm{position:absolute;z-index:5;color:#fff;opacity:.55;font-size:14px;font-weight:600;direction:ltr;pointer-events:none;text-shadow:0 1px 2px #000;transition:left 1.6s ease,top 1.6s ease;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .vbar{position:absolute;z-index:6;inset:auto 0 0 0;padding:30px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.8));display:grid;grid-template-columns:minmax(0,1fr);gap:4px;direction:ltr;transition:opacity .25s}
 .vwrap.idle .vbar{opacity:0;pointer-events:none}.vwrap.idle .vclick{cursor:none}
 .vrow{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
@@ -228,9 +228,20 @@ async function course(code){
   r.lectures.forEach(l=>{
     const lab=l.free?"مجانية":l.locked?"للمشتركين بـ"+SC[l.part]:SC[l.part];
     const inner=[$("span",{class:"num"},String(l.n)),$("span",{class:"t"},$("b",{},l.title),$("small",{},(l.free?"":SC[l.part]+" · ")+(l.minutes?l.minutes+" دقيقة":""))),$("span",{class:"tag"+(l.free||!l.locked?" free":"")},lab)];
+    if(!l.locked&&r.subscribed&&l.pct>0)inner.push($("span",{class:"tag free"},l.pct>=r.donePct?"✔ أكملتها":"شاهدت "+l.pct+"%"));
     lec.append($("div",{class:"lec "+(l.locked?"lock":"open")},l.locked?$("button",{disabled:true,"aria-disabled":"true"},inner):$("button",{onclick:()=>go("#/l/"+l.id)},inner)));
   });
-  nodes.push(hero,payMsg,lec,$("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","تقييم مستواك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+(r.subscribed?" — قريباً":" — بعد الاشتراك")))));
+  if(r.subscribed){const open=r.lectures.filter(l=>!l.locked),done=open.filter(l=>l.pct>=r.donePct).length;
+    if(open.length)lec.children[0].after($("p",{class:"hint",style:"margin:0 0 8px"},"تقدمك: أكملت "+done+" من "+open.length+" محاضرة"),$("div",{style:"height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:12px"},$("div",{style:"height:100%;width:"+Math.round(done*100/open.length)+"%;background:var(--turq)"})))}
+  nodes.push(hero,payMsg,lec);
+  const T=r.tools;
+  if(r.subscribed&&T){
+    const bs=[];
+    if(T.rooms)bs.push($("a",{class:"btn alt",href:T.roomsUrl,target:"_blank",rel:"noopener",style:"text-decoration:none"},"🏕️ غرفة المراجعة"));
+    T.quizzes.forEach(q=>bs.push($("a",{class:"btn alt",href:q.u,target:"_blank",rel:"noopener",style:"text-decoration:none"},"📝 "+q.t)));
+    if(T.ai){if(/(^|\.)asckwt\.com$/.test(location.hostname)){loadAi(c.code);bs.push($("span",{class:"hint"},"🤖 المساعد: الزر الأصفر تحت"))}else bs.push($("span",{class:"hint"},"🤖 المساعد يشتغل بعد الربط بدومين asckwt.com"))}
+    if(bs.length)nodes.push($("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:10px"},"أدوات المادة"),$("div",{class:"row",style:"flex-wrap:wrap;gap:10px"},...bs)));
+  }else if(!r.subscribed)nodes.push($("div",{class:"soon"},["الملفات والملخصات","مساعد المادة","اختبر نفسك","غرفة المراجعة"].map(t=>$("span",{},"🔒 "+t+" — بعد الاشتراك"))));
   show(...nodes);
 }
 
@@ -322,7 +333,7 @@ async function lecture(id,vid){
   let r;try{r=await api("lecture?id="+id+(vid?"&v="+vid:""))}catch(e){
     if(e.code==="login"){sessionStorage.setItem("asc_back",location.hash);return go("#/login")}
     return show($("div",{class:"card"},e.message,e.code==="subscribe"?$("p",{},$("a",{href:"#/c/"+(e.course||"")},"ارجع لصفحة المادة")):null))}
-  const l=r.lecture,v=r.video,wmText=me?(me.first+" "+me.last+" · "+me.email):"";
+  const l=r.lecture,v=r.video,wmText=me?(me.first+" "+me.last+" · "+me.phone+" · "+me.email):"";
   const cleanups=[];let player=null;
   const head=[$("p",{},$("a",{href:"#/c/"+l.course},"← "+l.course)),$("h1",{style:"margin:8px 0 14px"},"المحاضرة "+l.n+": "+l.title)];
   const vl=r.videos||[],vcur=vl.find(x=>x.id===r.cur);
@@ -389,7 +400,7 @@ async function lecture(id,vid){
     const guard=setInterval(()=>{
       if(!wm.isConnected){wrap.append(wm)}
       const cs=getComputedStyle(wm);
-      if(cs.display==="none"||cs.visibility!=="visible"||parseFloat(cs.opacity)<.15||wm.textContent!==wmText||wm.getBoundingClientRect().width<20){
+      if(cs.display==="none"||cs.visibility!=="visible"||parseFloat(cs.opacity)<.25||wm.textContent!==wmText||wm.getBoundingClientRect().width<20){
         wm.removeAttribute("style");wm.textContent=wmText;moveWm();
         if(player&&st.playing)player.pause();
         if(!wrap.querySelector(".vmsg"))wrap.append($("div",{class:"vmsg"},$("div",{},$("p",{},"علامة حسابك لازم تبقى ظاهرة فوق الفيديو."),$("button",{class:"btn yellow",onclick:e=>e.currentTarget.closest(".vmsg").remove()},"تمام"))));
@@ -459,6 +470,7 @@ async function lecture(id,vid){
 function go(h){if(location.hash===h)route();else location.hash=h}
 
 // ------------------------------------------------ تواصل معنا (شكاوى وملاحظات)
+function loadAi(code){if(document.getElementById("ai-js"))return;const x=document.createElement("script");x.id="ai-js";x.src="https://www.asckwt.com/ai/chat.js";x.defer=true;x.dataset.endpoint="https://asc-ai.m7mdaltalab.workers.dev";x.dataset.course=code;x.dataset.daily="30";document.body.append(x)}
 async function help(){
   show($("p",{class:"hint"},"لحظة…"));
   let t,mine;try{[t,mine]=await Promise.all([api("tickets"),api("my")])}catch(e){return show($("div",{class:"card"},e.message))}

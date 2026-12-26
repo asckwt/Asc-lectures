@@ -410,6 +410,35 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     await call("/api/admin/ticket-delete", {method: "POST", admin: ADMIN, body: {id: r.j.id}});
     ok((await call("/api/admin/tickets", {admin: ADMIN})).j.tickets.every(x => x.id !== r.j.id), "admin deletes ticket");
   }
+  // أدوات المادة + متابعة تقدّم الطلاب
+  {
+    const mk = async (email, parts) => { const id = sql.prepare("INSERT INTO users(email,first,last,phone,created) VALUES(?,?,?,?,?)").run(email, "طالب", email.split("@")[0], "55512345", Date.now()).lastInsertRowid;
+      if (parts) sql.prepare("INSERT INTO subs(uid,course,starts,ends,created,p_mid,p_final) VALUES(?,?,?,?,?,?,?)").run(id, "BUC112", Date.now(), Date.now() + 864e5, Date.now(), parts.mid ? 1 : 0, parts.final ? 1 : 0);
+      const tokn = "ab".repeat(24).slice(0, 46) + String(id).padStart(2, "0"); sql.prepare("INSERT INTO sessions(th,uid,created,last_seen) VALUES(?,?,?,?)").run(h(tokn), id, Date.now(), Date.now()); return {id, tok: tokn}; };
+    const L = sql.prepare("SELECT id,n,part,video_ref FROM lectures WHERE course='BUC112' ORDER BY n").all();
+    for (const l of L) sql.prepare("UPDATE lectures SET video_ref=? WHERE id=?").run(l.video_ref || "f".repeat(32), l.id);
+    const sub = await mk("prog-a@test.com", {mid: 1, final: 0}), none = await mk("prog-b@test.com", null);
+    const l1 = L.find(l => l.n === 1), l2 = L.find(l => l.n === 2);
+    sql.prepare("INSERT INTO progress(uid,lecture_id,pos,dur,updated) VALUES(?,?,?,?,?)").run(sub.id, l1.id, 1700, 1800, Date.now());
+    sql.prepare("INSERT INTO progress(uid,lecture_id,pos,dur,updated) VALUES(?,?,?,?,?)").run(sub.id, l2.id, 600, 2400, Date.now());
+    // الأدوات
+    const T = tools => call("/api/admin/course", {method: "POST", admin: ADMIN, body: {code: "BUC112", title: "Business Communication 2", price: "10", priceMid: "6", priceFinal: "6", active: true, sort: 1, tools}});
+    ok((await T({rooms: true, ai: true, quizzes: [{t: "اختبر نفسك 1", u: "https://www.asckwt.com/q/buc112-r8n2/"}]})).s === 200, "course tools saved");
+    ok((await T({quizzes: [{t: "x", u: "https://evil.com/q/"}]})).s === 400, "quiz link must be asckwt.com");
+    ok((await T({quizzes: [{t: "x", u: "javascript:alert(1)"}]})).s === 400, "quiz js link rejected");
+    let c = (await call("/api/course?c=BUC112", {token: sub.tok})).j;
+    ok(c.tools && c.tools.rooms && c.tools.ai && c.tools.roomsUrl === "https://www.asckwt.com/rooms/?c=BUC112" && c.tools.quizzes.length === 1, "subscriber gets tools");
+    ok((await call("/api/course?c=BUC112", {token: none.tok})).j.tools === null && (await call("/api/course?c=BUC112")).j.tools === null, "non-subscriber gets no tools");
+    ok((await call("/api/courses", {token: sub.tok})).j.courses.every(x => x.tools === undefined), "tools not in public list");
+    // نسبة المشاهدة للطالب
+    ok(c.lectures.find(l => l.n === 1).pct === 94 && c.lectures.find(l => l.n === 2).pct === 25 && c.donePct === 90, "student sees own watch percent");
+    // تقرير الإدارة
+    const pr = (await call("/api/admin/progress?course=BUC112", {admin: ADMIN})).j, st = pr.students.find(x => x.email === "prog-a@test.com");
+    ok(st && st.done === 1 && st.watched === 2 && st.avg > 0 && st.sub.mid && !st.sub.final, "admin progress per student");
+    ok(pr.lectures.find(l => l.n === 1).done >= 1 && pr.lectures.find(l => l.n === 1).watched >= 1, "admin progress per lecture");
+    ok((await call("/api/admin/progress?course=BUC112")).s === 401, "progress needs admin key");
+    ok((await call("/api/admin/progress?course=NOPE", {admin: ADMIN})).j.students.length === 0, "progress for unknown course is empty");
+  }
   // معلومات الفيديو (الاسم والحجم) للعرض في اللوحة
   {
     const keepFetch = globalThis.fetch; let seen = null; const U = "a".repeat(32);

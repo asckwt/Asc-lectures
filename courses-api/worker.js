@@ -71,6 +71,12 @@ const money = fils => (fils / 1000).toFixed(3).replace(/\.?0+$/, "");
 const SCOPES = ["mid", "final", "full"], DAY = 86400000;
 const scopePrice = (c, s) => s === "mid" ? c.price_mid_fils : s === "final" ? c.price_final_fils : (c.price_fils || c.price_mid_fils + c.price_final_fils);
 const endOf = c => Date.parse((c?.access_until || "") + "T23:59:59+03:00");
+// أدوات المادة للمشتركين: غرفة المراجعة، المساعد، روابط اختبر نفسك (روابط موقع asckwt.com فقط)
+const SITE_OK = /^https:\/\/(www\.)?asckwt\.com\/[A-Za-z0-9\-_\/.?=&%#]*$/;
+const readTools = raw => { let j = {}; try { j = JSON.parse(raw || "{}") || {}; } catch {} return {rooms: !!j.rooms, ai: !!j.ai, quizzes: (Array.isArray(j.quizzes) ? j.quizzes : []).filter(q => q && SITE_OK.test(String(q.u))).slice(0, 8).map(q => ({t: clean(q.t, 60) || "اختبر نفسك", u: String(q.u)}))}; };
+const toolsFor = c => { const t = readTools(c.tools); return {...t, roomsUrl: t.rooms ? "https://www.asckwt.com/rooms/?c=" + encodeURIComponent(c.code) : ""}; };
+const pctOf = r => r && r.dur > 0 ? Math.min(100, Math.round(r.pos * 100 / r.dur)) : 0;
+const DONE_PCT = 90; // من 90% وفوق = كمّل المحاضرة
 const pubCourse = c => { const prices = {mid: scopePrice(c, "mid"), final: scopePrice(c, "final"), full: scopePrice(c, "full")};
   return {code: c.code, title: c.title, spec: c.spec, price: money(prices.full || prices.mid || prices.final), priceFils: c.price_fils, priceMidFils: c.price_mid_fils, priceFinalFils: c.price_final_fils, prices, active: !!c.active, sort: c.sort, finalAt: c.final_at, accessUntil: c.access_until, blurb: c.blurb}; };
 const owns = (sub, part) => !!sub && !!(part === "final" ? sub.p_final : part === "both" ? (sub.p_mid || sub.p_final) : sub.p_mid); // both = محاضرة تنفتح للميدتيرم أو الفاينل
@@ -161,8 +167,9 @@ async function courseOne(env, o, user, admin, code) {
   if (!c) return fail(o, "المادة مو موجودة.", 404);
   const lec = (await env.DB.prepare("SELECT id,n,title,minutes,free,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
   const sub = user ? await activeSub(env, user.id, code) : null, owned = {mid: owns(sub, "mid"), final: owns(sub, "final")};
-  return reply(o, {course: pubCourse(c), pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
-    lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, locked: !l.free && !owns(sub, l.part)}))});
+  const prog = new Map(user ? (await env.DB.prepare("SELECT lecture_id,pos,dur FROM progress WHERE uid=? AND lecture_id IN (SELECT id FROM lectures WHERE course=?)").bind(user.id, code).all()).results.map(r => [r.lecture_id, pctOf(r)]) : []);
+  return reply(o, {course: pubCourse(c), tools: (owned.mid || owned.final || admin) ? toolsFor(c) : null, donePct: DONE_PCT, pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
+    lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, pct: prog.get(l.id) || 0, locked: !l.free && !owns(sub, l.part)}))});
 }
 // ---------------------------------------------------------------- الفيديو والملفات
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -354,7 +361,7 @@ async function fileGet(env, o, user, admin, id) {
   if (!obj) { await undo(); return fail(o, "الملف مو موجود.", 404); }
   let body = obj.body;
   if (f.kind === "pdf" && cfg.stamp) {
-    try { body = await (await import("./pdfstamp.js")).stampPdf(await obj.arrayBuffer(), `${user.email} | ID ${user.id} | ${new Date().toISOString().slice(0, 10)}`); }
+    try { body = await (await import("./pdfstamp.js")).stampPdf(await obj.arrayBuffer(), `${user.email} | ${String(user.phone || "").replace(/[^0-9+]/g, "")} | ID ${user.id} | ${new Date().toISOString().slice(0, 10)}`); }
     catch (e) { console.error("stamp", e && e.stack || e); await undo(); return fail(o, "ما قدرنا نجهّز الملف، جرّب بعد شوي.", 500); }
   }
   await ev(env, "file", user.id, `${f.id}`);
@@ -532,7 +539,7 @@ async function admin(req, env, o, url) {
   const p = url.pathname.replace("/api/admin/", "");
   if (req.method === "GET" && p === "overview") {
     const q = async s => (await env.DB.prepare(s).first()).n;
-    return reply(o, {newTickets: await q("SELECT COUNT(*) n FROM tickets WHERE status='new'"), overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs}))});
+    return reply(o, {newTickets: await q("SELECT COUNT(*) n FROM tickets WHERE status='new'"), overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs, tools: readTools(c.tools)}))});
   }
   if (req.method === "GET" && p === "dashboard") return reply(o, await dashboardData(env, Math.max(0, Math.min(3650, parseInt(url.searchParams.get("days")) || 0)), url.searchParams.get("test") === "1"));
   if (req.method === "GET" && p === "lectures") {
@@ -548,6 +555,29 @@ async function admin(req, env, o, url) {
       if (!r.ok || !v) return reply(o, {info: null});
       return reply(o, {info: {name: String((v.meta && v.meta.name) || ""), size: Number(v.size) || 0, duration: Number(v.duration) || 0, ready: !!v.readyToStream, state: String((v.status && v.status.state) || ""), pct: String((v.status && v.status.pctComplete) || "")}});
     } catch (e) { return reply(o, {info: null}); }
+  }
+  if (req.method === "GET" && p === "progress") { // متابعة الطلاب: مين شاف المحاضرات ومين كمّل
+    const code = String(url.searchParams.get("course") || "").toUpperCase(), withTest = url.searchParams.get("test") === "1";
+    const lec = (await env.DB.prepare("SELECT id,n,title,part,free,video_ref FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
+    if (!lec.length) return reply(o, {lectures: [], students: [], donePct: DONE_PCT});
+    const ids = lec.map(l => l.id), now = Date.now();
+    const subs = (await env.DB.prepare("SELECT uid,p_mid,p_final,ends FROM subs WHERE course=? AND ends>?").bind(code, now).all()).results;
+    const prog = (await env.DB.prepare(`SELECT uid,lecture_id,pos,dur,updated FROM progress WHERE lecture_id IN (${ids.join(",")})`).all()).results;
+    const uids = [...new Set([...subs.map(x => x.uid), ...prog.map(x => x.uid)])];
+    const users = uids.length ? (await env.DB.prepare(`SELECT id,first,last,email,phone,tester,last_seen FROM users WHERE id IN (${uids.join(",")})`).all()).results : [];
+    const sm = new Map(subs.map(x => [x.uid, x])), pm = new Map();
+    prog.forEach(r => { if (!pm.has(r.uid)) pm.set(r.uid, {}); pm.get(r.uid)[r.lecture_id] = {pct: pctOf(r), updated: r.updated}; });
+    const students = users.filter(u => withTest || !u.tester).map(u => {
+      const sub = sm.get(u.id) || null, pr = pm.get(u.id) || {};
+      const elig = lec.filter(l => l.video_ref && (l.free || owns(sub, l.part)));
+      const pcts = elig.map(l => (pr[l.id] || {}).pct || 0);
+      return {uid: u.id, name: u.first + " " + u.last, email: u.email, phone: u.phone, tester: !!u.tester, sub: sub ? {mid: !!sub.p_mid, final: !!sub.p_final, ends: sub.ends} : null,
+        lectures: pr, eligible: elig.map(l => l.id), done: pcts.filter(x => x >= DONE_PCT).length, watched: pcts.filter(x => x > 0).length, total: elig.length,
+        avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0, last: Math.max(0, ...Object.values(pr).map(x => x.updated))};
+    }).sort((a, b) => b.last - a.last);
+    const lectures = lec.map(l => { const el = students.filter(st => st.eligible.includes(l.id)), vals = el.map(st => (st.lectures[l.id] || {}).pct || 0);
+      return {id: l.id, n: l.n, title: l.title, part: l.part, free: !!l.free, hasVideo: !!l.video_ref, students: el.length, watched: vals.filter(x => x > 0).length, done: vals.filter(x => x >= DONE_PCT).length, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0}; });
+    return reply(o, {donePct: DONE_PCT, lectures, students});
   }
   if (req.method === "GET" && p === "tickets") {
     const st = ["new", "open", "closed"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "";
@@ -592,6 +622,11 @@ async function admin(req, env, o, url) {
     if (until && !(Date.parse(until + "T23:59:59+03:00") > 0)) return fail(o, "تاريخ الانتهاء غلط (YYYY-MM-DD).");
     await env.DB.prepare("INSERT INTO courses(code,title,spec,price_fils,price_mid_fils,price_final_fils,active,sort,final_at,access_until,blurb) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET title=excluded.title,spec=excluded.spec,price_fils=excluded.price_fils,price_mid_fils=excluded.price_mid_fils,price_final_fils=excluded.price_final_fils,active=excluded.active,sort=excluded.sort,final_at=excluded.final_at,access_until=excluded.access_until,blurb=excluded.blurb")
       .bind(code, title, clean(b.spec, 40), price, pm, pf, b.active ? 1 : 0, parseInt(b.sort) || 0, clean(b.finalAt, 40), until, clean(b.blurb, 300)).run();
+    if (b.tools && typeof b.tools === "object") {
+      const bad = (Array.isArray(b.tools.quizzes) ? b.tools.quizzes : []).find(q => q && q.u && !SITE_OK.test(String(q.u)));
+      if (bad) return fail(o, "روابط اختبر نفسك لازم تكون من موقعك asckwt.com.");
+      await env.DB.prepare("UPDATE courses SET tools=? WHERE code=?").bind(JSON.stringify(readTools(JSON.stringify(b.tools))), code).run();
+    }
     return reply(o, {ok: true});
   }
   if (p === "lecture") {
