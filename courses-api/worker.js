@@ -3,9 +3,11 @@
 // المرحلة 1: كل المواد مخفية (active=0) لين تتفعّل من لوحة الإدارة، والمختبرون (tester) بس يشوفونها.
 // الإيميل: لو RESEND_API_KEY موجود يرسل، وإلا لو MAIL_MODE=test يرجّع الكود بالرد (للتجربة بس)، وإلا يفشل بأمان.
 
+import {ASK_MAX_Q, ASK_TURNS, fixAr, knowledge, planFacts, buildSystem, llm, assistantOn} from "./assist.js";
+
 const ORIGINS = ["https://www.asckwt.com", "https://asckwt.com"];
 const CODE_MIN = 10, CODE_TRIES = 5, MAX_SESSIONS = 2, SESSION_DAYS = 60;
-const START_EMAIL_HOUR = 5, START_IP_HOUR = 20, ADMIN_FAILS_HOUR = 10;
+const START_EMAIL_HOUR = 5, START_IP_HOUR = 20, ADMIN_FAILS_HOUR = 10, VERIFY_IP_HOUR = 40;
 
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -131,14 +133,19 @@ async function authStart(req, env, o, ip) {
 async function authVerify(req, env, o, ip) {
   const b = await readBody(req), email = normEmail(b.email), code = ascii(String(b.code || "")).replace(/\D/g, "");
   if (!email || code.length !== 6) return fail(o, "اكتب الكود (6 أرقام).");
-  const row = await env.DB.prepare("SELECT * FROM codes WHERE email=?").bind(email).first(), now = Date.now();
-  if (!row || row.exp < now) return fail(o, "الكود انتهى. اطلب كود جديد.", 410, {code: "expired"});
-  if (row.tries >= CODE_TRIES) return fail(o, "محاولات وايد. اطلب كود جديد.", 429, {code: "tries"});
-  if ((await sha(email + ":" + code)) !== row.h) {
-    await env.DB.prepare("UPDATE codes SET tries=tries+1 WHERE email=?").bind(email).run();
-    return fail(o, "الكود غلط.", 401, {code: "wrong"});
+  // حد لكل IP ولكل إيميل: يمنع تخمين الكود بطلبات متوازية
+  if (!(await bump(env, `vf-ip:${(await sha(ip)).slice(0, 12)}:${hour()}`, VERIFY_IP_HOUR))) return fail(o, "محاولات وايد، جرّب بعد شوي.", 429);
+  const now = Date.now();
+  // كل محاولة تنحسب بشكل ذرّي قبل المقارنة (حتى لو انرسلت 100 محاولة مرة وحدة، ما يتعدّى 5)
+  const row = await env.DB.prepare("UPDATE codes SET tries=tries+1 WHERE email=? AND exp>? AND tries<? RETURNING h,pending,tries").bind(email, now, CODE_TRIES).first();
+  if (!row) {
+    const ex = await env.DB.prepare("SELECT exp,tries FROM codes WHERE email=?").bind(email).first();
+    if (ex && ex.exp >= now && ex.tries >= CODE_TRIES) return fail(o, "محاولات وايد. اطلب كود جديد.", 429, {code: "tries"});
+    return fail(o, "الكود انتهى. اطلب كود جديد.", 410, {code: "expired"});
   }
-  await env.DB.prepare("DELETE FROM codes WHERE email=?").bind(email).run();
+  if ((await sha(email + ":" + code)) !== row.h) return fail(o, "الكود غلط.", 401, {code: "wrong"});
+  // الكود صح: نحذفه بشرط الهاش نفسه، ولو أحد سبقنا بنفس الكود ما ينقبل مرتين
+  if (!(await env.DB.prepare("DELETE FROM codes WHERE email=? AND h=?").bind(email, row.h).run()).meta.changes) return fail(o, "الكود انتهى. اطلب كود جديد.", 410, {code: "expired"});
   let u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
   if (!u) {
     if (!row.pending) return fail(o, "ما لقينا حساب بهالإيميل.", 404);
@@ -162,13 +169,20 @@ async function courseList(env, o, user, admin) {
   const subs = new Map(user ? (await env.DB.prepare("SELECT course,p_mid,p_final FROM subs WHERE uid=? AND ends>?").bind(user.id, Date.now()).all()).results.map(r => [r.course, r]) : []);
   return reply(o, {courses: rows.map(c => ({...pubCourse(c), subscribed: subs.has(c.code) && (owns(subs.get(c.code), "mid") || owns(subs.get(c.code), "final")), owned: {mid: owns(subs.get(c.code), "mid"), final: owns(subs.get(c.code), "final")}}))});
 }
+// معلومات المساعد للصفحة: null لو مطفّى للمادة أو ما فيه نموذج. mode: sub (مشترك) أو pre (زائر يسأل عن الاشتراك)
+async function assistFor(env, user, admin, c) {
+  if (!(readTools(c.tools).ai && assistantOn(env))) return null;
+  const sub = user && !admin ? await activeSub(env, user.id, c.code) : null;
+  const isSub = !!(admin || (user && user.tester) || owns(sub, "mid") || owns(sub, "final"));
+  return {mode: isSub ? "sub" : "pre", day: isSub ? ASK_DAY_SUB : ASK_DAY_PRE};
+}
 async function courseOne(env, o, user, admin, code) {
   const c = await visible(env, user, admin, code);
   if (!c) return fail(o, "المادة مو موجودة.", 404);
   const lec = (await env.DB.prepare("SELECT id,n,title,minutes,free,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
   const sub = user ? await activeSub(env, user.id, code) : null, owned = {mid: owns(sub, "mid"), final: owns(sub, "final")};
   const prog = new Map(user ? (await env.DB.prepare("SELECT lecture_id,pos,dur FROM progress WHERE uid=? AND lecture_id IN (SELECT id FROM lectures WHERE course=?)").bind(user.id, code).all()).results.map(r => [r.lecture_id, pctOf(r)]) : []);
-  return reply(o, {course: pubCourse(c), tools: (owned.mid || owned.final || admin) ? toolsFor(c) : null, donePct: DONE_PCT, pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
+  return reply(o, {course: pubCourse(c), tools: (owned.mid || owned.final || admin) ? toolsFor(c) : null, assist: await assistFor(env, user, admin, c), donePct: DONE_PCT, pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
     lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, pct: prog.get(l.id) || 0, locked: !l.free && !owns(sub, l.part)}))});
 }
 // ---------------------------------------------------------------- الفيديو والملفات
@@ -290,7 +304,7 @@ async function lectureOne(env, o, user, admin, id, ip, vid = 0) {
   const pos = uid && !ev.extra ? (await env.DB.prepare("SELECT pos FROM progress WHERE uid=? AND lecture_id=?").bind(uid, l.id).first())?.pos || 0 : 0;
   const marks = uid && !ev.extra ? (await env.DB.prepare("SELECT id,t,note FROM marks WHERE uid=? AND lecture_id=? ORDER BY t,id").bind(uid, l.id).all()).results : [];
   return reply(o, {lecture: {id: l.id, n: l.n, course: l.course, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part},
-    video: {...video, chapters: ev.extra ? [] : chaptersOf(l), pos, marks}, videos: vlist, cur: ev.extra ? vid : 0, extra: ev.extra, files, filesReady: !!env.FILES});
+    video: {...video, chapters: ev.extra ? [] : chaptersOf(l), pos, marks}, videos: vlist, cur: ev.extra ? vid : 0, extra: ev.extra, files, filesReady: !!env.FILES, assist: await assistFor(env, user, admin, await env.DB.prepare("SELECT * FROM courses WHERE code=?").bind(l.course).first())});
 }
 async function videoRefresh(env, o, user, admin, id, ip, vid = 0) {
   const g = await lectureGate(env, o, user, admin, id);
@@ -331,6 +345,7 @@ async function markAdd(req, env, o, user, admin) {
   if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
   const b = await readBody(req, 2000), g = await lectureGate(env, o, user, admin, parseInt(b.id) || 0);
   if (g.err) return g.err;
+  if (!(await bump(env, `mk:${user.id}:${hour()}`, 120))) return fail(o, "طلبات وايد، جرّب بعد شوي.", 429);
   const t = Math.floor(Number(b.t)), note = clean(b.note, 60);
   if (!(t >= 0 && t <= 86400)) return fail(o, "الوقت غلط.");
   if ((await env.DB.prepare("SELECT COUNT(*) n FROM marks WHERE uid=? AND lecture_id=?").bind(user.id, g.l.id).first()).n >= 40) return fail(o, "وصلت الحد الأقصى للعلامات (40) بهالمحاضرة. احذف علامة قديمة.", 400, {code: "marks"});
@@ -368,6 +383,52 @@ async function fileGet(env, o, user, admin, id) {
   return new Response(body, {headers: {"Content-Type": MIME[f.kind] || "application/octet-stream", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(f.name + (/\.[a-z0-9]{2,5}$/i.test(f.name) ? "" : "." + f.kind))}`, "X-Robots-Tag": "noindex", ...(o ? cors(o) : {"Cache-Control": "no-store"})}});
 }
 
+
+
+// ---------------------------------------------------------------- مساعد الطالب
+const ASK_DAY_SUB = 40, ASK_DAY_PRE = 10, ASK_MIN = 6;
+const kuwaitDay = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+async function askAssistant(req, env, o, user, admin) {
+  if (!user) return fail(o, "سجّل دخول أول عشان تسأل المساعد.", 401, {code: "login"});
+  if (!assistantOn(env)) return fail(o, "المساعد مو مفعّل للحين.", 503);
+  const b = await readBody(req, 12000), code = String(b.course || "").toUpperCase();
+  const c = await visible(env, user, admin, code);
+  if (!c) return fail(o, "المادة مو موجودة.", 404);
+  if (!readTools(c.tools).ai) return fail(o, "المساعد مو مفعّل لهالمادة.", 403);
+  const q = longText(b.q, ASK_MAX_Q);
+  if (q.length < 2) return fail(o, "اكتب سؤالك.");
+  // السجل السابق: ندخله بس إذا مرتب (طالب، مساعد، ...) وبأحجام معقولة
+  let hist = Array.isArray(b.history) ? b.history.slice(-ASK_TURNS) : [];
+  hist = hist.map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: longText(m && m.content, ASK_MAX_Q * 2)})).filter(m => m.content);
+  while (hist.length && hist[0].role !== "user") hist.shift();
+  hist = hist.filter((m, i) => m.role === (i % 2 ? "assistant" : "user"));
+  if (hist.length && hist.at(-1).role === "user") hist.pop();
+  const sub = admin ? null : await activeSub(env, user.id, code);
+  const isSub = !!(admin || user.tester || owns(sub, "mid") || owns(sub, "final"));
+  const cap = isSub ? ASK_DAY_SUB : ASK_DAY_PRE;
+  if (!(await bump(env, `askm:${user.id}:${Math.floor(Date.now() / 60000)}`, ASK_MIN))) return fail(o, "أسئلة وايد ورا بعض، انتظر دقيقة وجرّب.", 429);
+  const used = await env.DB.prepare("INSERT INTO counters(k,n,ts) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n").bind(`ask:${user.id}:${kuwaitDay()}`, Date.now()).first();
+  if (used.n > cap) return fail(o, isSub ? "وصلت الحد اليومي للأسئلة، يرجع لك باجر 🙏" : "وصلت الحد اليومي لأسئلة الاشتراك. اشترك وتفتح لك أسئلة أكثر 🙏", 429, {code: "cap"});
+  const lectures = (await env.DB.prepare("SELECT id,n,title,free,chapters,files_note FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
+  const cl = lectures.find(l => l.id === (parseInt(b.lecture) || 0));
+  const cur = cl && (isSub || cl.free) ? {n: cl.n, title: cl.title, chapters: chaptersOf(cl).map(x => x.title).join(" ، "), note: cl.files_note} : null;
+  const {kb, slides} = isSub ? await knowledge(env, code, [q, hist.at(-1)?.content || "", cur ? cur.title : ""].join(" ")) : {kb: "", slides: ""};
+  const system = buildSystem({mode: isSub ? "sub" : "pre", course: c, lectures, cur, plan: planFacts(c, lectures), kb, slides, student: user.first,
+    today: new Date().toLocaleDateString("ar-KW-u-nu-latn", {timeZone: "Asia/Kuwait", weekday: "long", year: "numeric", month: "long", day: "numeric"})});
+  let text;
+  try { text = fixAr(await llm(env, system, [...hist, {role: "user", content: q}])); }
+  catch (e) { console.error("ask", e && e.message || e); return fail(o, "المساعد مشغول الحين، جرّب بعد شوي.", 503); }
+  if (!text) return fail(o, "ما قدرت أجاوب، جرّب تعيد صياغة سؤالك.", 502);
+  text = text.slice(0, 6000);
+  const r = await env.DB.prepare("INSERT INTO ask_log(ts,uid,course,lecture_id,mode,q,a) VALUES(?,?,?,?,?,?,?)").bind(Date.now(), user.id, code, cl ? cl.id : 0, isSub ? "sub" : "pre", q.slice(0, 600), text.slice(0, 3000)).run();
+  return reply(o, {answer: text, id: r.meta.last_row_id, left: Math.max(0, cap - used.n)});
+}
+async function askFeedback(req, env, o, user) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const b = await readBody(req, 300), v = b.v === 1 ? 1 : b.v === -1 ? -1 : 0;
+  await env.DB.prepare("UPDATE ask_log SET fb=? WHERE id=? AND uid=?").bind(v, parseInt(b.id) || 0, user.id).run();
+  return reply(o, {ok: true});
+}
 
 // ---------------------------------------------------------------- الدفع (MyFatoorah)
 // MYFATOORAH_TOKEN سر يحطه صاحب الموقع بنفسه. MYFATOORAH_API_URL ما نحطه = سيرفر التجربة (apitest) ولا أحد يدفع فلوس حقيقية.
@@ -584,6 +645,12 @@ async function admin(req, env, o, url) {
     const rows = (await env.DB.prepare(`SELECT t.*,u.first,u.last,u.email,u.phone FROM tickets t JOIN users u ON u.id=t.uid ${st ? "WHERE t.status=?" : ""} ORDER BY CASE t.status WHEN 'new' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, t.created DESC LIMIT 200`).bind(...(st ? [st] : [])).all()).results;
     const cnt = Object.fromEntries((await env.DB.prepare("SELECT status,COUNT(*) n FROM tickets GROUP BY status").all()).results.map(r => [r.status, r.n]));
     return reply(o, {kinds: TICKET_KINDS, counts: {new: cnt.new || 0, open: cnt.open || 0, closed: cnt.closed || 0}, tickets: rows.map(t => ({id: t.id, kind: t.kind, course: t.course, subject: t.subject, message: t.body, status: t.status, reply: t.reply, replied: t.replied, created: t.created, name: t.first + " " + t.last, email: t.email, phone: t.phone}))});
+  }
+  if (req.method === "GET" && p === "asks") {
+    const code = String(url.searchParams.get("course") || "").toUpperCase(), fb = url.searchParams.get("fb") === "bad" ? " AND a.fb=-1" : "";
+    const rows = (await env.DB.prepare(`SELECT a.id,a.ts,a.course,a.lecture_id,a.mode,a.q,a.a,a.fb,u.first,u.last,u.email FROM ask_log a JOIN users u ON u.id=a.uid WHERE (?1='' OR a.course=?1)${fb} ORDER BY a.id DESC LIMIT 200`).bind(code).all()).results;
+    const st = await env.DB.prepare("SELECT COUNT(*) n, SUM(fb=-1) bad, SUM(fb=1) good, COUNT(DISTINCT uid) users FROM ask_log WHERE (?1='' OR course=?1)").bind(code).first();
+    return reply(o, {total: st.n || 0, bad: st.bad || 0, good: st.good || 0, users: st.users || 0, asks: rows.map(r => ({id: r.id, ts: r.ts, course: r.course, mode: r.mode, q: r.q, a: r.a, fb: r.fb, name: r.first + " " + r.last, email: r.email, lecture: r.lecture_id}))});
   }
   if (req.method === "GET" && p === "users") {
     const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
@@ -831,6 +898,8 @@ async function handle(req, env, ctx) {
       if (req.method === "POST" && p === "mark") return await markAdd(req, env, o, user, isAdm);
       if (req.method === "POST" && p === "ticket") return await ticketAdd(req, env, o, user);
       if (req.method === "GET" && p === "tickets") return await ticketsMine(env, o, user);
+      if (req.method === "POST" && p === "ask") return await askAssistant(req, env, o, user, isAdm);
+      if (req.method === "POST" && p === "ask-feedback") return await askFeedback(req, env, o, user);
       if (req.method === "POST" && p === "mark-delete") return await markDelete(req, env, o, user);
       if (req.method === "GET" && p === "file") return await fileGet(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0);
       return fail(o, "غير موجود.", 404);

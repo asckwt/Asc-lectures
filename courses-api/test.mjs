@@ -439,6 +439,74 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     ok((await call("/api/admin/progress?course=BUC112")).s === 401, "progress needs admin key");
     ok((await call("/api/admin/progress?course=NOPE", {admin: ADMIN})).j.students.length === 0, "progress for unknown course is empty");
   }
+  // مساعد الطالب + أمان الدخول
+  {
+    const mk = async (email, parts) => { const id = sql.prepare("INSERT INTO users(email,first,last,phone,created) VALUES(?,?,?,?,?)").run(email, "سالم", "الراشد", "55599911", Date.now()).lastInsertRowid;
+      if (parts) sql.prepare("INSERT INTO subs(uid,course,starts,ends,created,p_mid,p_final) VALUES(?,?,?,?,?,?,?)").run(id, "BUC112", Date.now(), Date.now() + 864e5, Date.now(), 1, 0);
+      const tk = "cd".repeat(22) + String(id).padStart(4, "0"); sql.prepare("INSERT INTO sessions(th,uid,created,last_seen) VALUES(?,?,?,?)").run(h(tk), id, Date.now(), Date.now()); return {id, tok: tk}; };
+    const setTools = tools => call("/api/admin/course", {method: "POST", admin: ADMIN, body: {code: "BUC112", title: "Business Communication 2", price: "10", priceMid: "6", priceFinal: "6", active: true, sort: 1, accessUntil: "2027-02-01", tools}});
+    const subU = await mk("as-sub@test.com", true), preU = await mk("as-pre@test.com", false);
+    const ask = (u, q, extra = {}) => call("/api/ask", {method: "POST", token: u && u.tok, body: {course: "BUC112", q, ...extra}, ipaddr: "9.9.9." + (u ? u.id : 1)});
+    ok((await setTools({rooms: false, ai: true, quizzes: []})).s === 200, "enable assistant flag");
+    ok((await ask(null, "سؤال")).s === 401, "assistant needs login");
+    ok((await ask(subU, "شنو الاتصال؟")).s === 503, "assistant off when no model bound");
+    ok((await call("/api/course?c=BUC112", {token: subU.tok})).j.assist === null, "no assist info when model missing");
+    const prompts = []; let nextAnswer = "الاتصال هو تبادل المعلومات.";
+    env.AI = {run: async (m, input) => { prompts.push({m, input}); return {choices: [{message: {content: nextAnswer}}]}; }};
+    const keepF = globalThis.fetch;
+    globalThis.fetch = async u => String(u).endsWith("ai/kb/BUC112.md") ? new Response("SECRET_KB_TEXT مواعيد المادة") : new Response("", {status: 404});
+    ok((await call("/api/course?c=BUC112", {token: subU.tok})).j.assist.mode === "sub" && (await call("/api/course?c=BUC112", {token: preU.tok})).j.assist.mode === "pre", "assist mode per student");
+    let a = await ask(subU, "اشرح لي ما هو الاتصال؟", {lecture: 1});
+    ok(a.s === 200 && a.j.answer === "الاتصال هو تبادل المعلومات." && a.j.left === 39 && a.j.id > 0, "subscriber gets answer");
+    const sys = prompts.at(-1).input.messages[0].content;
+    ok(prompts.at(-1).input.messages[0].role === "system" && sys.includes("SECRET_KB_TEXT") && sys.includes("المحاضرة الأولى") && sys.includes("سالم"), "subscriber prompt has course knowledge, lecture and name");
+    a = await ask(preU, "كم سعر الاشتراك؟");
+    ok(a.s === 200 && !prompts.at(-1).input.messages[0].content.includes("SECRET_KB_TEXT") && prompts.at(-1).input.messages[0].content.includes("الميدتيرم: 6 د.ك"), "visitor gets prices only, no course knowledge");
+    ok(prompts.at(-1).input.messages[0].content.includes("وضع الزائر") && !prompts.at(-1).input.messages[0].content.includes("وضع الطالب المشترك"), "visitor mode prompt");
+    // لهجة + إزالة التفكير
+    nextAnswer = "<think>تحليل داخلي</think>وش رايك كذا زين"; a = await ask(subU, "سؤال لهجة");
+    ok(a.j.answer === "شنو رايك جذي زين" && !a.j.answer.includes("think"), "dialect fix and reasoning stripped");
+    nextAnswer = "ok";
+    // السجل: لازم يتبدّل طالب/مساعد، ويُقصّ
+    await ask(subU, "سؤال بسجل", {history: [{role: "assistant", content: "x"}, {role: "user", content: "سؤال قديم"}, {role: "assistant", content: "جواب قديم"}, {role: "user", content: "معلّق"}]});
+    const msgs = prompts.at(-1).input.messages.slice(1);
+    ok(msgs.length === 3 && msgs.map(m => m.role).join() === "user,assistant,user" && msgs[0].content === "سؤال قديم" && msgs.at(-1).content === "سؤال بسجل", "history normalised");
+    ok((await ask(subU, "x")).s === 400, "too short question rejected");
+    a = await ask(subU, "ن".repeat(5000)); ok(a.s === 200 && prompts.at(-1).input.messages.at(-1).content.length <= 1200, "question truncated");
+    // حد الدقيقة
+    let lim = 0; for (let i = 0; i < 8; i++) if ((await ask(subU, "سؤال سريع " + i)).s === 429) lim++;
+    ok(lim >= 1, "per-minute limit");
+    // الحد اليومي: الزائر 10
+    const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+    sql.prepare("INSERT OR REPLACE INTO counters(k,n,ts) VALUES(?,?,?)").run(`ask:${preU.id}:${day}`, 10, Date.now());
+    a = await ask(preU, "سؤال زيادة"); ok(a.s === 429 && a.j.code === "cap", "daily cap for visitors");
+    // تسجيل + تقييم + لوحة الإدارة
+    const row = sql.prepare("SELECT * FROM ask_log WHERE uid=? ORDER BY id DESC LIMIT 1").get(subU.id);
+    ok(row && row.course === "BUC112" && row.mode === "sub", "ask logged");
+    ok((await call("/api/ask-feedback", {method: "POST", token: subU.tok, body: {id: row.id, v: -1}})).s === 200 && sql.prepare("SELECT fb FROM ask_log WHERE id=?").get(row.id).fb === -1, "feedback stored");
+    ok((await call("/api/ask-feedback", {method: "POST", token: preU.tok, body: {id: row.id, v: 1}})).s === 200 && sql.prepare("SELECT fb FROM ask_log WHERE id=?").get(row.id).fb === -1, "cannot rate others' answers");
+    ok((await call("/api/admin/asks?course=BUC112")).s === 401, "asks list needs admin");
+    const al = (await call("/api/admin/asks?course=BUC112", {admin: ADMIN})).j; ok(al.total >= 5 && al.bad === 1 && al.asks[0].email && al.asks.every(x => x.course === "BUC112"), "admin sees asks");
+    // المساعد مطفّى للمادة
+    ok((await setTools({rooms: false, ai: false, quizzes: []})).s === 200 && (await ask(subU, "سؤال مطفّى")).s === 403, "assistant per-course switch");
+    await setTools({rooms: false, ai: true, quizzes: []});
+    // مسار Claude لو فيه مفتاح
+    env.ANTHROPIC_API_KEY = "sk-test"; let seenReq = null;
+    globalThis.fetch = async (u, init) => { if (String(u).includes("anthropic")) { seenReq = {u: String(u), init}; return new Response(JSON.stringify({content: [{type: "text", text: "جواب من كلود"}]})); } return new Response("", {status: 404}); };
+    sql.prepare("DELETE FROM counters WHERE k LIKE 'askm:%'").run();
+    a = await ask(subU, "سؤال لكلود"); ok(a.s === 200 && a.j.answer === "جواب من كلود" && seenReq.init.headers["x-api-key"] === "sk-test" && JSON.parse(seenReq.init.body).system.includes("مساعد الطالب"), "claude path");
+    delete env.ANTHROPIC_API_KEY; delete env.AI; globalThis.fetch = keepF;
+    // أمان كود الدخول: تخمين متوازي ما يتعدى 5 محاولات
+    const sg = {email: "brute@test.com", first: "نايف", last: "العتيبي", phone: "55577711", mode: "signup"}, rs = await call("/api/auth/start", {method: "POST", body: sg}), good = rs.j.devCode;
+    const bad = c => c === good ? "999999" : c;
+    const burst = await Promise.all(Array.from({length: 30}, (_, i) => call("/api/auth/verify", {method: "POST", body: {email: sg.email, code: bad(String(100000 + i))}, ipaddr: "7.7.7." + i})));
+    ok(sql.prepare("SELECT tries FROM codes WHERE email=?").get(sg.email).tries === 5 && burst.filter(x => x.s === 401).length === 5, "parallel code guesses capped at 5");
+    ok((await call("/api/auth/verify", {method: "POST", body: {email: sg.email, code: good}, ipaddr: "7.7.7.99"})).s === 429, "correct code refused after too many tries");
+    const rs2 = await call("/api/auth/start", {method: "POST", body: sg}); ok((await call("/api/auth/verify", {method: "POST", body: {email: sg.email, code: rs2.j.devCode}, ipaddr: "7.7.7.98"})).s === 200, "new code works");
+    // حد IP للتحقق
+    let ipLim = 0; for (let i = 0; i < 45; i++) if ((await call("/api/auth/verify", {method: "POST", body: {email: "nobody@test.com", code: "123456"}, ipaddr: "6.6.6.6"})).s === 429) ipLim++;
+    ok(ipLim >= 4, "verify per-IP limit");
+  }
   // معلومات الفيديو (الاسم والحجم) للعرض في اللوحة
   {
     const keepFetch = globalThis.fetch; let seen = null; const U = "a".repeat(32);

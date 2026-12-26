@@ -23,3 +23,7 @@ bucket_name = "asc-courses-files"
 
 [stream]
 binding = "STREAM"
+
+# مساعد الطالب: Workers AI (بدون مفتاح). لو انحط سر ANTHROPIC_API_KEY يستخدم Claude بدله تلقائياً
+[ai]
+binding = "AI"
