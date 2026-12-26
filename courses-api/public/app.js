@@ -2,9 +2,10 @@
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v===true)e.setAttribute(n,"");else if(v!==false&&v!=null)e.setAttribute(n,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
 const store={get(){try{return localStorage.getItem("asc_tok")||""}catch{return""}},set(v){try{v?localStorage.setItem("asc_tok",v):localStorage.removeItem("asc_tok")}catch{}}};
 let me=null;
+const API=((document.querySelector("meta[name=asc-api]")||{}).content||"").replace(/\/$/,"");
 async function api(path,opt={}){
   const h={};if(opt.body)h["Content-Type"]="application/json";const t=store.get();if(t)h.Authorization="Bearer "+t;
-  const r=await fetch("/api/"+path,{method:opt.body?"POST":"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  const r=await fetch(API+"/api/"+path,{method:opt.body?"POST":"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
   const j=await r.json().catch(()=>({error:"صار خطأ، جرّب بعد شوي."}));
   if(!r.ok){const e=new Error(j.error||"صار خطأ");e.status=r.status;e.code=j.code;e.course=j.course;throw e}
   return j;
@@ -78,7 +79,7 @@ const ico=(k)=>{const s=document.createElement("span");s.innerHTML=ICON[k];retur
 const ACC=["#F2C94C","#4FD1C0","#D9579F"];
 const fdate=s=>{const t=kwDate(s);if(!t)return"";const d=new Date(t);return d.toLocaleDateString("ar-KW",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Kuwait"})+(/\d{2}:\d{2}/.test(String(s))?" · "+d.toLocaleTimeString("ar-KW",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuwait"}):"")};
 const specOf=c=>(c.spec||"").trim()||"مواد أخرى";
-const SITE="https://www.asckwt.com";
+const SITE=(document.querySelector("meta[name=asc-site]")||{}).content||"https://www.asckwt.com";
 async function home(){
   show($("p",{class:"hint"},"لحظة…"));
   let r;try{r=await api("courses")}catch(e){return show($("div",{class:"card"},e.message))}
@@ -420,7 +421,7 @@ async function lecture(id,vid){
         b.disabled=true;
         try{
           const h={},t=store.get();if(t)h.Authorization="Bearer "+t;
-          const res=await fetch("/api/file?id="+f.id,{headers:h});
+          const res=await fetch(API+"/api/file?id="+f.id,{headers:h});
           if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||"ما قدرنا ننزّل الملف.")}
           const blob=await res.blob(),u=URL.createObjectURL(blob),a=document.createElement("a");
           a.href=u;a.download="ASC-"+l.course+"-L"+l.n+"-"+f.id+"."+f.kind;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);

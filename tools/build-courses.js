@@ -121,12 +121,13 @@ ${c.chat ? `<section><h2>قروب المادة</h2><div class="item"><b>قروب
 <section class="cta">
   <h2 style="margin:0">تبي تكمّل <bdi dir="ltr">${c.code}</bdi> معانا؟</h2>
   <p>شرح مبسّط للمقرر كامل، قروب خاص للمشتركين، ملخصات ونماذج محلولة ومراجعة قبل الاختبار.</p>
-  <div class="row">${wa ? `<a class="btn w" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">سجّل عن طريق الواتساب</a>` : ""}<a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي</a><a class="btn o" href="../../#calendar">مواعيد الاختبارات</a><a class="btn o" href="../../#gpa">حاسبة المعدل</a></div>
+  <div class="row"><a class="btn y subs-only" href="../../learn/#/c/${c.code}" style="display:none">اشترك بالمادة</a><a class="btn o subs-only" href="../../learn/#/login" style="display:none">دخول / حسابي</a>${wa ? `<a class="btn w" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">سجّل عن طريق الواتساب</a>` : ""}<a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي</a><a class="btn o" href="../../#calendar">مواعيد الاختبارات</a><a class="btn o" href="../../#gpa">حاسبة المعدل</a></div>
 </section>
 </main>
 <footer><div class="wrap">الطالب الأكاديمي · <a href="../../">asckwt.com</a> · <a href="../../privacy/">الخصوصية</a></div></footer>
 ${ai ? `<script src="../../ai/chat.js" data-endpoint="${esc(ai.endpoint)}" data-course="${c.code}" data-name="${esc(name)}" data-daily="${+ai.daily || 15}"${c.exams ? ` data-exams="${esc(JSON.stringify(c.exams.items.map(e => [e.file, `${EXT[e.type]} · ${SEM[e.sem]} ${e.year}${e.ver ? ` (${e.ver})` : ""}`])))}"` : ""} defer></script>
-` : ""}<script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("../../sw.js",{scope:"../../"});</script>
+` : ""}<script>fetch("https://asc-courses.m7mdaltalab.workers.dev/api/courses").then(function(r){return r.json()}).then(function(d){if((d.courses||[]).some(function(x){return x.code==="${c.code}"}))document.querySelectorAll(".subs-only").forEach(function(e){e.style.display=""})}).catch(function(){});</script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("../../sw.js",{scope:"../../"});</script>
 </body></html>
 `;
 }

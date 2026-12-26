@@ -6,6 +6,7 @@
 import {ASK_MAX_Q, ASK_TURNS, fixAr, knowledge, planFacts, buildSystem, llm, assistantOn} from "./assist.js";
 
 const ORIGINS = ["https://www.asckwt.com", "https://asckwt.com"];
+const landing = (env, origin) => (env.SITE_LANDING ? String(env.SITE_LANDING).replace(/\/?$/, "/") : origin + "/"); // وين يرجع الطالب بعد الدفع: صفحة الاشتراكات بموقعنا (asckwt.com/learn/) أو صفحة المحرّك نفسها
 const CODE_MIN = 10, CODE_TRIES = 5, MAX_SESSIONS = 2, SESSION_DAYS = 60;
 const START_EMAIL_HOUR = 5, START_IP_HOUR = 20, ADMIN_FAILS_HOUR = 10, VERIFY_IP_HOUR = 40;
 
@@ -527,7 +528,7 @@ async function payStart(req, env, o, user, ip, origin) {
     await env.DB.prepare("UPDATE orders SET status='active' WHERE id=?").bind(oid).run();
     await activateOrder(env, oid, user.id, "code", q.code);
     await env.DB.prepare("UPDATE orders SET status='done' WHERE id=?").bind(oid).run();
-    return reply(o, {free: true, url: `${origin}/?pay=ok${back}`});
+    return reply(o, {free: true, url: `${landing(env, origin)}?pay=ok${back}`});
   }
   for (const p of q.plan) await env.DB.prepare("INSERT INTO installments(order_id,seq,amount_fils,due_at) VALUES(?,?,?,?)").bind(oid, p.seq, p.amount, p.dueAt).run();
   const inst = await env.DB.prepare("SELECT * FROM installments WHERE order_id=? AND seq=1").bind(oid).first();
@@ -563,7 +564,7 @@ async function activateOrder(env, orderId, uid, src, ref) {
 // المتصفح يرجع هنا من ماي فاتورة. ما نثق بأي شي بالرابط إلا رقم العملية، ونتحقق منها من ماي فاتورة مباشرة.
 async function payReturn(env, url) {
   const pid = clean(url.searchParams.get("paymentId") || url.searchParams.get("Id"), 60);
-  const go = (to, ok) => new Response(null, {status: 302, headers: {"Location": `${url.origin}/?pay=${ok ? "ok" : "failed"}${to || ""}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  const go = (to, ok) => new Response(null, {status: 302, headers: {"Location": `${landing(env, url.origin)}?pay=${ok ? "ok" : "failed"}${to || ""}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
   if (!pid || !env.MYFATOORAH_TOKEN) return go("", false);
   let d;
   try { d = await mf(env, "/v2/GetPaymentStatus", {Key: pid, KeyType: "PaymentId"}); } catch { return go("", false); }

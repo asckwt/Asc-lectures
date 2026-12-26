@@ -15,6 +15,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const local = url.origin === location.origin, fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!local && !fonts) return;
+  if (local && url.pathname.startsWith("/learn/")) return; // صفحة الاشتراكات (حسابات ودفع) ما تنحفظ بالكاش أبداً
   // الصفحات و plans.js: من النت أول
   if (req.mode === "navigate" || (local && /\.(html|js|css|webmanifest|ics|xml)$/.test(url.pathname))) {
     // no-cache: يتأكد من السيرفر كل مرة (304 إذا ما تغير) عشان التحديثات توصل فوراً بدل ما تنتظر كاش المتصفح 10 دقايق

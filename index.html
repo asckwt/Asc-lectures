@@ -263,7 +263,7 @@ main .wrap{display:grid;grid-template-columns:1fr;gap:40px;padding-block:36px 56
       <input id="q" type="search" placeholder="🔍 دوّر على مادتك… مثلاً MGT112 أو محاسبة" autocomplete="off" dir="auto">
       <ul class="hits" id="hits" aria-live="polite"></ul>
     </div>
-    <div class="cta"><a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي ←</a><a class="btn o" href="#subscribe">الاشتراك في الكورسات</a><a class="btn o" href="#home">تصفّح الأقسام</a></div>
+    <div class="cta"><a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي ←</a><a class="btn o subs-only" href="learn/" style="display:none">دخول / حسابي</a><a class="btn o" href="#subscribe">الاشتراك في الكورسات</a><a class="btn o" href="#home">تصفّح الأقسام</a></div>
   </div>
   <svg class="bigmark" viewBox="0 0 160 180" aria-hidden="true"><g transform="translate(10 10)"><path d="M21.12 44.54A9.08 9.08 0 0 0 4.20 49.12L4.20 110.88A9.08 9.08 0 0 0 21.12 115.46L40.48 82.27A4.50 4.50 0 0 0 40.48 77.73Z" fill="#4FD1C0"/><path d="M28.42 40.39A8.99 8.99 0 0 1 40.65 28.06L98.03 60.85A8.00 8.00 0 0 1 94.06 75.80L51.66 75.80A4.50 4.50 0 0 1 47.78 73.57Z" fill="#F2C94C"/><path d="M28.42 119.61A8.99 8.99 0 0 0 40.65 131.94L98.03 99.15A8.00 8.00 0 0 0 94.06 84.20L51.66 84.20A4.50 4.50 0 0 0 47.78 86.43Z" fill="#D9579F"/></g></svg>
 </header>
@@ -477,7 +477,7 @@ main .wrap{display:grid;grid-template-columns:1fr;gap:40px;padding-block:36px 56
         <p style="margin:0 0 10px;font-weight:600">للتسجيل والاشتراك تواصل معانا واتساب مباشرة:</p>
         <div class="contacts" id="contacts"></div>
         <p style="margin:16px 0 10px;font-weight:600">أو سجّل واشترك مباشرة من منصتنا:</p>
-        <a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي ←</a>
+        <a class="btn y subs-only" href="learn/" style="display:none">اشترك وادخل لموادك ←</a> <a class="btn y" href="https://app.academic-student.com" target="_blank" rel="noopener">منصة الطالب الأكاديمي ←</a>
       </div>
       <div id="followbox" hidden>
         <p style="margin:0 0 10px;font-weight:600">تابعنا عشان يوصلك كل جديد:</p>
@@ -2467,5 +2467,6 @@ if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
 }
 </script>
 <script src="plans.js"></script>
+<script>fetch("https://asc-courses.m7mdaltalab.workers.dev/api/courses").then(function(r){return r.json()}).then(function(d){if((d.courses||[]).length)document.querySelectorAll(".subs-only").forEach(function(e){e.style.display=""})}).catch(function(){});</script>
 
 </body></html>
