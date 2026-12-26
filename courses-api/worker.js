@@ -182,7 +182,7 @@ async function courseOne(env, o, user, admin, code) {
   const lec = (await env.DB.prepare("SELECT id,n,title,minutes,free,files_note,part FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
   const sub = user ? await activeSub(env, user.id, code) : null, owned = {mid: owns(sub, "mid"), final: owns(sub, "final")};
   const prog = new Map(user ? (await env.DB.prepare("SELECT lecture_id,pos,dur FROM progress WHERE uid=? AND lecture_id IN (SELECT id FROM lectures WHERE course=?)").bind(user.id, code).all()).results.map(r => [r.lecture_id, pctOf(r)]) : []);
-  return reply(o, {course: pubCourse(c), tools: (owned.mid || owned.final || admin) ? toolsFor(c) : null, assist: await assistFor(env, user, admin, c), donePct: DONE_PCT, pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
+  return reply(o, {course: pubCourse(c), tools: (owned.mid || owned.final || admin) ? toolsFor(c) : null, assist: await assistFor(env, user, admin, c), news: (owned.mid || owned.final || admin) ? await newsFor(env, [code], 5) : [], donePct: DONE_PCT, pay: {...payInfo(env), inst: await instCfg(env)}, subscribed: owned.mid || owned.final, owned, subEnds: sub ? sub.ends : 0,
     lectures: lec.map(l => ({id: l.id, n: l.n, title: l.title, minutes: l.minutes, free: !!l.free, filesNote: l.files_note, part: l.part, pct: prog.get(l.id) || 0, locked: !l.free && !owns(sub, l.part)}))});
 }
 // ---------------------------------------------------------------- الفيديو والملفات
@@ -295,6 +295,10 @@ async function lectureOne(env, o, user, admin, id, ip, vid = 0) {
   if (g.err) return g.err;
   const l = g.l, cfg = await mediaCfg(env), uid = user ? user.id : 0;
   if (user) await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), user.id).run();
+  if (user && !admin) { // شبكات (IP مشفّر) كل طالب بآخر أيام: يساعدنا نكتشف مشاركة الحساب
+    await env.DB.prepare("INSERT OR IGNORE INTO seen(uid,ip,day) VALUES(?,?,?)").bind(user.id, (await sha(ip)).slice(0, 12), kuwaitDay()).run();
+    if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM seen WHERE day<?").bind(new Date(Date.now() - 14 * DAY).toISOString().slice(0, 10)).run();
+  }
   const ev = await extraVideo(env, l, vid);
   if (!ev) return fail(o, "الفيديو مو موجود.", 404);
   const video = await videoInfo(env, user, l, ip, cfg, ev.ref);
@@ -385,6 +389,13 @@ async function fileGet(env, o, user, admin, id) {
 
 
 
+// ---------------------------------------------------------------- إعلانات المواد
+const newsOut = r => ({id: r.id, course: r.course, title: r.title, body: r.body, pinned: !!r.pinned, at: r.created});
+async function newsFor(env, courses, limit = 6) { // إعلانات عامة (course='') + إعلانات المواد المذكورة
+  const codes = [...new Set(courses)].filter(c => /^[A-Z0-9-]{2,12}$/.test(c)), ph = ["''", ...codes.map(() => "?")].join(",");
+  return (await env.DB.prepare(`SELECT * FROM announcements WHERE course IN (${ph}) ORDER BY pinned DESC, created DESC LIMIT ?`).bind(...codes, limit).all()).results.map(newsOut);
+}
+
 // ---------------------------------------------------------------- مساعد الطالب
 const ASK_DAY_SUB = 40, ASK_DAY_PRE = 10, ASK_MIN = 6;
 const kuwaitDay = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
@@ -411,7 +422,9 @@ async function askAssistant(req, env, o, user, admin) {
   if (used.n > cap) return fail(o, isSub ? "وصلت الحد اليومي للأسئلة، يرجع لك باجر 🙏" : "وصلت الحد اليومي لأسئلة الاشتراك. اشترك وتفتح لك أسئلة أكثر 🙏", 429, {code: "cap"});
   const lectures = (await env.DB.prepare("SELECT id,n,title,free,chapters,files_note FROM lectures WHERE course=? ORDER BY n").bind(code).all()).results;
   const cl = lectures.find(l => l.id === (parseInt(b.lecture) || 0));
-  const cur = cl && (isSub || cl.free) ? {n: cl.n, title: cl.title, chapters: chaptersOf(cl).map(x => x.title).join(" ، "), note: cl.files_note} : null;
+  const at = Math.max(0, Math.min(86400, Math.floor(Number(b.t)) || 0)), chs = cl ? chaptersOf(cl) : [], here = chs.filter(x => x.t <= at).pop();
+  const mmss = x => Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0");
+  const cur = cl && (isSub || cl.free) ? {n: cl.n, title: cl.title, chapters: chs.map(x => x.title).join(" ، "), note: cl.files_note, at: at > 0 ? mmss(at) : "", chapter: here ? here.title : ""} : null;
   const {kb, slides} = isSub ? await knowledge(env, code, [q, hist.at(-1)?.content || "", cur ? cur.title : ""].join(" ")) : {kb: "", slides: ""};
   const system = buildSystem({mode: isSub ? "sub" : "pre", course: c, lectures, cur, plan: planFacts(c, lectures), kb, slides, student: user.first,
     today: new Date().toLocaleDateString("ar-KW-u-nu-latn", {timeZone: "Asia/Kuwait", weekday: "long", year: "numeric", month: "long", day: "numeric"})});
@@ -584,7 +597,7 @@ async function payReturn(env, url) {
 async function myStuff(env, o, user) {
   if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
   const now = Date.now();
-  const subs = (await env.DB.prepare("SELECT s.course,s.ends,s.p_mid,s.p_final,c.title FROM subs s JOIN courses c ON c.code=s.course WHERE s.uid=? AND s.ends>? ORDER BY s.course").bind(user.id, now).all()).results;
+  const subs = (await env.DB.prepare("SELECT s.course,s.ends,s.p_mid,s.p_final,c.title,c.final_at FROM subs s JOIN courses c ON c.code=s.course WHERE s.uid=? AND s.ends>? ORDER BY s.course").bind(user.id, now).all()).results;
   const orders = (await env.DB.prepare("SELECT * FROM orders WHERE uid=? AND status IN ('active','done') ORDER BY id DESC LIMIT 20").bind(user.id).all()).results;
   const out = [];
   for (const r of orders) {
@@ -592,7 +605,18 @@ async function myStuff(env, o, user) {
     const inst = (await env.DB.prepare("SELECT id,seq,amount_fils,due_at,status,paid_at FROM installments WHERE order_id=? ORDER BY seq").bind(r.id).all()).results;
     out.push({id: r.id, created: r.created, status: r.status, total: r.total_fils, discountCode: r.discount_code, items, installments: inst.map(i => ({id: i.id, seq: i.seq, amount: i.amount_fils, dueAt: i.due_at, status: i.status, paidAt: i.paid_at, overdue: i.status === "due" && i.due_at < now}))});
   }
-  return reply(o, {subs: subs.map(s => ({course: s.course, title: s.title, ends: s.ends, mid: !!s.p_mid, final: !!s.p_final})), orders: out, pay: payInfo(env)});
+  const subsOut = [];
+  for (const s of subs) {
+    const lec = (await env.DB.prepare("SELECT id,n,title,free,part FROM lectures WHERE course=? AND video_ref<>'' ORDER BY n").bind(s.course).all()).results.filter(l => l.free || owns(s, l.part));
+    const pr = new Map((await env.DB.prepare("SELECT lecture_id,pos,dur,updated FROM progress WHERE uid=? AND lecture_id IN (SELECT id FROM lectures WHERE course=?)").bind(user.id, s.course).all()).results.map(r => [r.lecture_id, r]));
+    const done = lec.filter(l => pctOf(pr.get(l.id)) >= DONE_PCT).length;
+    const lastRow = lec.map(l => pr.get(l.id)).filter(Boolean).sort((a, b) => b.updated - a.updated)[0];
+    const lastL = lastRow && lec.find(l => l.id === lastRow.lecture_id);
+    // كمّل: آخر محاضرة شافها إذا ما كمّلها، وإلا أول محاضرة ما كمّلها
+    const next = lastL && pctOf(lastRow) < DONE_PCT ? lastL : lec.find(l => pctOf(pr.get(l.id)) < DONE_PCT);
+    subsOut.push({course: s.course, title: s.title, ends: s.ends, mid: !!s.p_mid, final: !!s.p_final, total: lec.length, done, next: next ? {id: next.id, n: next.n, title: next.title, pct: pctOf(pr.get(next.id))} : null, finalAt: s.final_at || ""});
+  }
+  return reply(o, {subs: subsOut, news: await newsFor(env, subs.map(s => s.course), 6), orders: out, pay: payInfo(env)});
 }
 
 // ---------------------------------------------------------------- الإدارة
@@ -628,13 +652,15 @@ async function admin(req, env, o, url) {
     const users = uids.length ? (await env.DB.prepare(`SELECT id,first,last,email,phone,tester,last_seen FROM users WHERE id IN (${uids.join(",")})`).all()).results : [];
     const sm = new Map(subs.map(x => [x.uid, x])), pm = new Map();
     prog.forEach(r => { if (!pm.has(r.uid)) pm.set(r.uid, {}); pm.get(r.uid)[r.lecture_id] = {pct: pctOf(r), updated: r.updated}; });
+    const since = new Date(Date.now() - 3 * DAY).toISOString().slice(0, 10);
+    const nets = new Map((await env.DB.prepare("SELECT uid,COUNT(DISTINCT ip) n FROM seen WHERE day>=? GROUP BY uid").bind(since).all()).results.map(r => [r.uid, r.n]));
     const students = users.filter(u => withTest || !u.tester).map(u => {
       const sub = sm.get(u.id) || null, pr = pm.get(u.id) || {};
       const elig = lec.filter(l => l.video_ref && (l.free || owns(sub, l.part)));
       const pcts = elig.map(l => (pr[l.id] || {}).pct || 0);
       return {uid: u.id, name: u.first + " " + u.last, email: u.email, phone: u.phone, tester: !!u.tester, sub: sub ? {mid: !!sub.p_mid, final: !!sub.p_final, ends: sub.ends} : null,
         lectures: pr, eligible: elig.map(l => l.id), done: pcts.filter(x => x >= DONE_PCT).length, watched: pcts.filter(x => x > 0).length, total: elig.length,
-        avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0, last: Math.max(0, ...Object.values(pr).map(x => x.updated))};
+        avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0, last: Math.max(0, ...Object.values(pr).map(x => x.updated)), nets: nets.get(u.id) || 0};
     }).sort((a, b) => b.last - a.last);
     const lectures = lec.map(l => { const el = students.filter(st => st.eligible.includes(l.id)), vals = el.map(st => (st.lectures[l.id] || {}).pct || 0);
       return {id: l.id, n: l.n, title: l.title, part: l.part, free: !!l.free, hasVideo: !!l.video_ref, students: el.length, watched: vals.filter(x => x > 0).length, done: vals.filter(x => x >= DONE_PCT).length, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0}; });
@@ -646,6 +672,7 @@ async function admin(req, env, o, url) {
     const cnt = Object.fromEntries((await env.DB.prepare("SELECT status,COUNT(*) n FROM tickets GROUP BY status").all()).results.map(r => [r.status, r.n]));
     return reply(o, {kinds: TICKET_KINDS, counts: {new: cnt.new || 0, open: cnt.open || 0, closed: cnt.closed || 0}, tickets: rows.map(t => ({id: t.id, kind: t.kind, course: t.course, subject: t.subject, message: t.body, status: t.status, reply: t.reply, replied: t.replied, created: t.created, name: t.first + " " + t.last, email: t.email, phone: t.phone}))});
   }
+  if (req.method === "GET" && p === "news") return reply(o, {news: (await env.DB.prepare("SELECT * FROM announcements ORDER BY pinned DESC, created DESC LIMIT 100").all()).results.map(newsOut)});
   if (req.method === "GET" && p === "asks") {
     const code = String(url.searchParams.get("course") || "").toUpperCase(), fb = url.searchParams.get("fb") === "bad" ? " AND a.fb=-1" : "";
     const rows = (await env.DB.prepare(`SELECT a.id,a.ts,a.course,a.lecture_id,a.mode,a.q,a.a,a.fb,u.first,u.last,u.email FROM ask_log a JOIN users u ON u.id=a.uid WHERE (?1='' OR a.course=?1)${fb} ORDER BY a.id DESC LIMIT 200`).bind(code).all()).results;
@@ -719,6 +746,16 @@ async function admin(req, env, o, url) {
     if (!r.ok || !loc) { console.error("tus start status", r.status); return fail(o, r.status === 401 || r.status === 403 ? "توكن Stream ما عنده صلاحية (لازم Stream: Edit)." : "ما قدرت أجهّز الرفع. تأكد إن رصيد التخزين يكفي مدة الفيديو.", 502); }
     return reply(o, {ok: true, uploadURL: loc, uid: uid || ""});
   }
+  if (p === "news") {
+    const code = clean(b.course, 12).toUpperCase(), title = clean(b.title, 90), body = longText(b.body, 1500);
+    if (code && !(await env.DB.prepare("SELECT 1 x FROM courses WHERE code=?").bind(code).first())) return fail(o, "المادة مو موجودة.");
+    if (title.length < 2) return fail(o, "اكتب عنوان الإعلان.");
+    const id = parseInt(b.id) || 0;
+    if (id) await env.DB.prepare("UPDATE announcements SET course=?,title=?,body=?,pinned=? WHERE id=?").bind(code, title, body, b.pinned ? 1 : 0, id).run();
+    else await env.DB.prepare("INSERT INTO announcements(course,title,body,pinned,created) VALUES(?,?,?,?,?)").bind(code, title, body, b.pinned ? 1 : 0, Date.now()).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "news-delete") { await env.DB.prepare("DELETE FROM announcements WHERE id=?").bind(parseInt(b.id) || 0).run(); return reply(o, {ok: true}); }
   if (p === "ticket-update") {
     const id = parseInt(b.id) || 0, t = await env.DB.prepare("SELECT id,reply,replied FROM tickets WHERE id=?").bind(id).first();
     if (!t) return fail(o, "الرسالة مو موجودة.", 404);

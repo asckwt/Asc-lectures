@@ -25,7 +25,7 @@ function login(note){
   app.replaceChildren($("div",{class:"card"},$("h2",{},"مفتاح الإدارة"),$("p",{class:"hint"},"اكتبه بنفسك هنا. ما ينحفظ إلا بهالتبويب وينمسح لما تسكره."),k,$("div",{class:"row",style:"margin-top:12px"},$("button",{class:"btn",onclick:go},"دخول")),m));
   k.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
-const NAV=[["",[["home","📊","نظرة عامة"]]],["الأكاديمي",[["majors","🎓","التخصصات"],["courses","📚","المواد"],["progress","📈","تقدّم الطلاب"]]],["المبيعات",[["pay","💳","الدفعات والتقسيط"],["disc","🏷️","أكواد الخصم"]]],["الدعم",[["tickets","💬","الشكاوى والملاحظات"],["asks","🤖","أسئلة المساعد"]]],["الإدارة",[["users","👥","الطلاب"],["settings","⚙️","الإعدادات"]]]];
+const NAV=[["",[["home","📊","نظرة عامة"]]],["الأكاديمي",[["majors","🎓","التخصصات"],["courses","📚","المواد"],["progress","📈","تقدّم الطلاب"],["news","📢","الإعلانات"]]],["المبيعات",[["pay","💳","الدفعات والتقسيط"],["disc","🏷️","أكواد الخصم"]]],["الدعم",[["tickets","💬","الشكاوى والملاحظات"],["asks","🤖","أسئلة المساعد"]]],["الإدارة",[["users","👥","الطلاب"],["settings","⚙️","الإعدادات"]]]];
 const nav={spec:"",course:"",lec:0},SPECS=["إدارة","محاسبة","تسويق","اقتصاد","نظم معلومات","لغة إنجليزية","متطلبات عامة"];
 const QUIZ={ACC204:["acc204-mk-fc16ee5ac4"],ACC300:["acc300-mk-0aebf51609"],ACC302:["acc302-mk-02906dee5c"],ACT111:["act111-mk-b0577843fd"],ACT112:["act112-mk-a790c0b6cc"],B207A:["b207a-mk-acb932cd1d"],B207B:["b207b-mk-1c727734b8"],BB293:["bb293-h6dq","b293-mk-699dcbe297"],B294:["b294-mk-4449509ab2"],B326:["b326-mk-8360ae297e"],B391:["b391-mk-376acde971"],BUS310:["bus310-mk-b32c1b1b93"],BUC111:["buc111-m5q8","buc111-u3v6"],BUC112:["buc112-r8n2","buc112-ue4v"],GT101:["gt101-x7k2"],MGT111:["mgt111-zbnp"],MGT112:["mgt112-k7x3"],MKT111:["mkt111-a2rt"],MKT112:["mkt112-pasf"]};
 const specOf=c=>c.spec&&c.spec!=="shared"?c.spec:"بدون تخصص";
@@ -38,7 +38,7 @@ function shell(){
   side.replaceChildren($("span",{class:"brand"},"الطالب الأكاديمي"),...NAV.flatMap(([h,items])=>[h?$("div",{class:"grp"},h):null,...items.map(([k,ic,l])=>$("button",{class:"nv",...(tab===k?{"aria-current":"page"}:{}),onclick:()=>go(k)},$("span",{class:"ic"},ic),l,k==="tickets"?$("span",{class:"tag warn",id:"tbadge",hidden:true,style:"margin-inline-start:auto"}):null))]).filter(Boolean));
   A("overview").then(r=>{const x=document.getElementById("tbadge");if(x&&r.newTickets){x.textContent=r.newTickets;x.hidden=false}}).catch(()=>{});
   const body=$("div");app.replaceChildren(body);
-  ({home:vHome,majors:vMajors,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers,settings:vSettings,tickets:vTickets,progress:vProgress,asks:vAsks})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
+  ({home:vHome,majors:vMajors,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers,settings:vSettings,tickets:vTickets,progress:vProgress,asks:vAsks,news:vNews})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
 }
 document.getElementById("menu").addEventListener("click",()=>document.body.classList.toggle("nav-open"));
 document.addEventListener("click",e=>{if(document.body.classList.contains("nav-open")&&!e.target.closest("#side,#menu"))document.body.classList.remove("nav-open")});
@@ -148,7 +148,7 @@ async function vProgress(b){
   const draw=()=>{const t=q.value.trim().toLowerCase(),f=flt.value;
     const list=r.students.filter(s=>(!t||(s.name+" "+s.email+" "+s.phone).toLowerCase().includes(t))&&(!f||(f==="none"?s.total&&!s.watched:f==="all"?s.total&&s.done===s.total:s.watched&&s.done<s.total)));
     rows.replaceChildren(...(list.length?list.map(s=>$("div",{class:"item",style:"flex-wrap:wrap"},
-      $("div",{class:"t",style:"flex:1 1 240px"},$("b",{},s.name)," ",s.sub?typeTags(s.sub.mid&&s.sub.final?"both":s.sub.final?"final":"mid"):$("span",{class:"tag"},"بدون اشتراك"),s.tester?$("span",{class:"tag on"},"مختبر"):null,
+      $("div",{class:"t",style:"flex:1 1 240px"},$("b",{},s.name)," ",s.sub?typeTags(s.sub.mid&&s.sub.final?"both":s.sub.final?"final":"mid"):$("span",{class:"tag"},"بدون اشتراك"),s.tester?$("span",{class:"tag on"},"مختبر"):null,s.nets>=4?$("span",{class:"tag warn",title:"عدد الشبكات (IP) المختلفة بآخر 3 أيام. الرقم العالي ممكن يعني إن الحساب مشترك بين أشخاص"},"⚠️ "+s.nets+" شبكات"):null,
         $("small",{class:"ltr",style:"direction:ltr;text-align:start"},s.email+" · "+s.phone),$("small",{},s.total?"أكمل "+s.done+" من "+s.total+" · شاف "+s.watched+" · متوسط "+s.avg+"%":"ما عنده محاضرات متاحة"+(s.last?"":"")),s.last?$("small",{},"آخر مشاهدة: "+tfmt(s.last)):null),
       $("div",{class:"tags",style:"flex:1 1 260px"},...r.lectures.filter(l=>s.eligible.includes(l.id)).map(l=>{const p=(s.lectures[l.id]||{}).pct||0;return $("span",{class:"tag "+(done(p)?"on":p>0?"warn":""),title:l.title},l.n+": "+(done(p)?"✔":p>0?p+"%":"—"))})),
       $("a",{class:"btn alt sm",style:"text-decoration:none",href:"https://wa.me/965"+String(s.phone).replace(/\D/g,"").slice(-8),target:"_blank",rel:"noopener"},"واتساب"))):[$("p",{class:"hint"},"ما فيه طلاب.")]))};
@@ -167,6 +167,20 @@ async function vAsks(b){
   b.append($("div",{class:"card"},$("label",{class:"chip"},chk,"بس الأجوبة اللي انرفضت 👎"),...(r.asks.length?r.asks.map(x=>$("details",{class:"item",style:"display:block"},
     $("summary",{style:"cursor:pointer"},$("b",{},x.q.slice(0,90)+(x.q.length>90?"…":""))," ",$("span",{class:"tag"},x.course),$("span",{class:"tag "+(x.mode==="sub"?"on":"")},x.mode==="sub"?"مشترك":"زائر"),x.fb===-1?$("span",{class:"tag warn"},"👎"):x.fb===1?$("span",{class:"tag on"},"👍"):null,$("small",{style:"display:block;color:var(--grey)"},x.name+" · "+tfmt(x.ts))),
     $("p",{style:"white-space:pre-wrap;margin:10px 0 0"},$("b",{},"السؤال: "),x.q),$("p",{style:"white-space:pre-wrap;margin:6px 0 0;background:var(--mist);padding:10px;border-radius:10px"},x.a))):[$("p",{class:"hint"},"ما فيه أسئلة للحين.")])));
+}
+
+// ---------------------------------------------------- الإعلانات
+async function vNews(b){
+  courses=(await A("overview")).courses;const r=await A("news"),m=msg();
+  const ed=nav.nedit&&r.news.find(x=>x.id===nav.nedit)||null;
+  const f={course:$("select",{},$("option",{value:""},"كل المواد (إعلان عام)"),...courses.map(c=>$("option",{value:c.code},c.code+" — "+c.title))),title:$("input",{maxlength:90,placeholder:"مثال: تغيّر موعد جلسة المراجعة"}),body:$("textarea",{rows:4,maxlength:1500,placeholder:"نص الإعلان (اختياري)",style:"width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px"}),pin:$("input",{type:"checkbox"})};
+  if(ed){f.course.value=ed.course;f.title.value=ed.title;f.body.value=ed.body;f.pin.checked=ed.pinned}
+  b.append($("div",{class:"dh"},$("div",{},$("h2",{},"الإعلانات"),$("p",{class:"hint",style:"margin:0"},"يشوفها الطلاب المشتركين بصفحة المادة وبصفحة «موادي». الإعلان العام يطلع لكل المشتركين.")),null));
+  b.append($("div",{class:"card"},$("h3",{},ed?"تعديل إعلان":"إعلان جديد"),$("label",{},"المادة"),f.course,$("label",{},"العنوان"),f.title,$("label",{},"النص"),f.body,
+    $("label",{class:"chip",style:"margin-top:10px"},f.pin,"📌 تثبيت فوق"),
+    $("div",{class:"row",style:"margin-top:12px"},$("button",{class:"btn",onclick:()=>run(m,async()=>{await A("news",{id:ed?ed.id:0,course:f.course.value,title:f.title.value,body:f.body.value,pinned:f.pin.checked});nav.nedit=0;shell()})},ed?"حفظ":"نشر الإعلان"),ed?$("button",{class:"btn alt",onclick:()=>{nav.nedit=0;shell()}},"إلغاء"):null),m));
+  b.append($("div",{class:"card"},...(r.news.length?r.news.map(x=>$("div",{class:"item",style:"flex-wrap:wrap"},$("div",{class:"t",style:"flex:1 1 260px"},$("b",{},(x.pinned?"📌 ":"")+x.title)," ",$("span",{class:"tag"},x.course||"عام"),$("small",{style:"white-space:pre-wrap"},x.body),$("small",{},tfmt(x.at))),
+    $("button",{class:"btn alt sm",onclick:()=>{nav.nedit=x.id;shell()}},"تعديل"),$("button",{class:"btn alt sm",onclick:()=>{if(confirm("حذف هالإعلان؟"))run(m,async()=>{await A("news-delete",{id:x.id});shell()})}},"حذف"))):[$("p",{class:"hint"},"ما فيه إعلانات للحين.")])));
 }
 
 // ---------------------------------------------------- التخصصات

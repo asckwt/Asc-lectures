@@ -82,6 +82,9 @@ function payBanner(nodes){
   if(q==="ok"){cartSet([]);renderWho()}
   nodes.push($("div",{class:"banner"},q==="ok"?"تم الدفع وانفتحت لك المادة. بالتوفيق!":"ما تم الدفع. إذا انخصم منك مبلغ، راسلنا واتساب ونتأكد."));
 }
+const newsCard=list=>$("section",{class:"card",style:"margin:16px 0"},$("h2",{style:"margin-bottom:8px"},"📢 إعلانات"),...list.map(n=>$("div",{style:"padding:10px 0;border-top:1px solid var(--line)"},$("b",{},(n.pinned?"📌 ":"")+n.title),n.course?null:$("span",{class:"tag",style:"margin-inline-start:8px"},"عام"),n.body?$("p",{style:"margin:4px 0 0;white-space:pre-wrap"},n.body):null,$("small",{class:"hint",style:"display:block"},dayAr(n.at)))));
+const kwDate=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);return m?Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]||"23"}:${m[5]||"59"}:00+03:00`):0};
+const daysLeft=ts=>Math.ceil((ts-Date.now())/864e5);
 async function course(code){
   show($("p",{class:"hint"},"لحظة…"));
   let r;try{r=await api("course?c="+encodeURIComponent(code))}catch(e){return show($("div",{class:"card"},e.status===404?"المادة غير متاحة حالياً.":e.message))}
@@ -119,7 +122,9 @@ async function course(code){
   });
   if(r.subscribed){const open=r.lectures.filter(l=>!l.locked),done=open.filter(l=>l.pct>=r.donePct).length;
     if(open.length)lec.children[0].after($("p",{class:"hint",style:"margin:0 0 8px"},"تقدمك: أكملت "+done+" من "+open.length+" محاضرة"),$("div",{style:"height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:12px"},$("div",{style:"height:100%;width:"+Math.round(done*100/open.length)+"%;background:var(--turq)"})))}
-  nodes.push(hero,payMsg,lec);
+  nodes.push(hero,payMsg);
+  if(r.news&&r.news.length)nodes.push(newsCard(r.news));
+  nodes.push(lec);
   const T=r.tools;
   if(r.subscribed&&T){
     const bs=[];
@@ -187,8 +192,13 @@ async function mine(){
   if(late.length)nodes.push($("div",{class:"warn"},"عندك "+(late.length>1?late.length+" دفعات متأخرة":"دفعة متأخرة")+". مواديك للحين مفتوحة، بس سدّدها بأقرب وقت."));
   nodes.push($("h1",{style:"margin-bottom:14px"},"موادي"));
   const subs=$("div",{class:"grid"});
-  r.subs.forEach(s=>subs.append($("a",{class:"card",href:"#/c/"+s.course,style:"text-decoration:none;color:inherit"},$("h3",{},s.course),$("p",{style:"margin:4px 0 10px"},s.title),
-    $("div",{class:"row"},s.mid?$("span",{class:"tag free"},"الميدتيرم"):null,s.final?$("span",{class:"tag free"},"الفاينل"):null),$("p",{class:"hint",style:"margin:8px 0 0"},"ينتهي "+dayAr(s.ends)))));
+  r.subs.forEach(s=>{const pct=s.total?Math.round(s.done*100/s.total):0,fin=kwDate(s.finalAt),dl=fin?daysLeft(fin):0;
+    subs.append($("div",{class:"card"},$("a",{href:"#/c/"+s.course,style:"text-decoration:none;color:inherit;display:block"},$("h3",{},s.course),$("p",{style:"margin:4px 0 10px"},s.title)),
+    $("div",{class:"row"},s.mid?$("span",{class:"tag free"},"الميدتيرم"):null,s.final?$("span",{class:"tag free"},"الفاينل"):null,dl>0&&dl<=60?$("span",{class:"tag",style:"background:#fff3cd;color:#7a5b00"},"باقي "+dl+" يوم على الفاينل"):null),
+    s.total?$("div",{style:"margin-top:12px"},$("div",{class:"hint"},"أكملت "+s.done+" من "+s.total+" محاضرة"),$("div",{style:"height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px"},$("div",{style:"height:100%;width:"+pct+"%;background:var(--turq)"}))):null,
+    s.next?$("a",{class:"btn yellow",style:"display:block;text-align:center;text-decoration:none;margin-top:12px",href:"#/l/"+s.next.id},(s.next.pct>0?"كمّل من حيث وقفت: ":"ابدأ: ")+"المحاضرة "+s.next.n):null,
+    $("p",{class:"hint",style:"margin:8px 0 0"},"ينتهي "+dayAr(s.ends))))});
+  if(r.news&&r.news.length)nodes.push(newsCard(r.news));
   nodes.push(r.subs.length?subs:$("div",{class:"card"},"ما اشتركت بأي مادة للحين. ",$("a",{href:"#/"},"شوف المواد")));
   const pm=$("p",{class:"err",role:"alert"});
   const open=r.orders.filter(o=>o.installments.length>1);
@@ -229,6 +239,7 @@ async function lecture(id,vid){
     stageEl=$("div",{class:"video"},$("div",{},!v.has?"الفيديو ما انرفع للحين.":v.why==="limit"?"طلبت الفيديو مرات وايد. جرّب بعد شوي.":"الفيديو قيد التجهيز، يفتح قريب."),$("span",{class:"wm"},wmText));
   }else{
     const st={t:0,dur:0,playing:false,rate:1,tries:0};
+    if(AS&&AS.lecture===l.id)AS.getT=()=>st.t;
     const wrap=$("div",{class:"vwrap",tabindex:"0"});
     const big=$("div",{class:"vbig"}),click=$("div",{class:"vclick"},big);
     const wm=$("div",{class:"vwm"},wmText);
@@ -380,7 +391,7 @@ function openAsk(){
     if(askBusy||!q.trim())return;askBusy=true;send.disabled=true;
     log.querySelectorAll(".chips").forEach(x=>x.remove());add("user",q);const wait=$("div",{class:"msg a"},$("span",{class:"dots","aria-label":"المساعد يكتب"},$("span"),$("span"),$("span")));log.append(wait);log.scrollTop=log.scrollHeight;
     const prior=hist.filter(m=>m.role==="user"||m.role==="assistant").map(m=>({role:m.role,content:m.content}));
-    try{const r=await api("ask",{body:{course:cc,lecture:lec||0,q,history:prior.slice(-8)}});wait.remove();hist.push({role:"user",content:q},{role:"assistant",content:r.answer,id:r.id});askStore.set(cc,hist);add("assistant",r.answer,r.id);note.textContent="باقي لك اليوم "+r.left+" أسئلة. المساعد ممكن يغلط، تأكد من المعلومات المهمة.";}
+    try{const r=await api("ask",{body:{course:cc,lecture:lec||0,t:AS&&AS.getT?Math.floor(AS.getT()||0):0,q,history:prior.slice(-8)}});wait.remove();hist.push({role:"user",content:q},{role:"assistant",content:r.answer,id:r.id});askStore.set(cc,hist);add("assistant",r.answer,r.id);note.textContent="باقي لك اليوم "+r.left+" أسئلة. المساعد ممكن يغلط، تأكد من المعلومات المهمة.";}
     catch(e){wait.remove();add("error",e.message||"صار خطأ، جرّب بعد شوي.")}
     askBusy=false;send.disabled=false;ta.focus();
   }

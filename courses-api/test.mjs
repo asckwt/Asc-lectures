@@ -507,6 +507,41 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     let ipLim = 0; for (let i = 0; i < 45; i++) if ((await call("/api/auth/verify", {method: "POST", body: {email: "nobody@test.com", code: "123456"}, ipaddr: "6.6.6.6"})).s === 429) ipLim++;
     ok(ipLim >= 4, "verify per-IP limit");
   }
+  // إعلانات + موادي (كمّل من حيث وقفت) + مشاركة الحساب + وقت الفيديو للمساعد
+  {
+    const mk = async (email, sub) => { const id = sql.prepare("INSERT INTO users(email,first,last,phone,created) VALUES(?,?,?,?,?)").run(email, "ماجد", "الحربي", "55588822", Date.now()).lastInsertRowid;
+      if (sub) sql.prepare("INSERT INTO subs(uid,course,starts,ends,created,p_mid,p_final) VALUES(?,?,?,?,?,1,1)").run(id, "BUC112", Date.now(), Date.now() + 864e5, Date.now());
+      const tk = "ef".repeat(22) + String(id).padStart(4, "0"); sql.prepare("INSERT INTO sessions(th,uid,created,last_seen) VALUES(?,?,?,?)").run(h(tk), id, Date.now(), Date.now()); return {id, tok: tk}; };
+    const u = await mk("news-sub@test.com", true), v = await mk("news-no@test.com", false);
+    ok((await call("/api/admin/news", {method: "POST", body: {title: "x"}})).s === 401, "news admin only");
+    ok((await call("/api/admin/news", {method: "POST", admin: ADMIN, body: {course: "BUC112", title: "تغيّر موعد الجلسة", body: "الجلسة الخميس", pinned: true}})).s === 200, "course news");
+    ok((await call("/api/admin/news", {method: "POST", admin: ADMIN, body: {course: "", title: "إعلان عام للكل"}})).s === 200, "global news");
+    ok((await call("/api/admin/news", {method: "POST", admin: ADMIN, body: {course: "NOPE", title: "إعلان"}})).s === 400, "news for unknown course rejected");
+    ok((await call("/api/admin/news", {method: "POST", admin: ADMIN, body: {course: "", title: "ا"}})).s === 400, "news needs title");
+    let c = (await call("/api/course?c=BUC112", {token: u.tok})).j;
+    ok(c.news.length === 2 && c.news[0].pinned && c.news[0].title === "تغيّر موعد الجلسة", "subscriber sees pinned first");
+    ok((await call("/api/course?c=BUC112", {token: v.tok})).j.news.length === 0, "non-subscriber gets no news");
+    const my = (await call("/api/my", {token: u.tok})).j; ok(my.news.length === 2 && my.subs[0].course === "BUC112" && my.subs[0].total >= 1, "my page has news and progress");
+    const nid = (await call("/api/admin/news", {admin: ADMIN})).j.news[0].id;
+    ok((await call("/api/admin/news-delete", {method: "POST", admin: ADMIN, body: {id: nid}})).s === 200 && (await call("/api/course?c=BUC112", {token: u.tok})).j.news.length === 1, "news delete");
+    // كمّل من حيث وقفت
+    const lecs = sql.prepare("SELECT id,n,video_ref FROM lectures WHERE course='BUC112' AND video_ref<>'' ORDER BY n").all();
+    sql.prepare("INSERT INTO progress(uid,lecture_id,pos,dur,updated) VALUES(?,?,?,?,?)").run(u.id, lecs[0].id, 600, 1800, Date.now());
+    let sb = (await call("/api/my", {token: u.tok})).j.subs[0]; ok(sb.next && sb.next.id === lecs[0].id && sb.next.pct === 33 && sb.done === 0, "continue where you stopped");
+    sql.prepare("UPDATE progress SET pos=1790 WHERE uid=? AND lecture_id=?").run(u.id, lecs[0].id);
+    sb = (await call("/api/my", {token: u.tok})).j.subs[0]; ok(sb.done === 1 && (lecs.length < 2 || (sb.next && sb.next.id === lecs[1].id)), "next lecture after finishing one");
+    // مشاركة الحساب: شبكات مختلفة
+    for (let i = 0; i < 5; i++) await call("/api/lecture?id=" + lecs[0].id, {token: u.tok, ipaddr: "55.1.1." + i});
+    const st = (await call("/api/admin/progress?course=BUC112", {admin: ADMIN})).j.students.find(x => x.uid === u.id); ok(st && st.nets === 5, "distinct networks counted");
+    // وقت الفيديو للمساعد
+    sql.prepare("UPDATE lectures SET chapters=? WHERE id=?").run(JSON.stringify([{t: 0, title: "مقدمة"}, {t: 600, title: "أنواع الاتصال"}]), lecs[0].id);
+    await call("/api/admin/course", {method: "POST", admin: ADMIN, body: {code: "BUC112", title: "Business Communication 2", price: "10", priceMid: "6", priceFinal: "6", active: true, sort: 1, accessUntil: "2027-02-01", tools: {ai: true}}});
+    let seen = ""; env.AI = {run: async (m, input) => { seen = input.messages[0].content; return {choices: [{message: {content: "تمام"}}]}; }};
+    const kf = globalThis.fetch; globalThis.fetch = async () => new Response("", {status: 404});
+    const r1 = await call("/api/ask", {method: "POST", token: u.tok, body: {course: "BUC112", lecture: lecs[0].id, t: 725, q: "اشرح لي هالجزء"}, ipaddr: "44.4.4.4"});
+    ok(r1.s === 200 && seen.includes("12:05") && seen.includes("أنواع الاتصال"), "assistant knows video position and chapter");
+    delete env.AI; globalThis.fetch = kf;
+  }
   // معلومات الفيديو (الاسم والحجم) للعرض في اللوحة
   {
     const keepFetch = globalThis.fetch; let seen = null; const U = "a".repeat(32);

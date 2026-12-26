@@ -80,7 +80,7 @@ export function buildSystem({mode, course, lectures, cur, plan, kb, slides, stud
   let s = RULES + (mode === "sub" ? SUB_MODE : PRE_MODE) + `\n\nاليوم: ${today}.`;
   if (student) s += `\nاسم الطالب: ${student}.`;
   s += `\n\n## معلومات المنصة عن المادة (بيانات)\nالمادة: ${course.code} — ${course.title}\nالمحاضرات: ${list || "ما انضافت للحين"}`;
-  if (cur) s += `\nالطالب حالياً بمحاضرة: ${cur.n}) ${cur.title}${cur.chapters ? `\nفصول الفيديو: ${cur.chapters}` : ""}${cur.note ? `\nملاحظة المحاضرة: ${cur.note}` : ""}`;
+  if (cur) s += `\nالطالب حالياً بمحاضرة: ${cur.n}) ${cur.title}${cur.chapters ? `\nفصول الفيديو: ${cur.chapters}` : ""}${cur.note ? `\nملاحظة المحاضرة: ${cur.note}` : ""}${cur.at ? `\nالطالب موقّف الفيديو عند الدقيقة ${cur.at}${cur.chapter ? ` (فصل: ${cur.chapter})` : ""}. إذا سأل عن "هالجزء" أو "هني" فهو يقصد هالمكان بالمحاضرة.` : ""}`;
   s += `\n\n## بيانات الاشتراك (بيانات)\n${plan}`;
   if (mode === "sub") {
     if (kb) s += `\n\n## معلومات المادة والجامعة (بيانات)\n${kb}`;
