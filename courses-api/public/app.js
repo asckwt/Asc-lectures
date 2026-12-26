@@ -11,7 +11,7 @@ async function api(path,opt={}){
 }
 const app=document.getElementById("app"),who=document.getElementById("who");
 let teardown=null;
-const show=(...n)=>{if(teardown){try{teardown()}catch{}teardown=null}app.replaceChildren(...n);window.scrollTo(0,0)};
+const show=(...n)=>{if(teardown){try{teardown()}catch{}teardown=null}const b=n.filter(x=>x&&x.classList&&x.classList.contains("bleed")),r=n.filter(x=>x&&!b.includes(x));app.replaceChildren(...b,$("div",{class:"wrap"},...r));window.scrollTo(0,0)};
 const cartGet=()=>{try{const a=JSON.parse(sessionStorage.getItem("asc_cart")||"[]");return Array.isArray(a)?a:[]}catch{return[]}};
 const cartSet=a=>{try{sessionStorage.setItem("asc_cart",JSON.stringify(a))}catch{}};
 const kd=f=>(f/1000).toFixed(3).replace(/\.?0+$/,"")||"0";
@@ -66,28 +66,78 @@ function authView(mode="signup"){
 }
 
 // ------------------------------------------------ قائمة المواد
+const ICON={book:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 21.5V5.5M8 7h8"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M9 9v10"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 4v14H5V3h4z"/><path d="M9 12h6M9 16h4M9 8h2"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l1.3-3.7A8 8 0 1 1 8 19z"/><path d="M8 10h8M8 13h5"/></svg>',
+  quiz:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
+  arrow:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#07005E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>'};
+const ico=(k)=>{const s=document.createElement("span");s.innerHTML=ICON[k];return s.firstChild};
+const ACC=["#F2C94C","#4FD1C0","#D9579F"];
+const fdate=s=>{const t=kwDate(s);if(!t)return"";const d=new Date(t);return d.toLocaleDateString("ar-KW",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Kuwait"})+(/\d{2}:\d{2}/.test(String(s))?" · "+d.toLocaleTimeString("ar-KW",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuwait"}):"")};
+const specOf=c=>(c.spec||"").trim()||"مواد أخرى";
+const SITE="https://www.asckwt.com";
 async function home(){
   show($("p",{class:"hint"},"لحظة…"));
   let r;try{r=await api("courses")}catch(e){return show($("div",{class:"card"},e.message))}
-  const list=r.courses;
-  if(!list.length)return show($("div",{class:"card hero"},$("h1",{},"مواد الطالب الأكاديمي"),$("p",{},"المواد بتنفتح هنا قريب. تابعنا.")));
-  const tile=c=>$("a",{class:"card",href:"#/c/"+c.code,style:"text-decoration:none;color:inherit"},
-    $("h3",{},c.code),$("p",{style:"margin:4px 0 10px"},c.title),$("span",{class:"tag"+(c.subscribed?" free":"")},c.subscribed?(c.owned.mid&&c.owned.final?"أنت مشترك":"مشترك بـ"+(c.owned.mid?"الميدتيرم":"الفاينل")):c.price+" د.ك"));
-  const q=$("input",{type:"search",placeholder:"ابحث بكود المادة أو اسمها…","aria-label":"بحث عن مادة",style:"max-width:420px"});
-  const out=$("div");
-  const draw=()=>{
-    const s=q.value.trim().toLowerCase(),nodes=[];
-    const f=list.filter(c=>!s||(c.code+" "+c.title+" "+(c.spec||"")).toLowerCase().includes(s));
-    const mine=f.filter(c=>c.subscribed);
-    if(mine.length)nodes.push($("h2",{class:"sec-h"},"موادك"),$("div",{class:"grid"},mine.map(tile)));
-    const by=new Map();f.filter(c=>!c.subscribed).forEach(c=>{const k=(c.spec||"").trim()||"مواد أخرى";if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
-    [...by.entries()].sort((x,y)=>(x[0]==="مواد أخرى")-(y[0]==="مواد أخرى")).forEach(([k,v])=>nodes.push($("h2",{class:"sec-h"},k+" ",$("small",{class:"hint"},"("+v.length+")")),$("div",{class:"grid"},v.map(tile))));
-    if(!nodes.length)nodes.push($("p",{class:"hint"},"ما لقينا مادة بهالاسم."));
-    out.replaceChildren(...nodes);
-  };
-  q.addEventListener("input",draw);draw();
-  show($("section",{class:"card hero"},$("h1",{},"مواد الطالب الأكاديمي"),$("p",{},"محاضرات وملفات ومساعد ذكي وغرف مراجعة لمواد الجامعة. أول محاضرة مجانية، وتشترك بالمادة اللي تبيها.")),
-    $("div",{style:"margin:18px 0"},q),out);
+  const list=r.courses,now=Date.now();
+  const soon=list.map(c=>({c,t:kwDate(c.finalAt)})).filter(x=>x.t>now).sort((x,y)=>x.t-y.t);
+  const nx=soon[0];
+  const cd=nx?$("div",{class:"cdown"},$("small",{},"أقرب اختبار فاينل"),$("div",{class:"n"},$("b",{},String(Math.max(0,daysLeft(nx.t)))),$("span",{},"يوم")),$("span",{class:"dt"},fdate(nx.c.finalAt)),$("span",{class:"hint"},"موعد فاينل مادتك تلقاه بصفحة المادة. ابدأ المراجعة من الحين.")):null;
+  const hero=$("section",{class:"bleed hhero"},$("div",{class:"in"},
+    $("div",{class:"txt"},$("span",{class:"pill"},"من 2017 مع طلاب الكويت"),
+      $("h1",{},"لا تشيل هم ",$("em",{},"الفاينل"),$("br"),"نراجعها معاك"),
+      $("p",{class:"lead"},"محاضرات مسجلة وملفات وملخصات ومساعد ذكي وغرفة مراجعة لكل مادة. نشرح ونعلّم خطوة خطوة، وأول محاضرة مجانية."),
+      $("div",{class:"ctas"},$("a",{class:"btn big y",href:"#specs",onclick:e=>{e.preventDefault();const t=document.getElementById("specs");t&&t.scrollIntoView({behavior:"smooth"})}},"تصفح المواد"),$("a",{class:"btn big o",href:SITE+"/rooms/",rel:"noopener"},"معسكر المراجعة"))),
+    cd));
+  const nodes=[hero];
+  const sec=(small,h,id)=>$("div",{class:"sech",id},$("small",{},small),$("h2",{},h));
+  if(!list.length)nodes.push($("div",{class:"card",style:"margin-top:28px"},$("h2",{},"المواد قريب"),$("p",{class:"hint"},"المواد بتنفتح هنا أول ما تجهز. تابعنا على انستغرام @asc_kwt.")));
+  else{
+    const q=$("input",{type:"search",placeholder:"ابحث بكود المادة أو اسمها…","aria-label":"بحث عن مادة",style:"max-width:440px;margin-top:14px"});
+    const out=$("div");
+    const draw=()=>{
+      const s=q.value.trim().toLowerCase(),res=[];
+      const f=list.filter(c=>!s||(c.code+" "+c.title+" "+(c.spec||"")).toLowerCase().includes(s));
+      const mine=f.filter(c=>c.subscribed);
+      if(mine.length)res.push($("h2",{class:"sec-h"},"موادك"),$("div",{class:"cards3"},mine.map(courseCard)));
+      if(s){if(f.length)res.push($("div",{class:"cards3",style:"margin-top:16px"},f.filter(c=>!c.subscribed).map(courseCard)));else res.push($("p",{class:"hint"},"ما لقينا مادة بهالاسم."))}
+      else{const by=new Map();list.forEach(c=>{const k=specOf(c);if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
+        const sp=$("div",{class:"specs"},[...by.entries()].sort((x,y)=>(x[0]==="مواد أخرى")-(y[0]==="مواد أخرى")).map(([k,v],i)=>
+          $("a",{class:"spec",href:"#/s/"+encodeURIComponent(k)},$("span",{class:"ic",style:"background:"+ACC[i%3]},ico("book")),$("h3",{},k),$("span",{class:"cnt"},v.length+" "+(v.length>2&&v.length<11?"مواد":"مادة")),
+            $("div",{class:"chips2"},v.slice(0,3).map(c=>$("span",{},c.code))),$("span",{class:"go"},"عرض المواد ",ico("arrow")))));
+        res.push(sp)}
+      out.replaceChildren(...res);
+    };
+    q.addEventListener("input",draw);draw();
+    nodes.push(sec("التخصصات","اختر تخصصك وابدأ","specs"),q,$("div",{style:"margin-top:18px"},out));
+  }
+  nodes.push(sec("أدوات الطالب","كل شي تحتاجه بمكان واحد","tools"),$("div",{class:"tools"},[
+    ["plan","الخطط الدراسية","خطة كل تخصص جاهزة تحفظها","/plans/"],["doc","نماذج الاختبارات","نماذج الميد والفاينل بصيغة PDF","/exams/"],
+    ["cal","تقويم الجامعة","مواعيد الفصل الدراسي","/ics/"],["chat","معسكر المراجعة","غرفة مراجعة لكل مادة","/rooms/"],
+    ["quiz","حل كويز","ارفع الكويز وتجيك الإجابة","/quiz/"],["play","خطة الفاينل","جدول مذاكرة للفاينل","/final-plan/"]
+  ].map(([i,t,d,u])=>$("a",{class:"tool",href:SITE+u,rel:"noopener"},$("span",{class:"ic"},ico(i)),$("span",{},$("b",{},t),$("small",{},d))))));
+  nodes.push(sec("البداية","كيف تبدأ؟"),$("div",{class:"steps"},[["1","اختار مادتك","من تخصصك، وشوف موعد الفاينل ومحتوى المادة."],["2","اشترك","ادفع بكي نت أو فيزا/ماستر، وتنفتح لك المادة على طول."],["3","ذاكر","شوف المحاضرات المسجلة، نزّل الملفات، واسأل المساعد."]].map(([n,t,d])=>$("div",{class:"step"},$("span",{class:"no"},n),$("b",{},t),$("span",{},d)))));
+  if(soon.length)nodes.push(sec("المواعيد","فاينلها قريب"),$("div",{class:"soonrow"},soon.slice(0,6).map(({c})=>$("a",{class:"sn",href:"#/c/"+c.code},$("span",{class:"c"},c.code),$("span",{class:"t"},c.title),$("span",{class:"d"},fdate(c.finalAt))))));
+  show(...nodes);
+}
+function courseCard(c){
+  const st=c.subscribed?(c.owned.mid&&c.owned.final?"أنت مشترك":"مشترك بـ"+(c.owned.mid?"الميدتيرم":"الفاينل")):"";
+  return $("div",{class:"cc"},$("div",{class:"top2"},$("span",{class:"code"},c.code),st?$("span",{class:"tag free"},st):null),$("span",{class:"nm"},c.title),c.finalAt?$("span",{class:"fn"},"الفاينل: "+fdate(c.finalAt)):null,
+    $("div",{class:"bot"},$("span",{class:"pr"},c.subscribed?"":c.price+" د.ك"),$("a",{class:"btn "+(c.subscribed?"":"yellow"),style:"min-height:42px;padding:8px 22px",href:"#/c/"+c.code},c.subscribed?"افتح":"عرض المادة")));
+}
+async function specPage(name){
+  show($("p",{class:"hint"},"لحظة…"));
+  let r;try{r=await api("courses")}catch(e){return show($("div",{class:"card"},e.message))}
+  const v=r.courses.filter(c=>specOf(c)===name);
+  const hero=$("section",{class:"bleed phero"},$("div",{class:"in"},$("div",{class:"crumb"},$("a",{href:"#/"},"الرئيسية"),$("span",{},"‹"),$("span",{},"التخصصات"),$("span",{},"‹"),$("span",{},name)),$("h1",{},name),$("p",{},"اختار مادتك وشوف موعد فاينلها ومحتواها.")));
+  if(!v.length)return show(hero,$("div",{class:"card"},"ما فيه مواد بهالتخصص حالياً. ",$("a",{href:"#/"},"ارجع للرئيسية")));
+  const s=$("input",{type:"search",placeholder:"ابحث بهالتخصص…","aria-label":"بحث",style:"max-width:420px"}),out=$("div");
+  const draw=()=>{const t=s.value.trim().toLowerCase(),f=v.filter(c=>!t||(c.code+" "+c.title).toLowerCase().includes(t));out.replaceChildren(f.length?$("div",{class:"cards3"},f.map(courseCard)):$("p",{class:"hint"},"ما لقينا مادة بهالاسم."))};
+  s.addEventListener("input",draw);draw();
+  show(hero,$("div",{style:"margin:0 0 18px"},s,$("span",{class:"hint",style:"margin-inline-start:12px"},v.length+" مادة")),out);
 }
 
 // ------------------------------------------------ صفحة المادة
@@ -113,8 +163,14 @@ async function course(code){
   if(c.prices.final>0&&!o.final)avail.push("final");
   if(c.prices.full>0&&!o.mid&&!o.final)avail.push("full");
   let pick=avail.includes("full")?"full":avail[0]||"";
-  const hero=$("section",{class:"card hero"},$("h1",{},c.code+" — "+c.title),c.blurb?$("p",{},c.blurb):null);
+  const ft=kwDate(c.finalAt),fl=ft?daysLeft(ft):null;
+  const info=$("div",{class:"cinfo"},$("div",{class:"crumb"},$("span",{class:"code"},c.code),$("a",{href:"#/"},"المواد"),$("span",{},"‹"),$("a",{href:"#/s/"+encodeURIComponent(specOf(c))},specOf(c))),
+    $("h1",{dir:"auto"},c.title),c.blurb?$("p",{style:"color:#d9d6f5;margin:0;font-size:18px;line-height:1.8"},c.blurb):$("p",{style:"color:#d9d6f5;margin:0;font-size:18px;line-height:1.8"},"نشرح ونعلّمك المادة خطوة خطوة: محاضرات مسجلة، ملفات وملخصات، مساعد يجاوب أسئلتك، وغرفة مراجعة مع طلاب المادة."),
+    ft?$("div",{class:"fchip"},$("span",{class:"a"},"الفاينل: "+fdate(c.finalAt)),fl>=0?$("span",{class:"b"},fl===0?"اليوم":"باقي "+fl+" يوم"):null):null);
+  const hero=$("aside",{class:"caside"});
+  const freeL=r.lectures.find(l=>l.free);
   const owned=[o.mid?"الميدتيرم":null,o.final?"الفاينل":null].filter(Boolean);
+  if(!owned.length&&freeL)hero.append($("a",{class:"free",href:"#/l/"+freeL.id},$("span",{"aria-hidden":"true"},"▶"),"أول محاضرة مجانية، جرّبها قبل ما تشترك"));
   if(owned.length)hero.append($("div",{class:"row",style:"margin-top:14px"},$("span",{class:"tag free"},"أنت مشترك بـ"+owned.join(" و")+(r.subEnds?" حتى "+dayAr(r.subEnds):""))));
   if(avail.length){
     const grid=$("div",{class:"opts",role:"radiogroup","aria-label":"اختار اللي تبيه"});
@@ -125,8 +181,10 @@ async function course(code){
         k==="full"&&save>0?$("small",{},"توفّر "+kd(save)+" د.ك"):$("small",{},k==="mid"?"محاضرات وملفات الميدتيرم":"محاضرات وملفات الفاينل"))}));
     draw();
     const btn=$("button",{class:"btn yellow",disabled:!r.pay.enabled,onclick:()=>{const cart=cartGet().filter(i=>i.course!==c.code);cart.push({course:c.code,scope:pick});cartSet(cart);renderWho();if(!me){sessionStorage.setItem("asc_back","#/cart");return go("#/login")}go("#/cart")}},me?"أكمل للدفع":"سجّل واشترك");
-    hero.append(grid,$("div",{class:"row",style:"margin-top:14px"},btn,$("span",{class:"hint",style:"color:#d9d6f5"},r.pay.enabled?(me?"الدفع: كي نت · فيزا · ماستر · تقدر تضيف مواد ثانية قبل الدفع":"بتسوي حسابك بدقيقة (إيميل ورقم جوال) وتكمل الدفع. الدفع: كي نت · فيزا · ماستر"):"الدفع ما تفعّل للحين")));
+    hero.append($("span",{class:"hint",style:"font-weight:700"},"اشتراك المادة"),grid,btn,$("span",{class:"note"},r.pay.enabled?(me?"الدفع: كي نت · فيزا · ماستر · تقدر تضيف مواد ثانية قبل الدفع":"بتسوي حسابك بدقيقة (إيميل ورقم جوال) وتكمل الدفع. الدفع: كي نت · فيزا · ماستر"):"الدفع ما تفعّل للحين"));
   }else if(!owned.length)hero.append($("p",{style:"margin-top:14px"},"الأسعار ما انحددت للحين."));
+  if(!r.subscribed&&avail.length)hero.append($("div",{style:"border-top:1px solid var(--line);padding-top:14px"},$("b",{style:"display:block;margin-bottom:8px;color:var(--navy)"},"اللي تحصل عليه بعد الاشتراك"),$("ul",{},["محاضرات مسجلة بجودة عالية","ملفات وملخصات المادة",r.assist?"مساعد ذكي يجاوب أسئلتك":null,"اختبر نفسك وغرفة مراجعة مع طلاب المادة"].filter(Boolean).map(t=>$("li",{},t)))));
+  if(r.subscribed){const nl=r.lectures.find(l=>!l.locked&&l.pct<r.donePct)||r.lectures.find(l=>!l.locked);if(nl)hero.append($("a",{class:"btn yellow",href:"#/l/"+nl.id},"كمّل من آخر محاضرة"))}
   const lec=$("section",{class:"card",style:"margin-top:16px"},$("h2",{style:"margin-bottom:6px"},"المحاضرات"));
   if(!r.lectures.length)lec.append($("p",{class:"hint"},"المحاضرات ما انضافت للحين."));
   r.lectures.forEach(l=>{
@@ -137,7 +195,8 @@ async function course(code){
   });
   if(r.subscribed){const open=r.lectures.filter(l=>!l.locked),done=open.filter(l=>l.pct>=r.donePct).length;
     if(open.length)lec.children[0].after($("p",{class:"hint",style:"margin:0 0 8px"},"تقدمك: أكملت "+done+" من "+open.length+" محاضرة"),$("div",{style:"height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:12px"},$("div",{style:"height:100%;width:"+Math.round(done*100/open.length)+"%;background:var(--turq)"})))}
-  nodes.push(hero,payMsg);
+  nodes.unshift($("section",{class:"bleed phero chero"},$("div",{class:"in"},info,hero)));
+  nodes.push(payMsg);
   if(r.news&&r.news.length)nodes.push(newsCard(r.news));
   nodes.push(lec);
   const T=r.tools;
@@ -446,9 +505,10 @@ async function route(){
   document.getElementById("homebtn").hidden=(h==="#/"||h==="#"||h==="");
   if(!me&&store.get()){try{me=(await api("me")).user}catch{store.set("")}}
   renderWho();
-  if(h==="#/login"){if(me)return go("#/");return show(authView("signup"))}
+  if(h==="#/login"){if(me)return go("#/");return show($("div",{class:"authw"},authView("signup")))}
   let m;
   if((m=h.match(/^#\/c\/([A-Za-z0-9]{3,12})$/)))return course(m[1].toUpperCase());
+  if((m=h.match(/^#\/s\/(.+)$/)))return specPage(decodeURIComponent(m[1]));
   if(!me&&h!=="#/"&&h!==""&&h!=="#"){sessionStorage.setItem("asc_back",h);return go("#/login")}
   if((m=h.match(/^#\/l\/(\d+)(?:\/v(\d+))?$/)))return lecture(m[1],m[2]);
   if(h==="#/cart")return cart();
