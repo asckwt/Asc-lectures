@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://asc-courses.m7mdaltalab.workers.dev https://asc-rooms.m7mdaltalab.workers.dev; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../icons/icon-192.png">
+<title>لوحة التحكم — الطالب الأكاديمي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{--navy:#07005E;--y:#F2C94C;--t:#4FD1C0;--p:#D9579F;--ink:#14123A;--mist:#F5F4FA;--g:#5D5B78;--line:#E3E1EF}
+*{box-sizing:border-box}body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--mist);color:var(--ink);line-height:1.6}
+header{background:var(--navy);color:#fff;padding:14px max(16px,env(safe-area-inset-right));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header img{width:38px;height:38px;border-radius:10px}header h1{font-size:20px;margin:0;flex:1}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+h2{font-size:18px;margin:0 0 10px}.hint{color:var(--g);font-size:14px;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--mist);border-radius:12px;padding:12px}.k small{display:block;color:var(--g);font-size:13px}.k b{font-size:24px;display:block;direction:ltr;text-align:right}
+.btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:700 15px Tajawal,sans-serif;text-decoration:none;cursor:pointer}
+.btn.y{background:var(--y);color:var(--ink)}.btn.o{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+input{width:100%;padding:11px;border:2px solid var(--line);border-radius:12px;font:16px Tajawal,sans-serif;direction:ltr;text-align:left}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.err{color:#b00020;font-weight:700}.ok{color:#0a7a4a;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.warn{border-color:var(--p)}
+</style>
+</head>
+<body>
+<header><img src="../icons/icon-192.png" alt=""><h1>لوحة التحكم الواحدة</h1><button class="btn y" id="out" hidden>خروج</button></header>
+<main id="app"></main>
+<script>
+const C="https://asc-courses.m7mdaltalab.workers.dev/api/admin/",R="https://asc-rooms.m7mdaltalab.workers.dev/admin/";
+const $=(t,p,...k)=>{const e=document.createElement(t);if(p)for(const[a,v]of Object.entries(p)){if(a==="class")e.className=v;else if(a.startsWith("on"))e[a]=v;else e.setAttribute(a,v)}for(const x of k.flat())if(x!=null)e.append(x);return e};
+const app=document.getElementById("app");
+const ss={get(k){try{return sessionStorage.getItem(k)||""}catch{return""}},set(k,v){try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}};
+const kd=f=>(f/1000).toLocaleString("en-US",{minimumFractionDigits:3,maximumFractionDigits:3}),nf=n=>Number(n||0).toLocaleString("en-US");
+async function call(base,path,key){const r=await fetch(base+path,{headers:{"X-Admin-Key":key}});if(r.status===401||r.status===403)throw new Error("key");if(!r.ok)throw new Error("http"+r.status);return r.json()}
+const kpi=(l,v)=>$("div",{class:"k"},$("small",{},l),$("b",{},v));
+function login(note){
+  document.getElementById("out").hidden=true;
+  const k=$("input",{type:"password",autocomplete:"off","aria-label":"مفتاح الإدارة"});
+  const go=()=>{ss.set("ck",k.value.trim());ss.set("rk",k.value.trim());load()};
+  k.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  app.replaceChildren($("div",{class:"card"},$("h2",{},"مفتاح الإدارة"),$("p",{class:"hint"},"اكتبه بنفسك هنا. ينحفظ بهالتبويب بس وينمسح لما تسكره."),note?$("p",{class:"err"},note):null,k,$("div",{class:"row"},$("button",{class:"btn",onclick:go},"دخول"))));
+  k.focus();
+}
+function keyBox(label,store,retry){
+  const k=$("input",{type:"password",autocomplete:"off","aria-label":label});
+  return $("div",{class:"row"},k,$("button",{class:"btn o",onclick:()=>{ss.set(store,k.value.trim());retry()}},"جرّب"));
+}
+async function load(){
+  const ck=ss.get("ck"),rk=ss.get("rk");if(!ck&&!rk)return login();
+  document.getElementById("out").hidden=false;
+  app.replaceChildren($("p",{class:"hint"},"جاري التحميل…"));
+  const [c,r]=await Promise.allSettled([ck?call(C,"dashboard?days=30",ck):Promise.reject(new Error("key")),rk?call(R,"stats",rk):Promise.reject(new Error("key"))]);
+  if(c.status==="rejected"&&r.status==="rejected"&&c.reason.message==="key"&&r.reason.message==="key"){ss.set("ck","");ss.set("rk","");return login("المفتاح غلط.")}
+  const cards=[];
+  // الاشتراكات
+  if(c.status==="fulfilled"){const d=c.value,st=d.students,sa=d.sales;
+    cards.push($("div",{class:"card"},$("h2",{},"📚 الاشتراكات (آخر 30 يوم)"),
+      $("div",{class:"grid"},kpi("طلاب مسجلين",nf(st.total)),kpi("مشتركين فعّالين",nf(st.withSub)),kpi("دافعين",nf(st.paying)),kpi("نشطين آخر 7 أيام",nf(st.active7)),kpi("صافي المبيعات (د.ك)",kd(sa.net)),kpi("المحصّل (د.ك)",kd(d.collected.period.a))),
+      $("p",{class:"hint"},"الأرقام بدون حسابات التجربة. التفاصيل والمواد والمدفوعات داخل إدارة الاشتراكات."),
+      $("div",{class:"row"},$("a",{class:"btn",href:"https://asc-courses.m7mdaltalab.workers.dev/admin.html"},"إدارة الاشتراكات ←"))));
+  }else cards.push($("div",{class:"card warn"},$("h2",{},"📚 الاشتراكات"),$("p",{class:c.reason.message==="key"?"err":"hint"},c.reason.message==="key"?"مفتاح الاشتراكات غير مطابق. اكتب مفتاحها:":"ما قدرت أتصل بالاشتراكات الحين."),c.reason.message==="key"?keyBox("مفتاح الاشتراكات","ck",load):null));
+  // المعسكر
+  if(r.status==="fulfilled"){const d=r.value;
+    cards.push($("div",{class:"card"},$("h2",{},"🏕️ معسكر المراجعة (الغرف)"),
+      $("div",{class:"grid"},kpi("طلاب مسجلين",nf(d.users)),kpi("جدد آخر 7 أيام",nf(d.new7)),kpi("نشطين آخر 24 ساعة",nf(d.active24)),kpi("متصلين الحين",nf(d.online)),kpi("رسائل آخر 24 ساعة",nf(d.msgs24)),kpi("بلاغات مفتوحة",nf(d.openReports)),kpi("رسائل مراقبة",nf(d.openFlags))),
+      $("div",{class:"row"},$("a",{class:"btn",href:"../rooms/admin/"},"إدارة المعسكر ←"))));
+  }else cards.push($("div",{class:"card warn"},$("h2",{},"🏕️ معسكر المراجعة"),$("p",{class:r.reason.message==="key"?"err":"hint"},r.reason.message==="key"?"مفتاح المعسكر غير مطابق. اكتب مفتاحه:":"ما قدرت أتصل بالمعسكر الحين."),r.reason.message==="key"?keyBox("مفتاح المعسكر","rk",load):null));
+  app.replaceChildren($("div",{class:"two"},...cards),$("div",{class:"card"},$("h2",{},"روابط سريعة"),$("div",{class:"row"},
+    $("a",{class:"btn o",href:"../"},"الموقع"),$("a",{class:"btn o",href:"../learn/"},"صفحة الاشتراكات"),$("a",{class:"btn o",href:"../rooms/"},"غرف المراجعة")),
+    $("p",{class:"hint"},"هذي الصفحة مخفية عن محركات البحث وما فيها رابط من الموقع.")));
+}
+document.getElementById("out").onclick=()=>{ss.set("ck","");ss.set("rk","");login()};
+load();
+</script>
+</body>
+</html>

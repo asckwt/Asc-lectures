@@ -1,0 +1,3 @@
+-- جدول المدفوعات (تُطبّق قبل الدمج)
+CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,course TEXT NOT NULL,amount_fils INTEGER NOT NULL,invoice_id TEXT NOT NULL UNIQUE,payment_id TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',test INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL,paid_at INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS payments_uid ON payments(uid,created);

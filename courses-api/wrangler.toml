@@ -1,0 +1,29 @@
+name = "asc-courses"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+STREAM_CUSTOMER_CODE = "tvclq1gc82do3sh0"
+CF_ACCOUNT_ID = "9143af4725a4287ee5ec05a11c6b9dcd"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "asc-courses"
+database_id = "505698eb-50a0-48c7-acc8-405791930117"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "asc-courses-files"
+
+[stream]
+binding = "STREAM"
+
+# مساعد الطالب: Workers AI (بدون مفتاح). لو انحط سر ANTHROPIC_API_KEY يستخدم Claude بدله تلقائياً
+[ai]
+binding = "AI"
