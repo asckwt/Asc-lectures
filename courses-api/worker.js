@@ -301,6 +301,25 @@ async function lectureProgress(req, env, o, user, admin) {
   await env.DB.prepare("INSERT INTO progress(uid,lecture_id,pos,dur,updated) VALUES(?,?,?,?,?) ON CONFLICT(uid,lecture_id) DO UPDATE SET pos=excluded.pos,dur=excluded.dur,updated=excluded.updated").bind(user.id, g.l.id, lim(b.pos, 86400), lim(b.dur, 86400), Date.now()).run();
   return reply(o, {ok: true});
 }
+
+// ---------------------------------------------------- الشكاوى والملاحظات (الطالب)
+const TICKET_KINDS = {complaint: "شكوى", suggestion: "اقتراح", technical: "مشكلة تقنية", payment: "الدفع", other: "غير ذلك"};
+const longText = (s, n) => String(s ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
+async function ticketAdd(req, env, o, user) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const b = await readBody(req, 6000), kind = TICKET_KINDS[b.kind] ? b.kind : "other", subject = clean(b.subject, 100), body = longText(b.message, 2000);
+  const course = /^[A-Za-z0-9-]{2,12}$/.test(String(b.course || "")) ? String(b.course).toUpperCase() : "";
+  if (subject.length < 3) return fail(o, "اكتب عنوان للرسالة.");
+  if (body.length < 10) return fail(o, "اكتب تفاصيل أكثر (10 حروف على الأقل).");
+  if ((await env.DB.prepare("SELECT COUNT(*) n FROM tickets WHERE uid=? AND created>?").bind(user.id, Date.now() - 864e5).first()).n >= 5) return fail(o, "وصلت الحد اليومي (5 رسائل). جرّب بكرة.", 429);
+  const t = Date.now(), r = await env.DB.prepare("INSERT INTO tickets(uid,kind,course,subject,body,status,created,updated) VALUES(?,?,?,?,?,'new',?,?)").bind(user.id, kind, course, subject, body, t, t).run();
+  return reply(o, {ok: true, id: r.meta.last_row_id});
+}
+async function ticketsMine(env, o, user) {
+  if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
+  const rows = (await env.DB.prepare("SELECT id,kind,course,subject,body,status,reply,replied,created FROM tickets WHERE uid=? ORDER BY created DESC LIMIT 50").bind(user.id).all()).results;
+  return reply(o, {kinds: TICKET_KINDS, tickets: rows.map(t => ({id: t.id, kind: t.kind, course: t.course, subject: t.subject, message: t.body, status: t.status === "closed" ? "closed" : t.reply ? "replied" : "new", reply: t.reply, replied: t.replied, created: t.created}))});
+}
 async function markAdd(req, env, o, user, admin) {
   if (!user) return fail(o, "سجّل دخول.", 401, {code: "login"});
   const b = await readBody(req, 2000), g = await lectureGate(env, o, user, admin, parseInt(b.id) || 0);
@@ -513,7 +532,7 @@ async function admin(req, env, o, url) {
   const p = url.pathname.replace("/api/admin/", "");
   if (req.method === "GET" && p === "overview") {
     const q = async s => (await env.DB.prepare(s).first()).n;
-    return reply(o, {overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs}))});
+    return reply(o, {newTickets: await q("SELECT COUNT(*) n FROM tickets WHERE status='new'"), overdue: await q(`SELECT COUNT(*) n FROM installments i JOIN orders o ON o.id=i.order_id WHERE i.status='due' AND o.status='active' AND i.due_at<${Date.now()}`), users: await q("SELECT COUNT(*) n FROM users"), subs: await q(`SELECT COUNT(*) n FROM subs WHERE ends>${Date.now()}`), courses: (await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM lectures l WHERE l.course=c.code) lectures,(SELECT COUNT(*) FROM subs s WHERE s.course=c.code AND s.ends>?) subs FROM courses c ORDER BY sort,code").bind(Date.now()).all()).results.map(c => ({...pubCourse(c), lectures: c.lectures, subs: c.subs}))});
   }
   if (req.method === "GET" && p === "dashboard") return reply(o, await dashboardData(env, Math.max(0, Math.min(3650, parseInt(url.searchParams.get("days")) || 0)), url.searchParams.get("test") === "1"));
   if (req.method === "GET" && p === "lectures") {
@@ -529,6 +548,12 @@ async function admin(req, env, o, url) {
       if (!r.ok || !v) return reply(o, {info: null});
       return reply(o, {info: {name: String((v.meta && v.meta.name) || ""), size: Number(v.size) || 0, duration: Number(v.duration) || 0, ready: !!v.readyToStream, state: String((v.status && v.status.state) || ""), pct: String((v.status && v.status.pctComplete) || "")}});
     } catch (e) { return reply(o, {info: null}); }
+  }
+  if (req.method === "GET" && p === "tickets") {
+    const st = ["new", "open", "closed"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "";
+    const rows = (await env.DB.prepare(`SELECT t.*,u.first,u.last,u.email,u.phone FROM tickets t JOIN users u ON u.id=t.uid ${st ? "WHERE t.status=?" : ""} ORDER BY CASE t.status WHEN 'new' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, t.created DESC LIMIT 200`).bind(...(st ? [st] : [])).all()).results;
+    const cnt = Object.fromEntries((await env.DB.prepare("SELECT status,COUNT(*) n FROM tickets GROUP BY status").all()).results.map(r => [r.status, r.n]));
+    return reply(o, {kinds: TICKET_KINDS, counts: {new: cnt.new || 0, open: cnt.open || 0, closed: cnt.closed || 0}, tickets: rows.map(t => ({id: t.id, kind: t.kind, course: t.course, subject: t.subject, message: t.body, status: t.status, reply: t.reply, replied: t.replied, created: t.created, name: t.first + " " + t.last, email: t.email, phone: t.phone}))});
   }
   if (req.method === "GET" && p === "users") {
     const s = `%${clean(url.searchParams.get("q"), 40).toLowerCase()}%`;
@@ -592,6 +617,14 @@ async function admin(req, env, o, url) {
     if (!r.ok || !loc) { console.error("tus start status", r.status); return fail(o, r.status === 401 || r.status === 403 ? "توكن Stream ما عنده صلاحية (لازم Stream: Edit)." : "ما قدرت أجهّز الرفع. تأكد إن رصيد التخزين يكفي مدة الفيديو.", 502); }
     return reply(o, {ok: true, uploadURL: loc, uid: uid || ""});
   }
+  if (p === "ticket-update") {
+    const id = parseInt(b.id) || 0, t = await env.DB.prepare("SELECT id,reply,replied FROM tickets WHERE id=?").bind(id).first();
+    if (!t) return fail(o, "الرسالة مو موجودة.", 404);
+    const st = ["new", "open", "closed"].includes(b.status) ? b.status : "open", rep = b.reply === undefined ? t.reply : longText(b.reply, 2000), now = Date.now();
+    await env.DB.prepare("UPDATE tickets SET status=?,reply=?,replied=?,updated=? WHERE id=?").bind(st, rep, !rep ? 0 : rep !== t.reply ? now : t.replied, now, id).run();
+    return reply(o, {ok: true});
+  }
+  if (p === "ticket-delete") { await env.DB.prepare("DELETE FROM tickets WHERE id=?").bind(parseInt(b.id) || 0).run(); return reply(o, {ok: true}); }
   if (p === "video-title") { // عنوان الفيديو الرئيسي
     const r = await env.DB.prepare("UPDATE lectures SET video_title=? WHERE course=? AND n=?").bind(clean(b.title, 100), clean(b.course, 12).toUpperCase(), parseInt(b.n) || 0).run();
     return r.meta.changes ? reply(o, {ok: true}) : fail(o, "المحاضرة مو موجودة.", 404);
@@ -761,6 +794,8 @@ async function handle(req, env, ctx) {
       if (req.method === "GET" && p === "video-token") return await videoRefresh(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0, ip, parseInt(url.searchParams.get("v")) || 0);
       if (req.method === "POST" && p === "progress") return await lectureProgress(req, env, o, user, isAdm);
       if (req.method === "POST" && p === "mark") return await markAdd(req, env, o, user, isAdm);
+      if (req.method === "POST" && p === "ticket") return await ticketAdd(req, env, o, user);
+      if (req.method === "GET" && p === "tickets") return await ticketsMine(env, o, user);
       if (req.method === "POST" && p === "mark-delete") return await markDelete(req, env, o, user);
       if (req.method === "GET" && p === "file") return await fileGet(env, o, user, isAdm, parseInt(url.searchParams.get("id")) || 0);
       return fail(o, "غير موجود.", 404);

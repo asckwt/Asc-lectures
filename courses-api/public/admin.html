@@ -134,7 +134,7 @@ function login(note){
   app.replaceChildren($("div",{class:"card"},$("h2",{},"مفتاح الإدارة"),$("p",{class:"hint"},"اكتبه بنفسك هنا. ما ينحفظ إلا بهالتبويب وينمسح لما تسكره."),k,$("div",{class:"row",style:"margin-top:12px"},$("button",{class:"btn",onclick:go},"دخول")),m));
   k.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
-const NAV=[["",[["home","📊","نظرة عامة"]]],["الأكاديمي",[["majors","🎓","التخصصات"],["courses","📚","المواد"]]],["المبيعات",[["pay","💳","الدفعات والتقسيط"],["disc","🏷️","أكواد الخصم"]]],["الإدارة",[["users","👥","الطلاب"],["settings","⚙️","الإعدادات"]]]];
+const NAV=[["",[["home","📊","نظرة عامة"]]],["الأكاديمي",[["majors","🎓","التخصصات"],["courses","📚","المواد"]]],["المبيعات",[["pay","💳","الدفعات والتقسيط"],["disc","🏷️","أكواد الخصم"]]],["الدعم",[["tickets","💬","الشكاوى والملاحظات"]]],["الإدارة",[["users","👥","الطلاب"],["settings","⚙️","الإعدادات"]]]];
 const nav={spec:"",course:"",lec:0},SPECS=["إدارة","محاسبة","تسويق","اقتصاد","نظم معلومات","لغة إنجليزية","متطلبات عامة"];
 const specOf=c=>c.spec&&c.spec!=="shared"?c.spec:"بدون تخصص";
 function go(t,p={}){tab=t;Object.assign(nav,{spec:"",course:"",lec:0},p);document.body.classList.remove("nav-open");shell();window.scrollTo(0,0)}
@@ -143,9 +143,10 @@ function shell(){
   document.body.classList.remove("anon");
   who.replaceChildren($("button",{class:"btn alt sm",onclick:()=>{KEY.set("");login()}},"خروج"));
   const side=document.getElementById("side");
-  side.replaceChildren($("span",{class:"brand"},"الطالب الأكاديمي"),...NAV.flatMap(([h,items])=>[h?$("div",{class:"grp"},h):null,...items.map(([k,ic,l])=>$("button",{class:"nv",...(tab===k?{"aria-current":"page"}:{}),onclick:()=>go(k)},$("span",{class:"ic"},ic),l))]).filter(Boolean));
+  side.replaceChildren($("span",{class:"brand"},"الطالب الأكاديمي"),...NAV.flatMap(([h,items])=>[h?$("div",{class:"grp"},h):null,...items.map(([k,ic,l])=>$("button",{class:"nv",...(tab===k?{"aria-current":"page"}:{}),onclick:()=>go(k)},$("span",{class:"ic"},ic),l,k==="tickets"?$("span",{class:"tag warn",id:"tbadge",hidden:true,style:"margin-inline-start:auto"}):null))]).filter(Boolean));
+  A("overview").then(r=>{const x=document.getElementById("tbadge");if(x&&r.newTickets){x.textContent=r.newTickets;x.hidden=false}}).catch(()=>{});
   const body=$("div");app.replaceChildren(body);
-  ({home:vHome,majors:vMajors,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers,settings:vSettings})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
+  ({home:vHome,majors:vMajors,courses:vCourses,disc:vDisc,pay:vPay,users:vUsers,settings:vSettings,tickets:vTickets})[tab](body).catch(e=>{if(e.message!=="auth")body.replaceChildren($("div",{class:"card"},e.message))});
 }
 document.getElementById("menu").addEventListener("click",()=>document.body.classList.toggle("nav-open"));
 document.addEventListener("click",e=>{if(document.body.classList.contains("nav-open")&&!e.target.closest("#side,#menu"))document.body.classList.remove("nav-open")});
@@ -212,6 +213,30 @@ async function vHome(b){
       ["الفترة (اليوم / 7 / 30 / 90 / الكل)","تغيّر أرقام المبيعات والمحصّل والطلاب الجدد. أما «المتبقي» و«المتأخر» فهي الحالة الحالية دايماً."],
       ["تصدير Excel / طباعة","ينزّل القائمة المالية والمواد والأشهر كملف يفتح بإكسل، أو يطبعها."]].map(([t,x])=>[$("dt",{},t),$("dd",{},x)]).flat())),
     d.codes.length?$("div",{class:"card"},$("h2",{},"أكثر أكواد الخصم استخداماً · "+per[0]),...d.codes.map(c=>$("div",{class:"fr"},$("span",{},$("b",{class:"ltr"},c.code)," · "+nf(c.n)+" استخدام"),$("b",{},"− "+money(c.a))))):"");
+}
+
+// ---------------------------------------------------- الشكاوى والملاحظات
+const tfmt=t=>new Date(t).toLocaleString("ar-KW",{timeZone:"Asia/Kuwait",dateStyle:"medium",timeStyle:"short"});
+async function vTickets(b){
+  const f=nav.tstatus||"",r=await A("tickets"+(f?"?status="+f:"")),m=msg();
+  const chip=(k,l,n)=>$("button",{class:"btn "+(f===k?"":"alt")+" sm",onclick:()=>{nav.tstatus=k;shell()}},l+(n!==undefined?" ("+n+")":""));
+  b.append($("div",{class:"dh"},$("div",{},$("h2",{},"الشكاوى والملاحظات"),$("p",{class:"hint",style:"margin:0"},"رسائل الطلاب. ردّك يظهر للطالب في صفحة «تواصل معنا».")),
+    $("div",{class:"row"},chip("","الكل",r.counts.new+r.counts.open+r.counts.closed),chip("new","جديدة",r.counts.new),chip("open","مفتوحة",r.counts.open),chip("closed","مغلقة",r.counts.closed))),m);
+  if(!r.tickets.length)b.append($("div",{class:"card"},$("p",{class:"hint",style:"margin:0"},"ما فيه رسائل.")));
+  r.tickets.forEach(t=>{
+    const rep=$("textarea",{rows:3,maxlength:2000,placeholder:"اكتب ردك للطالب…",style:"width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px"});rep.value=t.reply||"";
+    const upd=(status,done)=>run(m,()=>A("ticket-update",{id:t.id,status,reply:rep.value}),()=>shell());
+    b.append($("div",{class:"card"},
+      $("div",{class:"row",style:"justify-content:space-between"},$("b",{},t.subject),$("span",{class:"tags"},$("span",{class:"tag "+(t.status==="closed"?"on":t.status==="new"?"warn":"")},t.status==="closed"?"مغلقة":t.status==="new"?"جديدة":"مفتوحة"),$("span",{class:"tag"},r.kinds[t.kind]||t.kind),t.course?$("span",{class:"tag"},t.course):null)),
+      $("p",{class:"hint",style:"margin:4px 0"},t.name+" · "+t.email+" · "+t.phone+" · "+tfmt(t.created)),
+      $("p",{style:"white-space:pre-wrap;margin:8px 0 12px"},t.message),
+      rep,
+      $("div",{class:"row",style:"margin-top:10px"},
+        $("button",{class:"btn sm",onclick:()=>upd("closed")},"رد وإغلاق"),$("button",{class:"btn alt sm",onclick:()=>upd("open")},"حفظ كمفتوحة"),
+        t.status==="closed"?$("button",{class:"btn alt sm",onclick:()=>upd("open")},"أعد فتحها"):null,
+        $("a",{class:"btn alt sm",style:"text-decoration:none",href:"https://wa.me/965"+String(t.phone).replace(/\D/g,"").slice(-8),target:"_blank",rel:"noopener"},"واتساب"),
+        $("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف هالرسالة؟"))run(m,()=>A("ticket-delete",{id:t.id}),()=>shell())}},"حذف"))));
+  });
 }
 
 // ---------------------------------------------------- التخصصات

@@ -134,7 +134,7 @@ const SC={mid:"الميدتيرم",final:"الفاينل",both:"الميدتير
 const dayAr=ts=>new Date(ts).toLocaleDateString("ar-KW");
 function renderWho(){who.replaceChildren();if(!me)return;
   const n=cartGet().length;
-  who.append($("nav",{class:"links"},$("a",{href:"#/my"},"موادي"),n?$("a",{href:"#/cart"},"السلة ("+n+")"):null),$("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
+  who.append($("nav",{class:"links"},$("a",{href:"#/my"},"موادي"),$("a",{href:"#/help"},"تواصل معنا"),n?$("a",{href:"#/cart"},"السلة ("+n+")"):null),$("span",{},me.first+" "+me.last),$("button",{class:"btn alt",style:"padding:6px 14px;min-height:34px",onclick:async()=>{try{await api("auth/logout",{body:{}})}catch{}store.set("");me=null;renderWho();go("#/login")}},"خروج"))}
 
 // ------------------------------------------------ الدخول والتسجيل
 function authView(mode="signup"){
@@ -457,6 +457,28 @@ async function lecture(id,vid){
 
 // ------------------------------------------------ التوجيه
 function go(h){if(location.hash===h)route();else location.hash=h}
+
+// ------------------------------------------------ تواصل معنا (شكاوى وملاحظات)
+async function help(){
+  show($("p",{class:"hint"},"لحظة…"));
+  let t,mine;try{[t,mine]=await Promise.all([api("tickets"),api("my")])}catch(e){return show($("div",{class:"card"},e.message))}
+  const kind=$("select",{},...Object.entries(t.kinds).map(([k,v])=>$("option",{value:k},v))),
+    course=$("select",{},$("option",{value:""},"بدون مادة معينة"),...mine.subs.map(x=>$("option",{value:x.course},x.course+" — "+x.title))),
+    subj=$("input",{maxlength:100,placeholder:"عنوان قصير"}),text=$("textarea",{rows:5,maxlength:2000,placeholder:"اكتب التفاصيل هنا…",style:"width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line,#ddd);border-radius:12px"}),
+    msgEl=$("p",{class:"hint",role:"status"}),btn=$("button",{class:"btn"},"إرسال");
+  btn.onclick=async()=>{btn.disabled=true;msgEl.textContent="";
+    try{await api("ticket",{body:{kind:kind.value,course:course.value,subject:subj.value,message:text.value}});help()}
+    catch(e){msgEl.textContent=e.message;btn.disabled=false}};
+  const ST={new:"قيد المراجعة",replied:"تم الرد",closed:"مغلقة"};
+  const list=t.tickets.length?t.tickets.map(x=>$("div",{class:"card",style:"margin-top:12px"},
+    $("div",{class:"row",style:"justify-content:space-between"},$("b",{},x.subject),$("span",{class:"tag "+(x.status==="new"?"":"free")},ST[x.status])),
+    $("p",{class:"hint",style:"margin:4px 0"},(t.kinds[x.kind]||"")+(x.course?" · "+x.course:"")+" · "+dayAr(x.created)),
+    $("p",{style:"white-space:pre-wrap;margin:6px 0"},x.message),
+    x.reply?$("div",{class:"ok",style:"white-space:pre-wrap"},$("b",{},"رد الإدارة: "),x.reply):null)):[$("p",{class:"hint"},"ما أرسلت أي رسالة للحين.")];
+  show($("h1",{style:"margin-bottom:6px"},"تواصل معنا"),$("p",{class:"hint"},"عندك شكوى أو ملاحظة أو مشكلة؟ اكتبها وبنرد عليك هنا."),
+    $("div",{class:"card"},$("label",{},"نوع الرسالة"),kind,$("label",{},"المادة (اختياري)"),course,$("label",{},"العنوان"),subj,$("label",{},"التفاصيل"),text,$("div",{class:"row",style:"margin-top:12px"},btn),msgEl),
+    $("h2",{style:"margin:22px 0 0"},"رسائلك"),...list);
+}
 async function route(){
   const h=location.hash||"#/";
   document.getElementById("homebtn").hidden=(h==="#/"||h==="#"||h==="");
@@ -470,6 +492,7 @@ async function route(){
   if((m=h.match(/^#\/l\/(\d+)(?:\/v(\d+))?$/)))return lecture(m[1],m[2]);
   if(h==="#/cart")return cart();
   if(h==="#/my")return mine();
+  if(h==="#/help")return help();
   return home();
 }
 addEventListener("hashchange",route);route();

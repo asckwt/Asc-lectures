@@ -29,3 +29,7 @@ CREATE INDEX IF NOT EXISTS files_lec ON files(lecture_id,sort);
 CREATE TABLE IF NOT EXISTS downloads(uid INTEGER NOT NULL,file_id INTEGER NOT NULL,n INTEGER NOT NULL DEFAULT 0,last INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,file_id));
 CREATE TABLE IF NOT EXISTS lecture_videos(id INTEGER PRIMARY KEY AUTOINCREMENT,lecture_id INTEGER NOT NULL,title TEXT NOT NULL,video_ref TEXT NOT NULL,sort INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_lv_lec ON lecture_videos(lecture_id,sort);
+-- الشكاوى والملاحظات: الطالب يرسل، والإدارة ترد من اللوحة
+CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,kind TEXT NOT NULL DEFAULT 'other',course TEXT NOT NULL DEFAULT '',subject TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'new',reply TEXT NOT NULL DEFAULT '',replied INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL,updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_tickets_uid ON tickets(uid,created);
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status,created);

@@ -385,6 +385,31 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
     ok((await call("/api/admin/media-settings", {admin: ADMIN})).j.bigUpload === true, "media-settings reports big upload ready");
     globalThis.fetch = keepFetch; delete env.STREAM_API_TOKEN; delete env.CF_ACCOUNT_ID;
   }
+  // الشكاوى والملاحظات
+  {
+    const login = async email => { const s0 = await call("/api/auth/start", {method: "POST", body: {email, first: "سارة", last: "الكندري", phone: "5551 7777", mode: "signup"}}); return (await call("/api/auth/verify", {method: "POST", body: {email, code: s0.j.devCode}})).j.token; };
+    const tk = await login("tk@test.com"), post = (b, tok = tk) => call("/api/ticket", {method: "POST", body: b, token: tok});
+    ok((await call("/api/ticket", {method: "POST", body: {subject: "مشكلة", message: "تفاصيل المشكلة هنا"}})).s === 401, "ticket needs login");
+    ok((await post({subject: "", message: "تفاصيل المشكلة هنا"})).s === 400, "ticket needs subject");
+    ok((await post({subject: "مشكلة", message: "قصيرة"})).s === 400, "ticket needs details");
+    const r = await post({kind: "payment", course: "buc112", subject: "الدفع ما اشتغل", message: "دفعت وما انفتحت المادة\nالرجاء المراجعة"});
+    ok(r.s === 200 && r.j.id > 0, "ticket sent");
+    const mine = (await call("/api/tickets", {token: tk})).j.tickets;
+    ok(mine.length === 1 && mine[0].kind === "payment" && mine[0].course === "BUC112" && mine[0].status === "new" && mine[0].message.includes("\n"), "student sees own ticket");
+    ok((await call("/api/tickets", {token: await login("other-tk@test.com")})).j.tickets.length === 0, "tickets are private");
+    const adm = (await call("/api/admin/tickets", {admin: ADMIN})).j;
+    ok(adm.counts.new === 1 && adm.tickets[0].email === "tk@test.com" && adm.tickets[0].subject === "الدفع ما اشتغل", "admin sees ticket with student");
+    ok((await call("/api/admin/overview", {admin: ADMIN})).j.newTickets === 1, "overview counts new tickets");
+    ok((await call("/api/admin/tickets")).s === 401, "tickets need admin key");
+    ok((await call("/api/admin/ticket-update", {method: "POST", admin: ADMIN, body: {id: r.j.id, status: "closed", reply: "تم حل المشكلة"}})).s === 200, "admin replies");
+    const after = (await call("/api/tickets", {token: tk})).j.tickets[0];
+    ok(after.status === "closed" && after.reply === "تم حل المشكلة" && after.replied > 0, "student sees reply and status");
+    ok((await call("/api/admin/tickets?status=new", {admin: ADMIN})).j.tickets.length === 0, "status filter works");
+    for (let i = 0; i < 4; i++) await post({subject: "رسالة " + i, message: "نص الرسالة رقم " + i + " كامل"});
+    ok((await post({subject: "السادسة", message: "هذي فوق الحد اليومي"})).s === 429, "daily ticket limit");
+    await call("/api/admin/ticket-delete", {method: "POST", admin: ADMIN, body: {id: r.j.id}});
+    ok((await call("/api/admin/tickets", {admin: ADMIN})).j.tickets.every(x => x.id !== r.j.id), "admin deletes ticket");
+  }
   // معلومات الفيديو (الاسم والحجم) للعرض في اللوحة
   {
     const keepFetch = globalThis.fetch; let seen = null; const U = "a".repeat(32);
