@@ -144,6 +144,20 @@ footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify
 .tile .ic svg{width:24px;height:24px}
 .tile b{font-family:var(--display);font-weight:700;font-size:18px;margin-top:14px}
 .tile small{color:var(--muted);font-size:13px;line-height:1.5}
+/* الرئيسية: صناديق مرتبة (Bento) وأقسام بعناوين */
+.bento{display:grid;grid-template-columns:1fr;gap:14px;margin:0 0 6px}@media (min-width:720px){.bento{grid-template-columns:1.25fr 1fr}}
+.tile.big{min-height:190px;padding:22px;background:linear-gradient(135deg,var(--navy),#1B1494);color:#fff;border-color:transparent}
+.tile.big small{color:#D9D6F5;font-size:14.5px;max-width:34ch}.tile.big b{font-size:22px}
+.tile.big .ic{background:rgba(255,255,255,.12)}
+.tile.big .go{display:inline-block;margin-top:12px;align-self:flex-start;background:var(--yellow);color:#07005E;font-weight:800;border-radius:12px;padding:8px 14px;font-size:14px}
+.tile.big::after{width:150px;height:150px;opacity:.28}
+.tile.subs-box{background:linear-gradient(135deg,#0E7C70,#2FA899)}
+.grp{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:26px 0 10px}.grp h3{margin:0;font-family:var(--display);font-size:19px}.grp span{color:var(--muted);font-size:13.5px}
+.tiles.tiles3,.tiles.tiles4{grid-template-columns:repeat(2,1fr)}
+@media (min-width:720px){.tiles.tiles3{grid-template-columns:repeat(3,1fr)}.tiles.tiles4{grid-template-columns:repeat(4,1fr)}}
+.tiles.tiles3 .tile,.tiles.tiles4 .tile{min-height:130px}
+@media (max-width:719px){.tiles.tiles3>.tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
+
 .back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px}
 .soon{border:1.5px dashed var(--line);border-radius:16px;padding:40px 16px;text-align:center;color:var(--muted);font-family:var(--display);font-weight:700}
 .contacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.contacts .btn{min-width:170px;justify-content:center}
@@ -272,23 +286,34 @@ main .wrap{display:grid;grid-template-columns:1fr;gap:40px;padding-block:36px 56
   <div class="wrap">
     <section id="home" class="view">
       <div id="homecount"></div>
-      <h2>الأقسام</h2>
-      <p class="sub">اختار القسم اللي تبيه.</p>
-      <div class="tiles">
-        <a class="tile" href="/rooms/" style="--c:var(--pink)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><b>معسكر المراجعة <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>غرفة دردشة لكل مادة تراجعون فيها مع بعض، تسألون وتشاركون صور الأسئلة والمشرفين يتابعون</small></a>
-        <a class="tile" href="/final-plan/" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8.5 15l2 2 4-4"/></svg></span><b>خطة الفاينل <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>جدول مذاكرة يومي، تحفظه PDF، ومساعد ذكي يجاوب أسئلتك</small></a>
-        <a class="tile" href="/quiz/" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 4v14H5V3z"/><path d="M14 3v5h5"/><path d="M8.5 14l2 2 4-4"/></svg></span><b>حل كويز أو أكتفتي <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>Quiz or Activity: ارفع صورة أو PDF ويطلع لك الحل مع الشرح</small></a>
-        <a class="tile" href="#faq" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"/><path d="M12 17h.01"/></svg></span><b>الأسئلة الشائعة</b><small>جواب أكثر أسئلة المستجدين</small></a>
-        <a class="tile" href="#newbies" style="--c:var(--pink)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11.2V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.8"/><path d="M21 9v6"/></svg></span><b>للمستجدين</b><small>ابدأ من هنا: خطواتك الأولى في الجامعة</small></a>
+      <div class="bento">
+        <a class="tile big" href="/rooms/" style="--c:var(--pink)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><b>معسكر المراجعة <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>غرف مراجعة لكل مادة مع زملائك قبل الاختبار: اسأل وجاوب وشارك ملخصاتك.</small><span class="go">ادخل المعسكر ←</span></a>
+        <a class="tile big subs-box" href="#subscribe" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11.2V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.8"/></svg></span><b>الاشتراك في الكورسات</b><small>شرح كامل لمادتك: محاضرات مسجلة وملفات ومساعد ذكي ومتابعة تقدمك.</small><span class="go">شوف التفاصيل ←</span></a>
+      </div>
+      <div class="grp"><h3>📖 ادرس</h3><span>محاضرات مجانية مسجلة حسب تخصصك</span></div>
+      <div class="tiles tiles3">
         <a class="tile" href="#lectures/acc" style="--c:var(--yellow)"><span class="ic">ACC</span><b>المحاسبة</b><small>محاضرات مجانية مسجلة</small></a>
         <a class="tile" href="#lectures/mgt" style="--c:var(--turq)"><span class="ic">MGT</span><b>الإدارة</b><small>محاضرات مجانية مسجلة</small></a>
         <a class="tile" href="#lectures/prep" style="--c:var(--pink)"><span class="ic">EL</span><b>التمهيدي</b><small>محاضرات مجانية مسجلة</small></a>
-        <a class="tile" href="#calendar" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg></span><b>تقويم الجامعة</b><small>مواعيد الميد والفاينل والسحب والإضافة</small></a>
+      </div>
+      <div class="grp"><h3>🎯 جهّز للاختبار</h3><span>كل اللي تحتاجه قبل الميد والفاينل</span></div>
+      <div class="tiles tiles3">
+        <a class="tile" href="/final-plan/" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8.5 15l2 2 4-4"/></svg></span><b>خطة الفاينل <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>جدول مذاكرة يومي، تحفظه PDF، ومساعد ذكي يجاوب أسئلتك</small></a>
+        <a class="tile" href="/quiz/" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 4v14H5V3z"/><path d="M14 3v5h5"/><path d="M8.5 14l2 2 4-4"/></svg></span><b>حل كويز أو أكتفتي <em style="font-style:normal;font-size:12px;background:var(--yellow);color:#07005E;border-radius:999px;padding:1px 8px;margin-inline-start:6px">جديد</em></b><small>Quiz or Activity: ارفع صورة أو PDF ويطلع لك الحل مع الشرح</small></a>
         <a class="tile" href="#exams" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 4v14H5V3h4z"/><path d="M9 12h6M9 16h4M9 8h2"/></svg></span><b>نماذج الاختبارات</b><small>نماذج سابقة مرتبة حسب الفصل</small></a>
+      </div>
+      <div class="grp"><h3>🗓️ نظّم دراستك</h3><span>مواعيد وخطط وحسابات</span></div>
+      <div class="tiles tiles3">
+        <a class="tile" href="#calendar" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg></span><b>تقويم الجامعة</b><small>مواعيد الميد والفاينل والسحب والإضافة</small></a>
         <a class="tile" href="#plans" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M9 9v10"/></svg></span><b>الخطط الدراسية</b><small>صورة خطة تخصصك، وسوّ خطتك حسب اللي خلصته</small></a>
+        <a class="tile" href="#gpa" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg></span><b>حاسبة المعدل</b><small>معدلك الفصلي والتراكمي وشكثر تحتاج</small></a>
+      </div>
+      <div class="grp"><h3>🤝 مساعدة ومجتمع</h3><span>للمستجدين وكل من عنده سؤال</span></div>
+      <div class="tiles tiles4">
+        <a class="tile" href="#newbies" style="--c:var(--pink)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11.2V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.8"/><path d="M21 9v6"/></svg></span><b>للمستجدين</b><small>ابدأ من هنا: خطواتك الأولى في الجامعة</small></a>
+        <a class="tile" href="#faq" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"/><path d="M12 17h.01"/></svg></span><b>الأسئلة الشائعة</b><small>جواب أكثر أسئلة المستجدين</small></a>
         <a class="tile" href="#chats" style="--c:var(--pink)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l1.3-3.7A8 8 0 1 1 8 19z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg></span><b>القروبات</b><small>قروبات الجامعة والتخصصات والمواد</small></a>
         <a class="tile" href="#reviews" style="--c:var(--yellow)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg></span><b>آراء الطلاب</b><small>تجارب الطلاب معانا، وشاركنا رأيك</small></a>
-        <a class="tile" href="#gpa" style="--c:var(--turq)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg></span><b>حاسبة المعدل</b><small>معدلك الفصلي والتراكمي وشكثر تحتاج</small></a>
       </div>
       <div class="install" id="install"><p><b>ثبّت الموقع على جوالك</b><br><span id="install-t">يفتح مثل التطبيق، والنماذج اللي فتحتها تشتغل بدون نت.</span></p><button type="button" id="install-b">ثبّت</button></div>
     </section>
