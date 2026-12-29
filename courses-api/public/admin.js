@@ -65,6 +65,13 @@ async function vHome(b){
   const mx=Math.max(1,...d.series.map(m=>m.collected)),mxs=Math.max(1,...d.series.map(m=>m.students));
   const chart=$("div",{class:"bars",role:"img","aria-label":"المحصّل وعدد الطلاب الجدد لآخر 6 أشهر"},...d.series.map(m=>$("div",{class:"bcol"},$("small",{class:"bv"},kd(m.collected)),$("div",{class:"bbar",style:`height:${Math.max(3,Math.round(m.collected/mx*100))}px`}),$("div",{class:"bst",style:`height:${Math.max(3,Math.round(m.students/mxs*34))}px`,title:m.students+" طالب جديد"}),$("small",{},MN[+m.m.slice(5)-1]),$("small",{class:"bs"},m.students+" طالب"))));
   const maxSubs=Math.max(1,...d.perCourse.map(c=>c.subs));
+  const hb=(c,e,t,s,f)=>f.href?$("a",{class:"hb "+c,href:f.href,rel:"noopener"},$("span",{class:"e"},e),$("b",{},t),$("small",{},s)):$("button",{class:"hb "+c,onclick:f.go},$("span",{class:"e"},e),$("b",{},t),$("small",{},s));
+  b.append($("div",{class:"hub"},
+    hb("n","📚","المواد والمحاضرات","أضف وعدّل وفعّل المواد",{go:()=>go("courses")}),
+    hb("t","💳","المدفوعات والطلبات","الطلبات والتحصيل",{go:()=>go("pay")}),
+    hb("p","📈","تقدّم الطلاب","مين يتابع ومين وقف",{go:()=>go("progress")}),
+    hb("y","🏕️","إدارة معسكر المراجعة","غرف الطلاب والبلاغات",{href:"https://www.asckwt.com/rooms/admin/"}),
+    hb("n","🧭","اللوحة الموحدة","أرقام الاشتراكات والمعسكر مع بعض",{href:"https://www.asckwt.com/panel/"})));
   b.append(
     $("div",{class:"dh"},$("div",{},$("h2",{style:"margin:0"},"نظرة عامة"),$("small",{class:"hint"},"آخر تحديث "+new Date(d.now).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · المبالغ بالدينار الكويتي")),
       $("div",{class:"row nop"},$("div",{class:"chips",role:"group","aria-label":"الفترة"},chip("اليوم",1),chip("7 أيام",7),chip("30 يوم",30),chip("90 يوم",90),chip("الكل",0)),
