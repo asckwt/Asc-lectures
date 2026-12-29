@@ -62,7 +62,7 @@ async function load(){
     cards.push($("div",{class:"card"},$("h2",{},"📚 الاشتراكات (آخر 30 يوم)"),
       $("div",{class:"grid"},kpi("طلاب مسجلين",nf(st.total)),kpi("مشتركين فعّالين",nf(st.withSub)),kpi("دافعين",nf(st.paying)),kpi("نشطين آخر 7 أيام",nf(st.active7)),kpi("صافي المبيعات (د.ك)",kd(sa.net)),kpi("المحصّل (د.ك)",kd(d.collected.period.a))),
       $("p",{class:"hint"},"الأرقام بدون حسابات التجربة. التفاصيل والمواد والمدفوعات داخل إدارة الاشتراكات."),
-      $("div",{class:"row"},$("a",{class:"btn",href:"https://asc-courses.m7mdaltalab.workers.dev/admin.html"},"إدارة الاشتراكات ←"))));
+      $("div",{class:"row"},$("a",{class:"btn",href:"admin/"},"إدارة الاشتراكات ←"))));
   }else cards.push($("div",{class:"card warn"},$("h2",{},"📚 الاشتراكات"),$("p",{class:c.reason.message==="key"?"err":"hint"},c.reason.message==="key"?"مفتاح الاشتراكات غير مطابق. اكتب مفتاحها:":"ما قدرت أتصل بالاشتراكات الحين."),c.reason.message==="key"?keyBox("مفتاح الاشتراكات","ck",load):null));
   // المعسكر
   if(r.status==="fulfilled"){const d=r.value;

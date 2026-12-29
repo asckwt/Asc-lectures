@@ -1,9 +1,10 @@
+const API=((document.querySelector("meta[name=asc-api]")||{}).content||"").replace(/\/$/,"");
 (()=>{
 const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n==="value")e.value=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v===true)e.setAttribute(n,"");else if(v!==false&&v!=null)e.setAttribute(n,v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
 const KEY={get(){try{return sessionStorage.getItem("asc_admin")||""}catch{return""}},set(v){try{v?sessionStorage.setItem("asc_admin",v):sessionStorage.removeItem("asc_admin")}catch{}}};
 const app=document.getElementById("app"),who=document.getElementById("who");
 async function A(path,body){
-  const r=await fetch("/api/admin/"+path,{method:body?"POST":"GET",headers:{"X-Admin-Key":KEY.get(),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(API+"/api/admin/"+path,{method:body?"POST":"GET",headers:{"X-Admin-Key":KEY.get(),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({error:"صار خطأ"}));
   if(r.status===401){KEY.set("");login("مفتاح الإدارة غلط.");throw new Error("auth")}
   if(!r.ok)throw new Error(j.error||"صار خطأ");
@@ -306,7 +307,7 @@ function mediaPanel(l,code,m,reload){
   const loadFiles=async()=>{const r=await A("files?lecture="+l.id);files.replaceChildren(...(r.files.length?r.files.map(f=>{const nm=$("input",{value:f.name,"aria-label":"عنوان الملف",maxlength:80});return $("div",{class:"item",style:"flex-wrap:wrap;gap:8px"},$("div",{class:"t",style:"flex:1 1 220px"},nm,$("small",{},f.kind+" · "+Math.max(1,Math.round(f.size/1024))+" KB · تنزيلات: "+f.downloads)),$("button",{class:"btn alt sm",onclick:()=>run(pm,()=>A("file-rename",{id:f.id,name:nm.value}),async()=>{await loadFiles();await loadRs()})},"حفظ العنوان"),$("button",{class:"btn bad sm",onclick:()=>{if(confirm("تحذف الملف "+f.name+"؟"))run(pm,()=>A("file-delete",{id:f.id}),loadFiles)}},"حذف"))}):[$("p",{class:"hint"},"ما فيه ملفات.")]))};
   const em=$("input",{class:"ltr",dir:"ltr",type:"email",placeholder:"إيميل الطالب"});
   const upload=async()=>{const f=fin.files[0];if(!f)return say(pm,"اختر ملف أول.",false);
-    try{say(pm,"جاري الرفع…");const r=await fetch("/api/admin/file-upload?lecture="+l.id+"&name="+encodeURIComponent(f.name)+"&title="+encodeURIComponent(ftitle.value.trim()),{method:"POST",headers:{"X-Admin-Key":KEY.get()},body:f});const j=await r.json().catch(()=>({error:"صار خطأ"}));if(!r.ok)throw new Error(j.error);say(pm,"انرفع الملف.");fin.value="";ftitle.value="";await loadFiles()}catch(e){say(pm,e.message,false)}};
+    try{say(pm,"جاري الرفع…");const r=await fetch(API+"/api/admin/file-upload?lecture="+l.id+"&name="+encodeURIComponent(f.name)+"&title="+encodeURIComponent(ftitle.value.trim()),{method:"POST",headers:{"X-Admin-Key":KEY.get()},body:f});const j=await r.json().catch(()=>({error:"صار خطأ"}));if(!r.ok)throw new Error(j.error);say(pm,"انرفع الملف.");fin.value="";ftitle.value="";await loadFiles()}catch(e){say(pm,e.message,false)}};
   const vfile=$("input",{type:"file",accept:"video/*,.mp4,.mov,.mkv,.avi,.webm"}),vmin=$("input",{type:"number",class:"ltr",min:1,max:360,value:180,style:"width:90px"}),vprog=$("p",{class:"hint",role:"status"});
   const vtu=$("input",{placeholder:"مثال: الجزء الأول: المقدمة",maxlength:100});
   let busy=false;

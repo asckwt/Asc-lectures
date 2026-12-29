@@ -15,4 +15,15 @@ h = h.replace(/https:\/\/www\.asckwt\.com\//g, "../");
 if (!h.includes('name="asc-api"')) throw new Error("meta لم تنضف");
 fs.writeFileSync(path.join(out, "index.html"), h);
 fs.writeFileSync(path.join(out, "app.js"), src("app.js"));
-console.log("learn/ جاهز");
+
+// لوحة إدارة الاشتراكات على نفس الدومين: asckwt.com/panel/admin/
+const ad = path.join(root, "panel/admin");
+fs.mkdirSync(ad, {recursive: true});
+let a = src("admin.html");
+const acsp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ${API} https://*.cloudflarestream.com https://*.videodelivery.net; object-src 'none'; base-uri 'none'; form-action 'none'`;
+a = a.replace('<meta name="theme-color" content="#07005E">', `<meta name="theme-color" content="#07005E">\n<meta http-equiv="Content-Security-Policy" content="${acsp}">\n<meta name="asc-api" content="${API}">`);
+a = a.replace('<script src="/admin.js" defer>', '<script src="/panel/admin/admin.js" defer>');
+if (!a.includes('name="asc-api"') || !a.includes("/panel/admin/admin.js")) throw new Error("admin لم يتعدل");
+fs.writeFileSync(path.join(ad, "index.html"), a);
+fs.writeFileSync(path.join(ad, "admin.js"), src("admin.js"));
+console.log("learn/ و panel/admin/ جاهزين");
