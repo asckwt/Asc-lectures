@@ -115,11 +115,12 @@ async function home(){
     q.addEventListener("input",draw);draw();
     nodes.push(sec("التخصصات","اختر تخصصك وابدأ","specs"),q,$("div",{style:"margin-top:18px"},out));
   }
-  nodes.push(sec("أدوات الطالب","كل شي تحتاجه بمكان واحد","tools"),$("div",{class:"tools"},[
-    ["plan","الخطط الدراسية","خطة كل تخصص جاهزة تحفظها","/plans/"],["doc","نماذج الاختبارات","نماذج الميد والفاينل بصيغة PDF","/exams/"],
-    ["cal","تقويم الجامعة","مواعيد الفصل الدراسي","/ics/"],["chat","معسكر المراجعة","غرفة مراجعة لكل مادة","/rooms/"],
-    ["quiz","حل كويز","ارفع الكويز وتجيك الإجابة","/quiz/"],["play","خطة الفاينل","جدول مذاكرة للفاينل","/final-plan/"]
-  ].map(([i,t,d,u])=>$("a",{class:"tool",href:SITE+u,rel:"noopener"},$("span",{class:"ic"},ico(i)),$("span",{},$("b",{},t),$("small",{},d))))));
+  const tl=(i,t,d,u)=>$("a",{class:"tool",href:SITE+u,rel:"noopener"},$("span",{class:"ic"},ico(i)),$("span",{},$("b",{},t),$("small",{},d)));
+  const big=(i,t,d,u,cls,go)=>$("a",{class:"bigbox "+cls,href:SITE+u,rel:"noopener"},$("span",{class:"ic"},ico(i)),$("b",{},t),$("small",{},d),$("span",{class:"go"},go));
+  nodes.push(sec("أدوات الطالب","كل شي تحتاجه بمكان واحد","tools"),
+    $("div",{class:"bentoL"},big("chat","معسكر المراجعة","غرفة مراجعة لكل مادة مع زملائك: اسأل وجاوب وشارك ملخصاتك.","/rooms/","navyb","ادخل المعسكر ←"),big("play","خطة الفاينل","جدول مذاكرة يومي لفاينلك، تحفظه PDF ومساعد يجاوب أسئلتك.","/final-plan/","tealb","سوّ خطتك ←")),
+    $("div",{class:"grph"},$("h3",{},"🎯 جهّز للاختبار"),$("span",{},"قبل الميد والفاينل")),$("div",{class:"tools"},[tl("quiz","حل كويز","ارفع الكويز وتجيك الإجابة","/quiz/"),tl("doc","نماذج الاختبارات","نماذج الميد والفاينل بصيغة PDF","/exams/")]),
+    $("div",{class:"grph"},$("h3",{},"🗓️ نظّم دراستك"),$("span",{},"مواعيد وخطط")),$("div",{class:"tools"},[tl("plan","الخطط الدراسية","خطة كل تخصص جاهزة تحفظها","/plans/"),tl("cal","تقويم الجامعة","مواعيد الفصل الدراسي","/ics/")]));
   nodes.push(sec("البداية","كيف تبدأ؟"),$("div",{class:"steps"},[["1","اختار مادتك","من تخصصك، وشوف موعد الفاينل ومحتوى المادة."],["2","اشترك","ادفع بكي نت أو فيزا/ماستر، وتنفتح لك المادة على طول."],["3","ذاكر","شوف المحاضرات المسجلة، نزّل الملفات، واسأل المساعد."]].map(([n,t,d])=>$("div",{class:"step"},$("span",{class:"no"},n),$("b",{},t),$("span",{},d)))));
   if(soon.length)nodes.push(sec("المواعيد","فاينلها قريب"),$("div",{class:"soonrow"},soon.slice(0,6).map(({c})=>$("a",{class:"sn",href:"#/c/"+c.code},$("span",{class:"c"},c.code),$("span",{class:"t"},c.title),$("span",{class:"d"},fdate(c.finalAt))))));
   show(...nodes);
