@@ -453,7 +453,12 @@ const payInfo = env => ({enabled: !!env.MYFATOORAH_TOKEN, test: payTest(env)});
 async function mf(env, path, body) {
   const r = await fetch(payApi(env) + path, {method: "POST", headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.IsSuccess === false || !j.Data) { console.error("mf", path, r.status, JSON.stringify(j).slice(0, 300)); throw new Error("pay"); }
+  if (!r.ok || j.IsSuccess === false || !j.Data) {
+    const why = `${path} ${r.status} ${JSON.stringify(j)}`.slice(0, 300);
+    console.error("mf", why);
+    try { await env.DB.prepare("INSERT INTO events(ts,type,uid,info) VALUES(?,?,?,?)").bind(Date.now(), "pay_error", 0, why).run(); } catch {} // سبب الرفض من البوابة (رد ماي فاتورة، بدون أي مفتاح) عشان المشرف يشوفه
+    throw new Error("pay");
+  }
   return j.Data;
 }
 // ---- التسعير والخصم والدفعات
