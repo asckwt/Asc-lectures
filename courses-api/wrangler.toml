@@ -6,6 +6,8 @@ workers_dev = true
 [vars]
 STREAM_CUSTOMER_CODE = "tvclq1gc82do3sh0"
 CF_ACCOUNT_ID = "9143af4725a4287ee5ec05a11c6b9dcd"
+# سيرفر ماي فاتورة الحقيقي (مو سر). مفتاح الدفع نفسه MYFATOORAH_TOKEN سر يتحط من لوحة كلودفلير فقط.
+MYFATOORAH_API_URL = "https://api.myfatoorah.com"
 
 [assets]
 directory = "./public"
