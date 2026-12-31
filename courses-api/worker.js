@@ -450,8 +450,10 @@ async function askFeedback(req, env, o, user) {
 const payApi = env => String(env.MYFATOORAH_API_URL || "https://apitest.myfatoorah.com").replace(/\/$/, "");
 const payTest = env => /apitest|apidemo|demo\./.test(payApi(env));
 const payInfo = env => ({enabled: !!env.MYFATOORAH_TOKEN, test: payTest(env)});
-async function mf(env, path, body) {
-  const r = await fetch(payApi(env) + path, {method: "POST", headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+// مفتاح ماي فاتورة الجديد يبدأ بـ SK_ ويشتغل على النسخة v3. المفتاح القديم يشتغل على v2.
+const payV3 = env => /^SK_/.test(String(env.MYFATOORAH_TOKEN || ""));
+async function mf(env, path, body, method = "POST") {
+  const r = await fetch(payApi(env) + path, method === "GET" ? {method, headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN}} : {method, headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.IsSuccess === false || !j.Data) {
     const why = `${path} ${r.status} ${JSON.stringify(j)}`.slice(0, 300);
@@ -513,10 +515,27 @@ async function payQuote(req, env, o, user) {
 }
 
 async function invoice(env, user, order, inst, label, origin) {
-  const d = await mf(env, "/v2/SendPayment", {NotificationOption: "LNK", InvoiceValue: inst.amount_fils / 1000, DisplayCurrencyIso: "KWD", CustomerName: `${user.first} ${user.last}`, CustomerEmail: user.email, MobileCountryCode: "+965", CustomerMobile: user.phone,
-    CustomerReference: `${user.id}-o${order.id}-i${inst.seq}`, UserDefinedField: `${user.id}:${order.id}:${inst.id}`, Language: "ar", CallBackUrl: origin + "/api/pay/return", ErrorUrl: origin + "/api/pay/return"});
-  await env.DB.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,test,created,inst_id) VALUES(?,?,?,?,?,?,?)").bind(user.id, clean(label, 60), inst.amount_fils, String(d.InvoiceId), payTest(env) ? 1 : 0, Date.now(), inst.id).run();
-  return d.InvoiceURL;
+  const ref = `${user.id}-o${order.id}-i${inst.seq}`, value = inst.amount_fils / 1000;
+  let invoiceId, url;
+  if (payV3(env)) {
+    const d = await mf(env, "/v3/payments", {Order: {Amount: value, Currency: "KWD", ExternalIdentifier: ref}, Customer: {Name: `${user.first} ${user.last}`, Email: user.email, Mobile: user.phone, MobileCountryCode: "+965"},
+      IntegrationUrls: {Redirection: origin + "/api/pay/return"}, Language: "AR", MetaData: {uid: String(user.id), order: String(order.id), inst: String(inst.id)}});
+    invoiceId = d.InvoiceId; url = d.PaymentURL || d.PaymentUrl;
+  } else {
+    const d = await mf(env, "/v2/SendPayment", {NotificationOption: "LNK", InvoiceValue: value, DisplayCurrencyIso: "KWD", CustomerName: `${user.first} ${user.last}`, CustomerEmail: user.email, MobileCountryCode: "+965", CustomerMobile: user.phone,
+      CustomerReference: ref, UserDefinedField: `${user.id}:${order.id}:${inst.id}`, Language: "ar", CallBackUrl: origin + "/api/pay/return", ErrorUrl: origin + "/api/pay/return"});
+    invoiceId = d.InvoiceId; url = d.InvoiceURL;
+  }
+  if (!invoiceId || !url) { try { await env.DB.prepare("INSERT INTO events(ts,type,uid,info) VALUES(?,?,?,?)").bind(Date.now(), "pay_error", 0, "رد ماي فاتورة بدون رقم فاتورة أو رابط").run(); } catch {} throw new Error("pay"); }
+  await env.DB.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,test,created,inst_id) VALUES(?,?,?,?,?,?,?)").bind(user.id, clean(label, 60), inst.amount_fils, String(invoiceId), payTest(env) ? 1 : 0, Date.now(), inst.id).run();
+  return url;
+}
+// حالة الدفعة من ماي فاتورة بنفس الشكل للنسختين: {InvoiceId, InvoiceStatus ("Paid" لو مدفوعة), InvoiceValue بالدينار}
+async function payStatus(env, pid) {
+  if (!payV3(env)) return mf(env, "/v2/GetPaymentStatus", {Key: pid, KeyType: "PaymentId"});
+  const d = await mf(env, "/v3/payments/" + encodeURIComponent(pid), null, "GET"), a = d.Amount || {}, st = String(d.Invoice?.Status || "");
+  const val = a.DisplayCurrency === "KWD" ? a.ValueInDisplayCurrency : a.BaseCurrency === "KWD" ? a.ValueInBaseCurrency : NaN;
+  return {InvoiceId: d.Invoice?.Id, InvoiceStatus: /^paid$/i.test(st) ? "Paid" : st, InvoiceValue: val};
 }
 async function payStart(req, env, o, user, ip, origin) {
   if (!user) return fail(o, "سجّل دخول أول.", 401, {code: "login"});
@@ -572,7 +591,7 @@ async function payReturn(env, url) {
   const go = (to, ok) => new Response(null, {status: 302, headers: {"Location": `${landing(env, url.origin)}?pay=${ok ? "ok" : "failed"}${to || ""}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
   if (!pid || !env.MYFATOORAH_TOKEN) return go("", false);
   let d;
-  try { d = await mf(env, "/v2/GetPaymentStatus", {Key: pid, KeyType: "PaymentId"}); } catch { return go("", false); }
+  try { d = await payStatus(env, pid); } catch { return go("", false); }
   const p = await env.DB.prepare("SELECT * FROM payments WHERE invoice_id=?").bind(String(d.InvoiceId)).first();
   if (!p || !p.inst_id) return go("", false);
   const inst = await env.DB.prepare("SELECT * FROM installments WHERE id=?").bind(p.inst_id).first();

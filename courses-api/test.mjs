@@ -169,6 +169,25 @@ const bad1 = await worker.fetch(new Request("https://x.test/api/courses", {heade
   mfStatus = "Paid"; mfValue = 10; rr = await ret(inv.id); ok(rr.headers.get("Location").includes("pay=failed") && !subOf("pay2@test.com"), "underpaid invoice gives no access");
   mfValue = null; rr = await ret(inv.id); ok(rr.headers.get("Location").includes("pay=ok") && subOf("pay2@test.com")?.p_mid === 1, "paid invoice grants access");
   ok((await worker.fetch(new Request("https://x.test/api/pay/return?paymentId=PZZ"), env, ctx)).headers.get("Location").includes("pay=failed"), "unknown payment safe");
+  // مفتاح ماي فاتورة الجديد (SK_) يستخدم v3: فاتورة بـ POST /v3/payments والتحقق بـ GET /v3/payments/{id}
+  {
+    const keepFetch = globalThis.fetch, keepTok = env.MYFATOORAH_TOKEN, keepUrl = env.MYFATOORAH_API_URL; let created = null, seq3 = 7770, paid3 = true, amt3 = null;
+    env.MYFATOORAH_TOKEN = "SK_KWT_test"; env.MYFATOORAH_API_URL = "https://api.myfatoorah.com";
+    globalThis.fetch = async (u, init) => {
+      u = String(u);
+      if (u.endsWith("/v3/payments") && init.method === "POST") { created = {u, b: JSON.parse(init.body), auth: init.headers.Authorization}; return new Response(JSON.stringify({IsSuccess: true, Data: {InvoiceId: ++seq3, PaymentId: null, PaymentURL: "https://pay.myfatoorah.com/x/" + seq3}}), {status: 201}); }
+      const m = u.match(/\/v3\/payments\/P(\d+)$/);
+      if (m && init.method === "GET") return new Response(JSON.stringify({IsSuccess: true, Data: {Invoice: {Id: Number(m[1]), Status: paid3 ? "PAID" : "PENDING"}, Amount: {DisplayCurrency: "KWD", ValueInDisplayCurrency: amt3 ?? created.b.Order.Amount}}}), {status: 200});
+      return new Response("{}", {status: 404});
+    };
+    const t3 = await reg("pay3@test.com");
+    const r3 = await pay(t3, {items: [{course: "BUC112", scope: "mid"}]});
+    ok(r3.s === 200 && r3.j.url.startsWith("https://pay.myfatoorah.com/") && created.u === "https://api.myfatoorah.com/v3/payments" && created.auth === "Bearer SK_KWT_test" && created.b.Order.Amount === 15 && created.b.Order.Currency === "KWD" && created.b.IntegrationUrls.Redirection === "https://x.test/api/pay/return", "v3 invoice created on live server with SK key");
+    paid3 = false; let rr3 = await ret(seq3); ok(rr3.headers.get("Location").includes("pay=failed") && !subOf("pay3@test.com"), "v3 pending gives no access");
+    paid3 = true; amt3 = 5; rr3 = await ret(seq3); ok(rr3.headers.get("Location").includes("pay=failed") && !subOf("pay3@test.com"), "v3 underpaid gives no access");
+    amt3 = null; rr3 = await ret(seq3); ok(rr3.headers.get("Location").includes("pay=ok") && subOf("pay3@test.com")?.p_mid === 1, "v3 paid grants access");
+    globalThis.fetch = keepFetch; env.MYFATOORAH_TOKEN = keepTok; if (keepUrl === undefined) delete env.MYFATOORAH_API_URL; else env.MYFATOORAH_API_URL = keepUrl;
+  }
   sql.prepare("INSERT INTO payments(uid,course,amount_fils,invoice_id,created) VALUES(1,'OLD',1000,'999',1)").run();
   ok((await ret(999)).headers.get("Location").includes("pay=failed"), "legacy payment row safe");
   r = await call("/api/course?c=BUC112", {token: t}); ok(r.j.pay.enabled === true && r.j.pay.test === true && r.j.pay.inst.count === 3, "course reports test mode and installment settings");
