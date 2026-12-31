@@ -451,12 +451,13 @@ const payApi = env => String(env.MYFATOORAH_API_URL || "https://apitest.myfatoor
 const payTest = env => /apitest|apidemo|demo\./.test(payApi(env));
 const payInfo = env => ({enabled: !!env.MYFATOORAH_TOKEN, test: payTest(env)});
 // مفتاح ماي فاتورة الجديد يبدأ بـ SK_ ويشتغل على النسخة v3. المفتاح القديم يشتغل على v2.
-const payV3 = env => /^SK_/.test(String(env.MYFATOORAH_TOKEN || ""));
+const payTok = env => String(env.MYFATOORAH_TOKEN || "").trim();
+const payV3 = env => /^SK_/.test(payTok(env));
 async function mf(env, path, body, method = "POST") {
-  const r = await fetch(payApi(env) + path, method === "GET" ? {method, headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN}} : {method, headers: {"Authorization": "Bearer " + env.MYFATOORAH_TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const r = await fetch(payApi(env) + path, method === "GET" ? {method, headers: {"Authorization": "Bearer " + payTok(env)}} : {method, headers: {"Authorization": "Bearer " + payTok(env), "Content-Type": "application/json"}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.IsSuccess === false || !j.Data) {
-    const why = `${path} ${r.status} ${JSON.stringify(j)}`.slice(0, 300);
+    const raw = String(env.MYFATOORAH_TOKEN || ""), why = `${path} ${r.status} ${JSON.stringify(j)} | tok len=${raw.length} trimmed=${raw.trim().length} start=${raw.trim().slice(0, 7)}`.slice(0, 400);
     console.error("mf", why);
     try { await env.DB.prepare("INSERT INTO events(ts,type,uid,info) VALUES(?,?,?,?)").bind(Date.now(), "pay_error", 0, why).run(); } catch {} // سبب الرفض من البوابة (رد ماي فاتورة، بدون أي مفتاح) عشان المشرف يشوفه
     throw new Error("pay");
